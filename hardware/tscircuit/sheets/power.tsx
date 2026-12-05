@@ -7,9 +7,9 @@
  * Quelle: hardware/reference/v4_2_netlist_jlc.json (Netze, maßgeblich), v4_2_parts.json (Wert, Footprint, Lage).
  * Variante "v5" (Phase C, Paket C-PWR: AP-23 + N9; ARCH Rev. B 2/3b/3e, docs/04_v5_integration.md):
  *  - Entfallen (N2, ARCH 2): J3, FB2, D2 (kein Verpolschutz), J11/U6-Pfad, D3, D5, R76, R78, C23, C25, FB3, C27, J4
- *    (komplette 5-V-OCXO-Schiene V5_OCXO). Quelle von V12 ist jetzt die eFuse U202 (Sheet USBPD) über den Shunt.
- *  - Neu (N9 Strommessung): R250 10 mΩ 2512 zwischen EFUSE_OUT (eFuse-Ausgang) und V12, also hinter der eFuse und
- *    vor allen Abzweigen (MV89A, Heizung, U7) → gemessen wird der Gesamtstrom. U207 INA180A2 (G = 50) aus VCC_LOGIC,
+ *    (komplette 5-V-OCXO-Schiene V5_OCXO). Quelle von V12 ist jetzt die eFuse U261 (Sheet USBPD) über den Shunt.
+ *  - Neu (N9 Strommessung): R269 10 mΩ 2512 zwischen EFUSE_OUT (eFuse-Ausgang) und V12, also hinter der eFuse und
+ *    vor allen Abzweigen (MV89A, Heizung, U7) → gemessen wird der Gesamtstrom. U262 INA180A2 (G = 50) aus VCC_LOGIC,
  *    Ausgang über RC 1k/100 nF → I12_SENSE (Nano A6): 1,8 A → 18 mV → 0,9 V, passt in den 1,1-V-Bereich der internen
  *    ADC-Referenz (≈ 2,1 mA/LSB, keine Referenzumschaltung neben der TIC-Messung; Entscheidung Hauptagent, ersetzt
  *    INA180A3/G = 100 aus 04_v5_integration). Bereichsende ≈ 2,2 A (> ILIM 2,5 A wird nicht mehr aufgelöst).
@@ -158,7 +158,7 @@ const PowerV42 = () => (
 )
 
 // ═══════════════════════════════ Variante v5 ═══════════════════════════════════════════════════════════
-const EFUSE_OUT = "net.EFUSE_OUT" // eFuse-Ausgang U202.OUT → Shunt R250.1 / INA180 IN+ (Sheet USBPD)
+const EFUSE_OUT = "net.EFUSE_OUT" // eFuse-Ausgang U261.OUT → Shunt R269.1 / INA180 IN+ (Sheet USBPD)
 const I12_RAW = "net.PWR_I12_RAW" // INA180-Ausgang vor dem RC-Filter
 const I12_SENSE = "net.I12_SENSE" // → Nano A6 (04_v5_integration)
 const VCC_LOGIC_V5 = VCC_LOGIC
@@ -180,9 +180,9 @@ const PowerV5 = () => (
     {/* ── N9: Shunt 10 mΩ + INA180A2 (G = 50) → I12_SENSE ────────────────────
         INA180A2IDBVR (C192764) SOT-23-5: 1 = OUT, 2 = GND, 3 = IN+, 4 = IN−, 5 = VS
         Quelle Pinbelegung: pcbparts.dev jlc_get_pinout(C192764), TI-DBV-Gehäuse (TI-Download per Proxy gesperrt). */}
-    <resistor name="R250" {...schV5(-12, 4, 90)} resistance="0.01" footprint="2512" {...at(150, 100, 0)} {...jlc("C5375464")}
+    <resistor name="R269" {...schV5(-12, 4, 90)} resistance="0.01" footprint="2512" {...at(150, 100, 0)} {...jlc("C5375464")}
       connections={{ pin1: EFUSE_OUT, pin2: V12 }} />
-    <chip name="U207" {...schV5(-12, 0)} manufacturerPartNumber="INA180A2IDBVR" footprint="sot23_5" {...at(145.5, 95.5, 0)}
+    <chip name="U262" {...schV5(-12, 0)} manufacturerPartNumber="INA180A2IDBVR" footprint="sot23_5" {...at(145.5, 95.5, 0)}
       {...jlc("C192764")}
       pinLabels={{ pin1: "OUT", pin2: "GND", pin3: "IN_P", pin4: "IN_N", pin5: "VP" }}
       schPinArrangement={{
@@ -192,11 +192,11 @@ const PowerV5 = () => (
         bottomSide: { pins: ["GND"], direction: "left-to-right" },
       }}
       connections={{ OUT: I12_RAW, GND: GND, IN_P: EFUSE_OUT, IN_N: V12, VP: VCC_LOGIC_V5 }} />
-    <capacitor name="C250" {...schV5(-12, 2.5, 270)} capacitance="100nF" footprint="0805" {...at(145.5, 92, 0)} {...jlc("C49678")}
+    <capacitor name="C270" {...schV5(-12, 2.5, 270)} capacitance="100nF" footprint="0805" {...at(145.5, 92, 0)} {...jlc("C49678")}
       connections={{ pin1: VCC_LOGIC_V5, pin2: GND }} />
-    <resistor name="R251" {...schV5(-9, 0)} resistance="1k" footprint="0805" {...at(141.5, 95.5, 90)} {...jlc("C17513")}
+    <resistor name="R270" {...schV5(-9, 0)} resistance="1k" footprint="0805" {...at(141.5, 95.5, 90)} {...jlc("C17513")}
       connections={{ pin1: I12_RAW, pin2: I12_SENSE }} />
-    <capacitor name="C251" {...schV5(-7.5, -1.5, 270)} capacitance="100nF" footprint="0805" {...at(141.5, 91.8, 90)} {...jlc("C49678")}
+    <capacitor name="C271" {...schV5(-7.5, -1.5, 270)} capacitance="100nF" footprint="0805" {...at(141.5, 91.8, 90)} {...jlc("C49678")}
       connections={{ pin1: I12_SENSE, pin2: GND }} />
 
     {/* ── V12-Puffer hinter dem Shunt (C21 bleibt, ARCH 3b) ───────────────────── */}

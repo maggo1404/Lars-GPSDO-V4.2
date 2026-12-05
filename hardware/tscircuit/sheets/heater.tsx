@@ -12,12 +12,12 @@
  * Variante "v5" (Phase C, Paket C-PWR – ARCH Rev. B 3d/3e, N9, docs/04_v5_integration.md):
  *  - Lage: alles um V5_SHIFT in die Kammerzone H verschoben (innen x 15–85 / y 33–95). Das Heizarray (R22–R75, Q1–Q9)
  *    bleibt auf der Unterseite (botRot), mittig unter der Kammer; alle übrigen Teile oben (C15 kommt nach oben).
- *  - Heizsperre (N9): Q201 AO3400A zieht HTR_GATE auf GND, solange HTR_INH (Nano D4) high ist.
- *    ENTSCHEIDUNG Vorbelegung von HTR_INH: Pull-up R241 100k nach NANO_5V (5-V-Pin des Nano, nur vorhanden, wenn
- *    der Nano steckt und läuft) + Pull-down R242 1M nach GND.
+ *  - Heizsperre (N9): Q260 AO3400A zieht HTR_GATE auf GND, solange HTR_INH (Nano D4) high ist.
+ *    ENTSCHEIDUNG Vorbelegung von HTR_INH: Pull-up R260 100k nach NANO_5V (5-V-Pin des Nano, nur vorhanden, wenn
+ *    der Nano steckt und läuft) + Pull-down R261 1M nach GND.
  *      · Nano steckt, D4 hochohmig (Power-On, Reset, Bootloader): HTR_INH = 5 V · 1M/1,1M ≈ 4,5 V → gesperrt (N9:
  *        Heizung startet gesperrt; Firmware gibt erst nach der Strommessung I12_SENSE frei).
- *      · Kein Nano (oder Nano ohne Versorgung): NANO_5V fehlt, R242 zieht das Gate auf 0 V → Heizung frei
+ *      · Kein Nano (oder Nano ohne Versorgung): NANO_5V fehlt, R261 zieht das Gate auf 0 V → Heizung frei
  *        (Betrieb ohne Firmware wie V4.2; ARCH 3b „ohne Firmware ist die Heizung freigegeben“).
  *      · Ein Pull-up auf VCC_LOGIC würde ohne Nano dauerhaft sperren und scheidet deshalb aus.
  *    AO3400A: V_GS(th) ≤ 1,45 V → bei 4,5 V sicher leitend; R21 (10k) begrenzt den OPV-Ausgangsstrom auf ≈ 1,2 mA.
@@ -222,7 +222,7 @@ export const HeaterSheet = ({ variant }: SheetProps) => {
     {/* ---------- v5: Heizsperre Q_INH (N9, ARCH 3b/3c) – Entscheidung Pull-up/Pull-down siehe Kopfkommentar ---------- */}
     {v5 && (
       <>
-        <chip name="Q201" manufacturerPartNumber="AO3400A" footprint="sot23" pcbX={68.5} pcbY={45} pcbRotation={0}
+        <chip name="Q260" manufacturerPartNumber="AO3400A" footprint="sot23" pcbX={68.5} pcbY={45} pcbRotation={0}
           supplierPartNumbers={{ jlcpcb: ["C20917"] }} pinLabels={{ pin1: "G", pin2: "S", pin3: "D" }}
           schPinArrangement={{
             leftSide: { pins: ["G"], direction: "top-to-bottom" },
@@ -231,10 +231,10 @@ export const HeaterSheet = ({ variant }: SheetProps) => {
           }}
           schHeight={0.6}
           connections={{ G: HTR_INH, S: net.GND, D: HTR_GATE }} {...sch("HTR_CTRL", 24, -2.5)} />
-        <resistor name="R241" resistance="100k" footprint="0805" pcbX={68.5} pcbY={48.5} pcbRotation={0}
+        <resistor name="R260" resistance="100k" footprint="0805" pcbX={68.5} pcbY={48.5} pcbRotation={0}
           supplierPartNumbers={{ jlcpcb: ["C149504"] }}
           connections={{ pin1: NANO_5V, pin2: HTR_INH }} {...sch("HTR_CTRL", 21.5, -1.5, 270)} />
-        <resistor name="R242" resistance="1M" footprint="0805" pcbX={72} pcbY={45} pcbRotation={90}
+        <resistor name="R261" resistance="1M" footprint="0805" pcbX={72} pcbY={45} pcbRotation={90}
           supplierPartNumbers={{ jlcpcb: ["C17514"] }}
           connections={{ pin1: HTR_INH, pin2: net.GND }} {...sch("HTR_CTRL", 21.5, -4.5, 270)} />
       </>
