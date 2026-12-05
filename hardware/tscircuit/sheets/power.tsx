@@ -5,7 +5,15 @@
  *
  * Variante "v42": 1:1 V4.2 (28 Bauteile; U6 sitzt nicht auf der Platine, nur J11).
  * Quelle: hardware/reference/v4_2_netlist_jlc.json (Netze, maßgeblich), v4_2_parts.json (Wert, Footprint, Lage).
- * Variante "v5": vorerst identisch (Phase C baut um: J3/FB2/D2/J11/D3 und die 5-V-OCXO-Schiene entfallen, ARCH 2).
+ * Variante "v5" (Phase C, Paket C-PWR: AP-23 + N9; ARCH Rev. B 2/3b/3e, docs/04_v5_integration.md):
+ *  - Entfallen (N2, ARCH 2): J3, FB2, D2 (kein Verpolschutz), J11/U6-Pfad, D3, D5, R76, R78, C23, C25, FB3, C27, J4
+ *    (komplette 5-V-OCXO-Schiene V5_OCXO). Quelle von V12 ist jetzt die eFuse U202 (Sheet USBPD) über den Shunt.
+ *  - Neu (N9 Strommessung): R250 10 mΩ 2512 zwischen EFUSE_OUT (eFuse-Ausgang) und V12, also hinter der eFuse und
+ *    vor allen Abzweigen (MV89A, Heizung, U7) → gemessen wird der Gesamtstrom. U207 INA180A3 (G = 100) aus VCC_LOGIC,
+ *    Ausgang über RC 1k/100 nF → I12_SENSE (Nano A6): 1,5 A → 15 mV → 1,5 V; ADC 5 V/1024 ≈ 4,9 mA/LSB.
+ *  - Bleiben, jetzt oben in Zone P (x 101–185 / y 90–110): C21 (330 µF SMD), C22, U7 LM317 → V8 (R77/R79/C24/C26/D4/D6),
+ *    U8/U9 AMS1117-5.0 (C28–C31). D4/D6 als 1N4148W SOD-123 (K8).
+ *  - LCSC-Nummern aus production/jlcpcb/parts_selection.csv; Lage grob (Feinlayout Phase D).
  *
  * Netze (ARCH 2, Netztabelle): +12V → V12, +8V → V8, NET-(D6-A) → V8_ADJ, VCC LOGIC → VCC_LOGIC, VCC NEO → VCC_NEO.
  * `5V OCXO` hat in V5 keinen Namen (entfällt); für V4.2 sheetübergreifend (R80.1 im OCXO-Sheet) als V5_OCXO.
@@ -25,6 +33,7 @@
 import type { SheetProps } from "../lib/config"
 import { fromKicadPos } from "../lib/config"
 import { PowerSot223TabPin2 } from "../lib/footprints/power_sot223_tabpin2"
+import { ElkoSmdD63Footprint } from "../lib/footprints/cpwr_footprints"
 
 // Netze
 const V12 = "net.V12"
@@ -146,11 +155,93 @@ const PowerV42 = () => (
   </>
 )
 
+// ═══════════════════════════════ Variante v5 ═══════════════════════════════════════════════════════════
+const EFUSE_OUT = "net.EFUSE_OUT" // eFuse-Ausgang U202.OUT → Shunt R250.1 / INA180 IN+ (Sheet USBPD)
+const I12_RAW = "net.PWR_I12_RAW" // INA180-Ausgang vor dem RC-Filter
+const I12_SENSE = "net.I12_SENSE" // → Nano A6 (04_v5_integration)
+const VCC_LOGIC_V5 = VCC_LOGIC
+
+/** v5: LCSC-Teilenummer (parts_selection.csv). */
+const jlc = (c: string) => ({ supplierPartNumbers: { jlcpcb: [c] } })
+/** v5: Oberseite, Boardkoordinaten (mm, Ursprung vorne links). */
+const at = (pcbX: number, pcbY: number, pcbRotation = 0) => ({ pcbX, pcbY, pcbRotation })
+const schV5 = (x: number, y: number, rot = 0) => ({
+  schSectionName: "POWER",
+  schX: x,
+  schY: y,
+  ...(rot ? { schRotation: rot } : {}),
+})
+
+const PowerV5 = () => (
+  <>
+    <schematicsection name="POWER" displayName="Power V5: Strommessung, V8, VCC_LOGIC, VCC_NEO" />
+    {/* ── N9: Shunt 10 mΩ + INA180A3 (G = 100) → I12_SENSE ────────────────────
+        INA180A3IDBVR (C122882) SOT-23-5: 1 = OUT, 2 = GND, 3 = IN+, 4 = IN−, 5 = V+
+        Quelle Pinbelegung: pcbparts.dev jlc_get_pinout(C122882) = TI-Datenblatt DBV-Gehäuse (TI-Download per Proxy gesperrt). */}
+    <resistor name="R250" {...schV5(-12, 4)} resistance="0.01" footprint="2512" {...at(150, 100, 0)} {...jlc("C5375464")}
+      connections={{ pin1: EFUSE_OUT, pin2: V12 }} />
+    <chip name="U207" {...schV5(-12, 0)} manufacturerPartNumber="INA180A3IDBVR" footprint="sot23_5" {...at(145.5, 95.5, 0)}
+      {...jlc("C122882")}
+      pinLabels={{ pin1: "OUT", pin2: "GND", pin3: "IN_P", pin4: "IN_N", pin5: "VP" }}
+      schPinArrangement={{
+        leftSide: { pins: ["IN_P", "IN_N"], direction: "top-to-bottom" },
+        rightSide: { pins: ["OUT"], direction: "top-to-bottom" },
+        topSide: { pins: ["VP"], direction: "left-to-right" },
+        bottomSide: { pins: ["GND"], direction: "left-to-right" },
+      }}
+      connections={{ OUT: I12_RAW, GND: GND, IN_P: EFUSE_OUT, IN_N: V12, VP: VCC_LOGIC_V5 }} />
+    <capacitor name="C250" {...schV5(-12, 2.5, 270)} capacitance="100nF" footprint="0805" {...at(145.5, 92, 0)} {...jlc("C49678")}
+      connections={{ pin1: VCC_LOGIC_V5, pin2: GND }} />
+    <resistor name="R251" {...schV5(-9, 0)} resistance="1k" footprint="0805" {...at(141.5, 95.5, 90)} {...jlc("C17513")}
+      connections={{ pin1: I12_RAW, pin2: I12_SENSE }} />
+    <capacitor name="C251" {...schV5(-7.5, -1.5, 270)} capacitance="100nF" footprint="0805" {...at(141.5, 91.8, 90)} {...jlc("C49678")}
+      connections={{ pin1: I12_SENSE, pin2: GND }} />
+
+    {/* ── V12-Puffer hinter dem Shunt (C21 bleibt, ARCH 3b) ───────────────────── */}
+    <capacitor name="C21" {...schV5(-5, 3, 270)} capacitance="330uF" polarized footprint={<ElkoSmdD63Footprint padWidth={1.2} />}
+      {...at(137, 104, 0)} {...jlc("C7471878")} connections={{ pin1: V12, pin2: GND }} />
+    <capacitor name="C22" {...schV5(-3.5, 3, 270)} capacitance="100nF" footprint="0805" {...at(137, 98.5, 0)} {...jlc("C49678")}
+      connections={{ pin1: V12, pin2: GND }} />
+
+    {/* ── 8 V: U7 LM317 TO-252 (Pinbelegung wie V4.2: 1 = ADJ, 2 = VO/Lasche, 3 = VI) ── */}
+    <chip name="U7" {...sch(0, -3)} manufacturerPartNumber="LM317 TO-252" footprint="to252" {...at(125, 103, 90)} {...jlc("C75510")}
+      pinLabels={{ pin1: "ADJ", pin2: "VO", pin3: "VI" }} connections={{ ADJ: V8_ADJ, VO: V8, VI: V12 }} />
+    <chip name="D4" {...sch(0, -0.5)} manufacturerPartNumber="1N4148W" footprint="sod123" {...at(130.5, 96, 0)} {...jlc("C81598")}
+      pinLabels={DIODE} connections={{ K: V12, A: V8 }} />
+    <resistor name="R79" {...sch(3, -3.5, 270)} resistance="220" footprint="0805" {...at(125, 94.5, 0)} {...jlc("C17557")}
+      connections={{ pin1: V8, pin2: V8_ADJ }} />
+    <chip name="D6" {...sch(5, -3.5, 90)} manufacturerPartNumber="1N4148W" footprint="sod123" {...at(125, 91.8, 0)} {...jlc("C81598")}
+      pinLabels={DIODE} connections={{ K: V8, A: V8_ADJ }} />
+    <capacitor name="C26" {...sch(7, -3.5, 270)} capacitance="22uF" footprint="0805" {...at(130.5, 92.5, 0)} {...jlc("C45783")}
+      connections={{ pin1: V8, pin2: GND }} />
+    <resistor name="R77" {...sch(3, -6.5, 270)} resistance="1.2k" footprint="0805" {...at(120.5, 94.5, 90)} {...jlc("C17379")}
+      connections={{ pin1: V8_ADJ, pin2: GND }} />
+    <capacitor name="C24" {...sch(5, -6.5, 270)} capacitance="10uF" footprint="0805" {...at(118, 94.5, 90)} {...jlc("C15850")}
+      connections={{ pin1: V8_ADJ, pin2: GND }} />
+
+    {/* ── 5 V Logik / NEO: AMS1117-5.0 SOT-223 (Lasche = Pin 2) ──────── */}
+    <chip name="U8" {...sch(14, -2)} manufacturerPartNumber="AMS1117-5.0" footprint={<PowerSot223TabPin2 />}
+      {...at(113, 104, 0)} {...jlc("C6187")}
+      pinLabels={{ pin1: "GND", pin2: "VO", pin3: "VI" }} connections={{ GND: GND, VO: VCC_LOGIC, VI: V8 }} />
+    <capacitor name="C28" {...sch(11.5, -3, 270)} capacitance="10uF" footprint="0805" {...at(111, 97.5, 90)} {...jlc("C15850")}
+      connections={{ pin1: V8, pin2: GND }} />
+    <capacitor name="C30" {...sch(16.5, -3, 270)} capacitance="22uF" footprint="0805" {...at(114, 97.5, 90)} {...jlc("C45783")}
+      connections={{ pin1: VCC_LOGIC, pin2: GND }} />
+    <chip name="U9" {...sch(14, -7.5)} manufacturerPartNumber="AMS1117-5.0" footprint={<PowerSot223TabPin2 />}
+      {...at(104.5, 104, 0)} {...jlc("C6187")}
+      pinLabels={{ pin1: "GND", pin2: "VO", pin3: "VI" }} connections={{ GND: GND, VO: VCC_NEO, VI: V8 }} />
+    <capacitor name="C29" {...sch(11.5, -8.5, 270)} capacitance="10uF" footprint="0805" {...at(103, 97.5, 90)} {...jlc("C15850")}
+      connections={{ pin1: V8, pin2: GND }} />
+    <capacitor name="C31" {...sch(16.5, -8.5, 270)} capacitance="22uF" footprint="0805" {...at(106, 97.5, 90)} {...jlc("C45783")}
+      connections={{ pin1: VCC_NEO, pin2: GND }} />
+  </>
+)
+
 export const PowerSheet = ({ variant }: SheetProps) => (
   // pcbX/pcbY = 0: Kinder-Koordinaten sind absolute Boardkoordinaten (mm, Ursprung vorne links, +y nach hinten).
   // Ohne Position stürzt tscircuit bei mehreren leeren Gruppen ab (Pack-Layout-Bug, s. README).
   <group name="POWER" pcbX={0} pcbY={0}>
-    {/* v5 vorerst = v42 (Umbau in Phase C) */}
-    {(variant === "v42" || variant === "v5") && <PowerV42 />}
+    {variant === "v42" && <PowerV42 />}
+    {variant === "v5" && <PowerV5 />}
   </group>
 )
