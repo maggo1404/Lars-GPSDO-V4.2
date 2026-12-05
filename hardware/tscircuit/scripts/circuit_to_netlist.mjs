@@ -14,7 +14,7 @@
  *  - Gleichnamige source_nets werden zusammengeführt (tscircuit legt je Subcircuit eigene source_net an).
  *  - Netze ohne Namen: "Net-(REF-PadN)" nach dem kleinsten Ref/Pin (KiCad-Stil, kind = "auto").
  *  - Ports ohne Verbindung: "unconnected-(REF-PadN)" (kind = "unconnected").
- *  - Koordinaten: tscircuit-System (Ursprung Boardmitte, Y nach oben), mm. Für den Diff gegen IPC-356
+ *  - Koordinaten: tscircuit-Boardkoordinaten in mm (im Projekt: Ursprung vorne links, +y hinten). Für den Diff gegen IPC-356
  *    nur topologisch vergleichen (Pin-Mengen), nicht über Koordinaten.
  *  - side: top|bottom = SMD-Pad-Lage; both = Durchkontaktierung (pcb_port auf beiden Lagen).
  *
@@ -176,7 +176,7 @@ if (simple) {
   out = {
     source: path.resolve(input),
     format: {
-      units: "mm (tscircuit, origin = board center, +Y up)",
+      units: "mm (tscircuit board coordinates; project: origin front-left, +Y back)",
       name_note: "Net names from tscircuit source_net; unnamed nets 'Net-(REF-PadN)'. Match topologically (pin sets).",
       side: "top|bottom = SMD pad layer; both = through-hole",
       generator: "hardware/tscircuit/scripts/circuit_to_netlist.mjs",

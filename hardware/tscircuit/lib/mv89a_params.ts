@@ -1,14 +1,15 @@
 /**
  * MORION MV89A – zentrale Parameterdatei (einzige Quelle für Pinout, Mechanik, Elektrik).
+ * Stand: docs/02_system_architecture.md Rev. B, Abschnitt 3a/3e.
  *
- * Kennzeichnung (wie docs/02_system_architecture.md):
- *   [A]     = Annahme, NICHT durch Datenblatt belegt
- *   [Q-BT]  = docs/datasheets/Basteltagebuch-MORION-MV89A_v03.pdf (DK7JB; Schaltplan S. 22 nach DL3OP)
- *   [ARCH]  = Festlegung/Herleitung in docs/02_system_architecture.md (Abschnitt angegeben)
- *   [TBD]   = Platzhalter ohne Quelle – muss am realen Bauteil gemessen werden (Checkliste 3a, offener Punkt O2)
+ * Kennzeichnung (wie Architektur):
+ *   [DS]    = docs/datasheets/Morion_MV89_datasheet_rev1_2012.pdf (Rev. 1, April 2012), Ordering Code „MV89–B 01 E–10.0 MHz“
+ *   [Q-BT]  = docs/datasheets/Basteltagebuch-MORION-MV89A_v03.pdf (DK7JB/DL3OP)
+ *   [A]     = Annahme, nicht belegt
+ *   [M]     = am realen Bauteil messen (Checkliste 3a, offener Punkt O2 = BLOCKER)
+ *   [ARCH]  = Festlegung/Herleitung in der Architektur
  *
- * Gate G1 (AP-21): Der Footprint wird erst freigegeben, wenn jeder Wert hier gegen Datenblatt
- * oder Messung geprüft ist. Bis dahin ist VERIFIED = false und das Layout NICHT fertigungsreif.
+ * Gate G1 (AP-21): Footprint erst freigeben, wenn alle [A]/[M]-Werte gemessen/bestätigt sind.
  */
 
 export const MV89A_VERIFIED = false as const
@@ -17,114 +18,143 @@ export const MV89A_VERIFIED = false as const
 // Anschlüsse
 // ---------------------------------------------------------------------------
 
-/** Pinbezeichnungen K1–K5 und Funktion. [Q-BT S. 5–8, S. 22] */
+/** Pinnamen [DS] und Ziel-Netze [ARCH Abschnitt 2]. */
 export const MV89A_PINS = {
-  K1: { label: "UE", func: "Versorgung +12 V", net: "VCC_OCXO" }, // [Q-BT]
-  K2: { label: "GND", func: "Masse", net: "GND" }, // [Q-BT]
-  K3: { label: "REF", func: "Referenzausgang Ref +5V (über R27 ≈ 100 Ω)", net: "OCXO_REF5V" }, // [Q-BT], R27-Wert Lesung unsicher
-  K4: { label: "OUT", func: "1Out, HF-Ausgang 10 MHz Sinus", net: "OCXO_RF" }, // [Q-BT]
-  K5: { label: "UAT", func: "Uat, Ziehspannung EFC", net: "EFC" }, // [Q-BT]
+  US: { label: "Us", func: "Versorgung +12 V", net: "VCC_OCXO" }, // [DS]
+  GND: { label: "GND", func: "Masse", net: "GND" }, // [DS]
+  RF: { label: "RF", func: "Ausgang 10 MHz Sinus", net: "OCXO_RF" }, // [DS]
+  UIN: { label: "Uin", func: "Ziehspannung (EFC) 0…+5 V", net: "EFC" }, // [DS]
+  UREF: { label: "Uref", func: "Referenzausgang +5 V", net: "OCXO_REF5V" }, // [DS]
 } as const
 
 export type Mv89aPin = keyof typeof MV89A_PINS
 
-/** Reihenfolge der Footprint-Pins (pin1..pin5 → K1..K5). [A] Zuordnung Pinnummer↔K-Nummer frei gewählt */
-export const MV89A_PIN_ORDER: Mv89aPin[] = ["K1", "K2", "K3", "K4", "K5"]
+/** Footprint-Pinnummern pin1..pin5. [A] Zuordnung frei gewählt (Datenblatt nummeriert nicht). */
+export const MV89A_PIN_ORDER: Mv89aPin[] = ["US", "GND", "RF", "UIN", "UREF"]
 
 // ---------------------------------------------------------------------------
-// Mechanik (alle Maße in mm)
+// Mechanik (mm)
 // ---------------------------------------------------------------------------
 
-/** Gehäuse L × B × H. [A] Händlerangaben / everythingrf „MV89“, nicht verifiziert (ARCH 3a) */
-export const MV89A_BODY = { length: 36, width: 27, height: 16.7 } as const
+/** Gehäuse L × B × H. [DS] */
+export const MV89A_BODY = { length: 51, width: 51, height: 38 } as const
 
-/** Stiftdurchmesser. [TBD] Platzhalter – mit Messschieber messen (Checkliste 3a-2) */
+/** Stiftdurchmesser. [DS] */
 export const MV89A_PIN_DIAMETER = 1.0
 
-/** Bohrung = Stift + 0,3 mm. [ARCH 3a] */
-export const MV89A_DRILL_MARGIN = 0.3
+/** Pinabstand (Kanten des Pinquadrats). [DS] */
+export const MV89A_PIN_PITCH = 40.6
 
-/** Langloch-Toleranz: zusätzliche Bohrungslänge in einer Achse. [ARCH 3a „Langloch-Toleranz“], Wert [A] */
-export const MV89A_SLOT_EXTRA = 0.6
+/** Bohrung und Paddurchmesser. [ARCH 3a] */
+export const MV89A_DRILL = 1.3
+export const MV89A_PAD = 2.3
 
-/** Restring (Kupfer um die Bohrung, je Seite). [A] JLC-üblich ≥ 0,25 mm, hier großzügig für Handlötung */
-export const MV89A_ANNULAR_RING = 0.6
+/** Optionale Langloch-Zugabe (0 = Rundloch). [A] Nur falls die Messung Toleranzprobleme zeigt. */
+export const MV89A_SLOT_EXTRA = 0
 
 /**
- * Stiftpositionen relativ zur Gehäusemitte (x entlang Länge, y entlang Breite, Draufsicht).
- * [TBD] reine Platzhalter, damit der Footprint baubar ist – NICHT aus einem Datenblatt.
- * Checkliste 3a-3: Positionen relativ zur Gehäusekante messen und hier eintragen.
+ * Drehsinn der Pinfolge Us→GND→RF→Uin in der Draufsicht (Bestückseite). BLOCKER O2 [M].
+ * "as_drawn" = Tabelle ARCH 3a; "mirrored" = an der y-Achse gespiegelt (Us ↔ GND, Uin ↔ RF, Uref bleibt).
+ * Bei falscher Wahl läge Us auf RF.
  */
-export const MV89A_PIN_POS: Record<Mv89aPin, { x: number; y: number }> = {
-  K1: { x: -12.7, y: -7.62 }, // [TBD]
-  K2: { x: 0, y: -7.62 }, // [TBD]
-  K3: { x: 12.7, y: -7.62 }, // [TBD]
-  K4: { x: -12.7, y: 7.62 }, // [TBD]
-  K5: { x: 12.7, y: 7.62 }, // [TBD]
+export type Mv89aOrientation = "as_drawn" | "mirrored"
+export const MV89A_ORIENTATION: Mv89aOrientation = "as_drawn" // [M] TBD
+
+/**
+ * Pinpositionen, Draufsicht von der Bestückseite, Ursprung Gehäusemitte, Front = −y. [ARCH 3a]
+ * Quadrat zentriert angenommen [A]: Randabstand (51 − 40,6)/2 = 5,2 mm.
+ */
+const PIN_POS_AS_DRAWN: Record<Mv89aPin, { x: number; y: number }> = {
+  UIN: { x: -20.3, y: -20.3 }, // Ecke [DS], Lage [M]
+  UREF: { x: 0.0, y: -20.3 }, // [A]/[M] nur geschätzt (nicht bemaßt)
+  RF: { x: 20.3, y: -20.3 }, // [DS]-Abstand, Lage [M]
+  GND: { x: 20.3, y: 20.3 }, // [M]
+  US: { x: -20.3, y: 20.3 }, // [M]
 }
 
-/** Gehäuse mit GND verbunden? [TBD] Checkliste 3a-5 */
+export const mv89aPinPos = (orientation: Mv89aOrientation = MV89A_ORIENTATION) =>
+  Object.fromEntries(
+    Object.entries(PIN_POS_AS_DRAWN).map(([k, p]) => [k, orientation === "mirrored" ? { x: -p.x, y: p.y } : p]),
+  ) as Record<Mv89aPin, { x: number; y: number }>
+
+export const MV89A_PIN_POS = mv89aPinPos()
+
+/** Gehäuse mit GND verbunden? [M] */
 export const MV89A_CASE_IS_GND: boolean | "TBD" = "TBD"
 
-/** Gewicht in g → fünftes Befestigungsloch neben dem Oszillator. [A] (ARCH 3e) */
-export const MV89A_MASS_G = { min: 50, max: 80 } as const
+/** Boden plan / Abstandsnoppen? Bestimmt, ob U14 (SOT-23, 1,1 mm) darunter passt. [M] */
+export const MV89A_STANDOFF_MM: number | "TBD" = "TBD"
+
+/** Gewicht in g. [A] → zwei M3-Halterlöcher links/rechts neben dem Gehäuse (ARCH 3a/3e). */
+export const MV89A_MASS_G = { min: 100, max: 150 } as const
+
+/** Platzierung V5 (Boardkoordinaten, Ursprung vorne links, +y nach hinten). [ARCH 3e] */
+export const MV89A_PLACEMENT_V5 = {
+  center: { x: 140, y: 60 },
+  holderHoles: [
+    { x: 108, y: 60 },
+    { x: 172, y: 60 },
+  ],
+} as const
 
 // ---------------------------------------------------------------------------
 // Elektrik
 // ---------------------------------------------------------------------------
 
-/** Versorgung UE: nominal 12 V ±5 %. [A]; Minimum ≈ 10,5–11 V aus L4940V10-Dropout ≈ 0,5 V [Herleitung ARCH 3a] */
-export const MV89A_SUPPLY_V = { nominal: 12.0, tolerancePct: 5, min: 10.5, minConservative: 11.0 } as const
+/** Versorgung Us 12 V ±5 % (11,4…12,6 V). [DS] */
+export const MV89A_SUPPLY_V = { nominal: 12.0, min: 11.4, max: 12.6 } as const
 
-/** Interner Regler L4940V10 (10-V-LDO) mit BD677-Heiztransistoren. [Q-BT] */
+/** Interner Regler L4940V10, BD677-Heiztransistoren. [Q-BT] */
 export const MV89A_INTERNAL_REGULATOR = "L4940V10" as const
 
-/** Warm-up-Strom bei 12 V in A (≈ 6–7 W). [A]; Dauer ≈ 8 min [Q-BT] */
-export const MV89A_WARMUP_CURRENT_A = { min: 0.5, max: 0.6 } as const
-export const MV89A_WARMUP_TIME_MIN = 8 // [Q-BT]
+/** Strom: stationär < 350 mA @25 °C ruhende Luft (≈ 4,2 W), Warm-up-Spitze < 1,5 A @25 °C. [DS] */
+export const MV89A_CURRENT_A = { steadyMax: 0.35, peakWarmupMax: 1.5 } as const
 
-/** Stationärer Strom @25 °C Umgebung in A (≈ 2,5–3 W), sinkt ∝ (80 °C − Ti). [A] (Budgettabelle 3b: 0,12–0,25 A) */
-export const MV89A_STEADY_CURRENT_A = { min: 0.12, typ: 0.22, max: 0.25 } as const
+/** Warm-up < 15 min auf ±5e-8. [DS] */
+export const MV89A_WARMUP = { timeMaxMin: 15, accuracy: 5e-8 } as const
 
 /** Ofentemperaturen in °C. [Q-BT] */
 export const MV89A_OVEN_TEMP_C = { outer: 80, inner: 83 } as const
 
-/** Maximale Umgebungstemperatur in °C. [A] → offener Punkt O4 */
-export const MV89A_MAX_AMBIENT_C = 60
-
-/** EFC (Uat): Bereich 0–5 V [Nutzervorgabe]; R_in ≥ 100 kΩ [A]; Steilheit ≈ +1e-7/V [A]; Sweet-Spot 2–3 V [A] */
-export const MV89A_EFC = {
-  vMin: 0.0, // [Nutzervorgabe]
-  vMax: 5.0, // [Nutzervorgabe]
-  inputResistanceMinOhm: 100e3, // [A]
-  slopePerV: 1e-7, // [A] Δf/f pro Volt, Vorzeichen positiv [A]
-  sweetSpotV: { min: 2.0, typ: 2.5, max: 3.0 }, // [A]
+/** Betriebstemperatur je Variante (Marking prüfen, O4). [DS] */
+export const MV89A_OPERATING_TEMP_C = {
+  A: { min: 0, max: 55 },
+  B: { min: -10, max: 60 },
+  C: { min: -20, max: 70 },
+  D: { min: -40, max: 70 },
 } as const
-
-/** Referenzausgang Ref +5V: 5,0 V, R_i ≈ 100 Ω (R27, Lesung unsicher) [Q-BT/A], Last ≤ 1 mA [A] */
-export const MV89A_REF = { voltage: 5.0, sourceResistanceOhm: 100, maxLoadA: 1e-3 } as const
+export const MV89A_STORAGE_TEMP_C = { min: -55, max: 80 } as const // [DS]
 
 /**
- * HF-Ausgang: Sinus 10 MHz, ca. +7 dBm an 50 Ω [A]; real oft ≥ 4 dB darunter (≈ +3 dBm) [Q-BT],
- * Auskopplung über Übertrager + 10-nF-Koppel-C [Q-BT].
+ * EFC (Uin): 0…+5 V, Ziehbereich > ±2,5e-7 [DS] → mittlere Steilheit ≥ 1e-7/V [ARCH].
+ * Eingangswiderstand, Sweet-Spot und Polarität nicht spezifiziert. [A]/[M]
  */
+export const MV89A_EFC = {
+  vMin: 0.0, // [DS]
+  vMax: 5.0, // [DS]
+  pullRangeMin: 2.5e-7, // [DS] ±
+  slopeMinPerV: 1e-7, // [ARCH] aus DS abgeleitet
+  inputResistanceMinOhm: 100e3, // [A]
+  sweetSpotV: { min: 2.0, typ: 2.5, max: 3.0 }, // [A]
+  slopePolarity: "positive" as "positive" | "negative" | "TBD", // [A]/[M]
+} as const
+
+/** Referenzausgang Uref +5 V [DS]; Belastbarkeit nicht angegeben → ≤ 1 mA [A]; Serien-R ≈ 100 Ω [Q-BT]. */
+export const MV89A_REF = { voltage: 5.0, maxLoadA: 1e-3, sourceResistanceOhm: 100 } as const
+
+/** Ausgang Sinus +7 ±2 dBm an 50 Ω ±5 % [DS]; gealterte Exemplare bis −4 dB [Q-BT]. */
 export const MV89A_OUTPUT = {
   frequencyHz: 10e6,
   waveform: "sine" as const,
-  loadOhm: 50,
-  levelDbmNominal: 7, // [A]
-  levelDbmWorstCase: 3, // [Q-BT: −4 dB]
+  levelDbm: { nominal: 7, min: 5, max: 9 }, // [DS]
+  loadOhm: { nominal: 50, tolerancePct: 5 }, // [DS]
+  harmonicsDbcMax: -30, // [DS]
+  subharmonicsDbcMax: -40, // [DS]
+  agedLevelLossDb: 4, // [Q-BT]
 }
 
-/** Alterung ≤ 5e-10/Tag. [A] */
-export const MV89A_AGING_PER_DAY = 5e-10
+/** Stabilität: Last- und Versorgungsänderung je < ±1e-10, ADEV(1 s) < 2e-12 typ. [DS] */
+export const MV89A_STABILITY = { vsLoad: 1e-10, vsSupply: 1e-10, adev1s: 2e-12 } as const
 
-// ---------------------------------------------------------------------------
-// Abgeleitete Werte (nur Rechnung, keine neuen Annahmen)
-// ---------------------------------------------------------------------------
-
-/** Bohrungsdurchmesser = Stift + Zugabe. */
-export const MV89A_DRILL = MV89A_PIN_DIAMETER + MV89A_DRILL_MARGIN
-
-/** Paddurchmesser = Bohrung + 2 × Restring. */
-export const MV89A_PAD = MV89A_DRILL + 2 * MV89A_ANNULAR_RING
+/** Alterung pro Jahr je Code (E…B). [DS] */
+export const MV89A_AGING_PER_YEAR = { E: 3e-8, D: 2e-8, C: 1e-8, B: 5e-9 } as const

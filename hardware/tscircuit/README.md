@@ -1,0 +1,194 @@
+# GPSDO V4.2 → V5 – tscircuit-Projekt (AP-04)
+
+Versionen (gepinnt in `package.json`): **tscircuit 0.0.3313**, **@tscircuit/cli 0.1.2497** (`tsci`),
+intern @tscircuit/core 0.0.2499, @tscircuit/footprinter 0.0.451, circuit-json-to-gerber 0.0.123.
+Node ≥ 20 (getestet mit Node 22.23.5, npm 10.9.9). Stand 2026-12-05.
+
+```
+index.tsx                 Top-Level: <board>, bindet je Sheet eine <group> ein, Variante v42|v5
+sheets/*.tsx              power, usbpd, controller, dac, ocxo, heater, panel_io (Stubs aus AP-04)
+lib/config.ts             Variant, Boardmaße, globale Netze, fromKicadPos() für V4.2-Koordinaten
+lib/mv89a_params.ts       alle MV89A-Daten (Arch. Rev. B), jeder Wert mit [DS]/[Q-BT]/[A]/[M]/[ARCH]
+lib/footprints/           eigene Footprints (folgt in AP-10…AP-20)
+examples/features.tsx     getestetes Minimalbeispiel: Footprints, Unterseite, MV89A, pcbPath, Vias, Pour
+examples/anchor_cutout.tsx  getestet: Ursprung vorne links, Frässchlitz (cutout), keepout
+scripts/circuit_to_netlist.mjs   Circuit-JSON → Netzliste im Schema von tools/ipc356_to_json.py
+scripts/extract_fab.mjs   holt bom.csv / pick_and_place.csv aus dem Gerber-ZIP
+```
+
+## Bauen und exportieren
+
+```bash
+cd hardware/tscircuit
+npm ci                       # bzw. npm install
+npm run build                # v5  → dist/index/circuit.json   (= npx tsci build index.tsx --disable-parts-engine)
+npm run build:v42            # V4.2-Rekonstruktion (--inject-props '{"variant":"v42"}'), gleiche Ausgabedatei
+npm run typecheck            # tsc --noEmit
+npm run export:gerbers       # dist/fab/gerbers.zip  (Gerber + Excellon + bom.csv + pick_and_place.csv)
+npm run export:bom           # dist/fab/bom.csv
+npm run export:pnp           # dist/fab/pick_and_place.csv
+npm run export:netlist       # dist/netlist.json (Schema wie ipc356_to_json.py) + dist/netlist_readable.txt
+npm run export:kicad         # dist/kicad/gpsdo.kicad_pcb (Footprints, Leiterbahnen, Vias, Zonen)
+npm run export:dsn           # dist/gpsdo.dsn (Specctra, z. B. für Freerouting/KiCad)
+npm run export:svg           # dist/pcb.svg
+npm run export:all           # BOM, PnP, Netzliste, SVG
+npm run build:examples       # baut examples/features.tsx und examples/anchor_cutout.tsx
+```
+
+Hinweise:
+- Die `export:*`-Skripte lesen das **gebaute** `dist/index/circuit.json` (vorher `npm run build`), damit Export und
+  Build dasselbe Routing haben. `tsci export` akzeptiert auch `.tsx`, evaluiert dann aber neu.
+- `tsci export -o` interpretiert relative Pfade **relativ zur Eingabedatei** und legt keine Ordner an → Skripte nutzen
+  `"$PWD/dist/…"` und `mkdir -p`.
+- `tsci build` beendet sich mit Code 1, sobald DRC-/Routing-Fehler im Circuit-JSON stehen (Liste in
+  `dist/<name>/errors.json`). `--ignore-errors` unterdrückt das.
+- `--disable-parts-engine`: Die Teilesuche (JLC-Bestellnummern) braucht `jlcsearch.tscircuit.com`, das in dieser
+  Umgebung gesperrt ist. LCSC-Nummern werden daher explizit gesetzt (siehe unten). Mit Parts-Engine läuft der Build
+  trotzdem durch, gibt aber Warnungen aus.
+- Netzliste aus dem Circuit-JSON: `node scripts/circuit_to_netlist.mjs dist/index/circuit.json -o out.json`
+  (Schema `{source, format, summary, nets:{NAME:{name, kind, pin_count, pins:[{ref,pin,x_mm,y_mm,side,type}]}}, components}`
+  wie `tools/ipc356_to_json.py`) oder `--simple` → `{ "nets": { "NAME": ["R1.1", …] } }`.
+  Grundlage ist die logische Verbindung (source_trace/source_net), nicht das Kupfer. Koordinaten im tscircuit-System
+  (Board-Koordinaten, hier Ursprung vorne links, +y hinten). Gegen IPC-356 also topologisch vergleichen. Unbenannte Netze heißen `Net-(REF-PadN)`.
+
+## Koordinaten und Varianten
+
+- Einheit mm, Rotation CCW in Grad. tscircuit-Default: Ursprung = Boardmitte, +Y oben.
+- **Dieses Projekt** setzt `boardAnchorAlignment="bottom_left"` und `boardAnchorPosition={{x:0,y:0}}` (index.tsx). Damit gilt
+  wie in der Architektur (3e): **Ursprung vorne links, +x rechts, +y nach hinten** (getestet: Bauteil bei `pcbX=5, pcbY=5`
+  landet 5/5 mm von der Ecke, Gerber-Edge_Cuts 0…W/0…H, PnP-Koordinaten ebenso).
+- Jede Sheet-Gruppe hat `pcbX={0} pcbY={0}`. Damit sind die `pcbX/pcbY` der Bauteile **absolute Boardkoordinaten**
+  (eine Gruppe mit `pcbX={5}` verschiebt alle Kinder um 5 mm).
+- V4.2-Positionen aus `GPSDO V4_2-top/bottom.pos` oder IPC-356: `fromKicadPos(PosX, PosY)` aus `lib/config.ts`
+  liefert `{pcbX, pcbY}` (V4.2: Vorderkante PosY −164,9 → 0, linke Kante PosX 59,5 → 0).
+- Boardmaße: v42 100,354 × 80 mm, v5 185 × 110 mm (Arch. Rev. B).
+
+## Bauteile mit festem Footprint und Seite
+
+```tsx
+<resistor name="R80" resistance="0.1" footprint="2512" pcbX={-20} pcbY={15} pcbRotation={90} />
+<capacitor name="C34" capacitance="10uF" footprint="1206" pcbX={-10} pcbY={15} />
+<chip name="U5" footprint="soic8" pcbX={0} pcbY={15}
+      pinLabels={{ pin2: "IN_N", pin3: "IN_P", pin4: "VN", pin6: "OUT", pin7: "VP" }} />
+<transistor name="Q1" type="mosfet" footprint="sot23" pcbX={-30} pcbY={5} />
+<resistor name="R1001" resistance="68" footprint="2512" pcbX={-30} pcbY={-15} layer="bottom" />
+<resistor name="R1" resistance="10k" footprint="0805" supplierPartNumbers={{ jlcpcb: ["C17414"] }} />
+```
+
+- `layer="bottom"` funktioniert für Standard- und eigene Footprints. Die Pads werden gespiegelt, in BOM/PnP steht
+  `bottom`, im KiCad-Export `B.Cu`.
+- `supplierPartNumbers={{ jlcpcb: ["C…"] }}` erzeugt in `bom.csv` die Spalte `JLCPCB Part #`.
+- Getestete Footprinter-Strings (`@tscircuit/footprinter` 0.0.451):
+  `0805`, `1206`, `1210`, `2512`, `soic8`, `soic16`, `vssop8` (0,65 mm Raster), `msop8`, `tssop8`, `sot23`, `sot23_5` (= `sot25`),
+  `sot223`, `sot363`, `to252`, `sma`, `smb`, `pinrow5`, `pinrow15_p2.54`, `dip30_w15.24mm` (Nano-Raster 15,24 mm).
+  **Nicht vorhanden:** `sot353`/SC-70-5 (LVC1G), `essop10` (CH224K), Trimmer `3224w`, USB-C-Buchse (`usbcmidmount` ist eine
+  andere Bauform), SMA-Buchse → eigener Footprint, `tsci import` oder KiCad-Konvertierung.
+  Alle Namen: `node -e 'console.log(require("@tscircuit/footprinter").getFootprintNames().join(" "))'`.
+
+## Eigene Footprints (z. B. MV89A)
+
+Ein Footprint ist eine Funktion mit `<footprint>` und Pads (`portHints` = Pinnummer). Beispiel aus
+`examples/features.tsx`, parametriert aus `lib/mv89a_params.ts` (5 PTH auf dem 40,6-mm-Quadrat, Drehsinn per
+`MV89A_ORIENTATION`/`mv89aPinPos("mirrored")` umschaltbar):
+
+```tsx
+import { Fragment } from "react"
+const Mv89aFootprint = () => (
+  <footprint>
+    {MV89A_PIN_ORDER.map((k, i) => (
+      <Fragment key={k}>
+        <platedhole portHints={[`pin${i + 1}`]} shape="circle" pcbX={MV89A_PIN_POS[k].x} pcbY={MV89A_PIN_POS[k].y}
+          holeDiameter={MV89A_DRILL} outerDiameter={MV89A_PAD} />
+        <silkscreentext text={MV89A_PINS[k].label} pcbX={MV89A_PIN_POS[k].x} pcbY={MV89A_PIN_POS[k].y + 2.5} fontSize={1.2} />
+      </Fragment>
+    ))}
+    <silkscreenrect pcbX={0} pcbY={0} width={MV89A_BODY.length} height={MV89A_BODY.width} />
+  </footprint>
+)
+<chip name="U10" footprint={<Mv89aFootprint />} pcbX={0} pcbY={-12}
+      pinLabels={{ pin1: "US", pin2: "GND", pin3: "RF", pin4: "UIN", pin5: "UREF" }} />
+```
+
+- Elemente: `<smtpad shape="rect" …>` (auch `noSolderPaste`, `solderMaskMargin`), `<platedhole shape="circle|oval|pill|…">`,
+  `<hole>` (NPTH), `<silkscreenrect|line|path|text>`, `<courtyardrect>`.
+- Pill-Bohrungen (Langloch, `shape="pill"`, im Beispiel bei `MV89A_SLOT_EXTRA > 0`) erscheinen in der Excellon-Datei als
+  G85-Slots (geprüft).
+- Bei `.map()` den `key` an ein `<Fragment>` hängen. Direkt an `<platedhole>`/`<silkscreentext>` meldet `tsc` einen Typfehler.
+- **KiCad → tscircuit:** `npx tsci convert foo.kicad_mod -o lib/footprints/Foo.tsx` funktioniert offline (getestet; Y wird
+  gespiegelt). Quelle z. B. KiCad-Bibliothek oder die Pcbparts-Funktion `cse_get_kicad`.
+- **JLC/EasyEDA-Import** `npx tsci import C970725 --jlcpcb` braucht `jlcsearch.tscircuit.com`/`easyeda.com`. Beide sind in
+  dieser Umgebung per Proxy gesperrt (403), also **nicht getestet**.
+- Eigene Footprints haben in `bom.csv` eine leere Footprint-Spalte.
+
+## Leiterbahnen manuell vorgeben
+
+```tsx
+<trace name="T_V12" from=".U10 > .US" to=".R80 > .pin1" pcbPathRelativeTo=".U10 > .US" thickness="1mm"
+  pcbPath={[
+    { x: -25, y: 20.3 },
+    { x: -25, y: 20.3, via: true, fromLayer: "top", toLayer: "bottom" },
+    { x: -25, y: 20.3 },               // Workaround: Wire-Punkt direkt nach jedem Via (s. Einschränkungen)
+    { x: -25, y: 22.5 },
+    { x: -25, y: 22.5, via: true, fromLayer: "bottom", toLayer: "top" },
+    { x: -25, y: 22.5 },
+    { x: -20, y: 22.5 },
+  ]} />
+<trace from=".R1001 > .pin1" to=".R1002 > .pin1" thickness="0.5mm" />   // autorouted, aber 0,5 mm breit
+```
+
+- `pcbPath`-Punkte gelten im **lokalen Koordinatensystem des Anker-Bauteils** (Startport bzw. `pcbPathRelativeTo`),
+  **einschließlich dessen Rotation**, nicht in Boardkoordinaten. Am einfachsten verankert man an einem unrotierten Bauteil
+  und rechnet `lokal = global − Bauteilposition`. Strings im Pfad (`".U5 > .pin3"`) sind globale Portpositionen.
+- Vom letzten Pfadpunkt läuft die Bahn **gerade** zum Zielport. Der letzte Punkt muss also passend liegen.
+- `thickness` gilt auch für autoroutete Bahnen. Netzweit geht `<net name="V12" nominalTraceWidth="1mm" />` (Prop vorhanden,
+  nicht separat getestet).
+- Vias: Board-Default `pcbStyle={{ viaHoleDiameter: "0.3mm", viaPadDiameter: "0.6mm" }}`. Ohne diese Angabe setzt tscircuit
+  **0,2-mm-Bohrungen**, und die sind für JLC-2-Lagen-Standard zu klein.
+- GND-Flächen: `<copperpour layer="top" connectsTo="net.GND" />` und das Gleiche mit `bottom`. Optionen: `clearance`, `padMargin`,
+  `traceMargin`, `useThermalReliefs`, `crosshatch`, `outline`. Für Via-Stitching am Board `enableViaStitching`, `viaStitchPitch`
+  (nicht getestet).
+- Frässchlitze (Kammergrenze): `<cutout shape="rect|circle|polygon" …/>` landet in `Edge_Cuts.gbr` (getestet).
+- Sperrflächen für den Autorouter: **`<keepout shape="rect" … layers={["top","bottom"]} />`** (getestet; Default nur `top`).
+  `<pcbkeepout>` steht zwar in der Props-Doku, ist in core 0.0.2499 aber **nicht registriert** (Build-Abbruch).
+- Weitere vorhandene Hilfen (nicht getestet): `<autoroutingphase>` mit `pcbTracePaths`/`region`, `pcbTeardrops`, `maxLength`,
+  `<net minTraceClearance>`.
+
+## Einschränkungen (getestet mit tscircuit 0.0.3313)
+
+1. **Subcircuits routen nur intern.** Gleichnamige `net.X` in zwei `<group subcircuit>` werden zwar als ein Netz erkannt,
+   aber nicht zwischen den Subcircuits geroutet (`pcb_port_not_connected_error`). Auch `exposeNets` hilft nicht.
+   Explizite `<trace>` auf Board-Ebene zwischen Subcircuit-Ports funktionieren. → Sheets sind hier **einfache `<group>`**
+   (kein `subcircuit`). Dann routet das Board alles gemeinsam (getestet).
+2. **Mehrere leere `<group>` ohne `pcbX/pcbY`** lassen den Build abstürzen (`component.componentId`, Pack-Layout).
+   Mit `pcbX={0} pcbY={0}` läuft er. Eine einzelne leere Gruppe geht auch ohne.
+3. **Kupferfläche ignoriert Bahnsegmente nach einem Via in `pcbPath`.** Der Pour wurde über diese Segmente gelegt
+   (Kurzschluss in den Gerbern, DRC meldet `accidental copper contact`). Workaround: direkt nach jedem Via-Punkt einen
+   Wire-Punkt an derselben Koordinate einfügen (getestet: dann 0 Überlappungen). Bei autorouteten Bahnen trat das nicht auf.
+4. **Kein Hersteller-DRC lokal.** `fabricatorPreset="jlcpcb_economy"` erzeugt nur einen `pcb_stackup`. Die Fabricator-DRC
+   braucht eine Platform-Engine, die die CLI nicht mitliefert. Eingebaute DRC: Überlappung, Pad/Bahn-Abstand (Default
+   0,1 mm), Board-Rand (0,2 mm), offene Verbindungen. Toleranzen sind über `minTraceToPadEdgeClearance`,
+   `minViaHoleDiameter` usw. am Board einstellbar. JLC-Regeln deshalb zusätzlich per KiCad-DRC auf dem `kicad_pcb`-Export
+   prüfen.
+5. **Export-Formate:** Gerber (F/B Cu, Mask, Paste, Silk, Fab, Edge_Cuts), Excellon PTH + NPTH (Slots als G85),
+   `bom.csv`, `pick_and_place.csv` (beide **nur im Gerber-ZIP**, kein eigenes `-f bom/pnp`), readable-netlist, kicad_pcb/
+   kicad_sch/kicad_zip, specctra-dsn, STEP/GLB, SVG/PNG. **Kein** IPC-356-Export.
+6. **Pick&Place:** Spalten `Designator,Mid X,Mid Y,Layer,Rotation`, Koordinaten im Board-Koordinatensystem (hier: Ursprung vorne links; ohne boardAnchor: Boardmitte). THT-Teile stehen
+   mit drin. Die Rotation wird gegen JLC nur geprüft, wenn Lieferantendaten zum Pin-1-Ort vorliegen. Sonst kommt die
+   Warnung „rotation … is unverified“. Unterseiten-Rotation und Nullage je Footprint deshalb vor der Bestellung in der
+   JLC-Vorschau prüfen (RK10).
+7. **Footprinter-Lücken:** SOT-353, ESSOP-10, 3224W, USB-C-Power-Buchse und SMA fehlen (siehe oben). `tsci import` ist
+   hier offline.
+8. **Autorouter:** Er läuft lokal (kein Netz nötig) und hält `thickness` ein. Auf dem kleinen Testboard lief er in < 5 s.
+   Bei Platzierungsfehlern wird er übersprungen (`Autorouting was skipped because … placement errors`). An einer
+   Board-Dichte wie V4.2/V5 ist er **nicht getestet**. Impedanzkontrolle (CPWG 50 Ω) und Guard-Ringe gibt es nicht
+   automatisch; solche Bahnen sind manuell als `pcbPath` und Pour-Geometrie zu zeichnen.
+9. Netznamen im `kicad_pcb`-Export: unbenannte Netze heißen dort nach der Trace (z. B. `.U10 > .US to .R80 > .pin1`).
+   Für den Netzlisten-Diff deshalb `scripts/circuit_to_netlist.mjs` verwenden.
+10. **Autorouter und Ausschnitte:** Der Router hält zu `<cutout>` nur ≈ 0,199 mm Abstand, die DRC verlangt 0,2 mm → Fehler.
+    `minBoardEdgeClearance` am Board verschärft nur die Prüfung, nicht den Router. Abhilfe: `<keepout>` mit Rand um jeden
+    Schlitz (getestet).
+11. **Pour verbindet nur auf derselben Lage:** Ein SMD-Pad oben an einem Netz, das nur einen Bottom-Pour hat, wird nicht
+    per Via angebunden (`pcb_port_not_connected_error`). Mit Top-Pour oder ≥ 2 Pins am Netz funktioniert es. GND-Vias an
+    SMD-Pads ggf. manuell per `pcbPath` mit Via setzen (`<via connectsTo>` existiert, nicht getestet).
+12. `<platedhole connectsTo="net.GND">` ohne Bauteil (z. B. Montageloch H1) erscheint nicht in der Netzliste des Skripts,
+    da es keinen Ref-Designator hat. Für den IPC-Diff H1 als `<chip name="H1" footprint={…}>` anlegen.
