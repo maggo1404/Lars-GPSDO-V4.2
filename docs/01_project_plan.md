@@ -19,7 +19,7 @@ Stand: 2026-12-05 · Basis: `docs/00_requirements.md` (R1–R7) · Rolle: Projek
 ## 1. Rollen / Agententypen
 | Kürzel | Agententyp | Darf |
 |---|---|---|
-| ARCH | Systemarchitekt (Planung) | `docs/02_architecture.md`, Entscheidungen, Leistungsbudget |
+| ARCH | Systemarchitekt (Planung) | `docs/02_system_architecture.md`, Entscheidungen, Leistungsbudget |
 | VVP | Unabhängiger V&V-Planer | `docs/03_vv_plan.md` (Prüfmethoden je AP) |
 | X-NET | Ausführung: Netzlisten-/Daten-Agent (Python) | `tools/`, `hardware/reference/` |
 | X-SCH | Ausführung: tscircuit-Schaltplan-Agent (je Sheet eigene Instanz) | `hardware/tscircuit/` |
@@ -37,7 +37,7 @@ Jeder Brief an einen Subagenten enthält: AP-ID, Inputs (Pfade), erwartete Outpu
 
 ### Phase A – Grundlagen
 **AP-00 Architektur & Budget** (ARCH) – Ziel: Systemarchitektur V5 festlegen.
-- Inputs: `docs/00_requirements.md`, Schaltplan-PNGs, dieser Plan. Outputs: `docs/02_architecture.md` (Blockdiagramm, Spannungsschienen nach Wegfall 5V-OCXO-LM317, PD-Budget, 10-MHz-Signalpfad Sinus→Logik/SMA, LED-/1PPS-Treiber, Pinbelegung Nano).
+- Inputs: `docs/00_requirements.md`, Schaltplan-PNGs, dieser Plan. Outputs: `docs/02_system_architecture.md` (Blockdiagramm, Spannungsschienen nach Wegfall 5V-OCXO-LM317, PD-Budget, 10-MHz-Signalpfad Sinus→Logik/SMA, LED-/1PPS-Treiber, Pinbelegung Nano).
 - Abh.: –. Abnahme: alle R-IDs einer Architekturentscheidung zugeordnet; offene Punkte als TBD mit Annahme. VER: VVP-Instanz.
 
 **AP-01 V&V-Plan** (VVP) – Outputs: `docs/03_vv_plan.md` (Prüfmethode je AP, Prüfskripte-Liste). Abh.: AP-00 (Entwurf genügt).
@@ -57,7 +57,7 @@ Jeder Brief an einen Subagenten enthält: AP-ID, Inputs (Pfade), erwartete Outpu
 - Abh.: –. Abnahme: leeres Board 100,354×80 mm baut fehlerfrei; Circuit-JSON-Export funktioniert.
 
 ### Phase B – Schaltplan-Rekonstruktion (parallel, je Sheet ein X-SCH-Subagent)
-Gemeinsam: Input `v4_2_netlist.json`, zugehörige PNG, `docs/02_architecture.md`; Netznamen exakt wie PNG-Labels
+Gemeinsam: Input `v4_2_netlist.json`, zugehörige PNG, `docs/02_system_architecture.md`; Netznamen exakt wie PNG-Labels
 (`+12V`, `+8V`, `VCC LOGIC`, `VCC NEO`, `V-Ref`, `f-adjust`, `10MHz`, `1PPS` …). Zunächst **1:1-Rekonstruktion V4.2**
 (Git-Tag `v4.2-recon`), danach Änderungen als eigene APs. Abnahme jeweils: `netlist_diff.py` = 0 Abweichungen für das Sheet.
 
@@ -72,7 +72,7 @@ Abh.: AP-02, AP-04 (AP-03 für Abnahme). **AP-15 VER** (anderer Agent): Gesamt-D
 
 ### Phase C – Design-Änderungen V5
 **AP-20 MV89A-Integration – Annahmestand** (X-SCH)
-- Inputs: AP-13, `docs/02_architecture.md`. Outputs: `hardware/tscircuit/sheets/ocxo.tsx` (V5), `hardware/tscircuit/lib/footprints/mv89a.tsx`,
+- Inputs: AP-13, `docs/02_system_architecture.md`. Outputs: `hardware/tscircuit/sheets/ocxo.tsx` (V5), `hardware/tscircuit/lib/footprints/mv89a.tsx`,
   `docs/mv89a_assumptions.md` (jede Annahme mit Kennzeichnung **ANNAHME/TBD**, Quelle „Morion-Standarddaten, nicht verifiziert“).
 - Inhalt: 12-V-Versorgung (Pfad ersetzt `5V OCXO`/U6/R80), EFC-Netz, Vref-Pin optional, Sinus→Logik-Wandler-Platzhalter für 74HC390 und SMA-Ausgang (Topologie aus AP-00).
 - Abh.: AP-13, AP-00. Abnahme: alle MV89A-Pin-/Footprintdaten zentral in **einer** Konstantendatei (`hardware/tscircuit/lib/mv89a_params.ts`), damit Rework lokal bleibt; Diff nur in Whitelist.
@@ -94,7 +94,7 @@ Abh.: AP-02, AP-04 (AP-03 für Abnahme). **AP-15 VER** (anderer Agent): Gesamt-D
 - Ersetzt/ergänzt J2, J9, J4. Output: `sheets/panel_io.tsx`, `hardware/reference/intended_changes.yaml` (ergänzt). Abh.: AP-11, AP-00.
 
 **AP-25 Firmware-Anpassungen** (X-FW)
-- Inputs: `gpsdo_V4_2.ino`, `docs/02_architecture.md`, `docs/efc_scaling.md`. Outputs: `firmware/gpsdo_v5/gpsdo_v5.ino`, `firmware/CHANGES.md`.
+- Inputs: `gpsdo_V4_2.ino`, `docs/02_system_architecture.md`, `docs/efc_scaling.md`. Outputs: `firmware/gpsdo_v5/gpsdo_v5.ino`, `firmware/CHANGES.md`.
 - Inhalte (nur falls nötig): Pins neuer LEDs (freie Nano-Pins lt. Controller.png zu verifizieren), DAC-Startwert/Grenzen für MV89A-EFC, Temperatur-Referenzen. Heizungs-Sollwert ist Hardware (R16–R18) → in AP-14/AP-22 ändern, nicht Firmware.
 - Abh.: AP-22, AP-24. Abnahme: `arduino-cli compile --fqbn arduino:avr:nano` fehlerfrei (falls verfügbar), sonst Review durch VER; Diff minimal und kommentiert.
 
