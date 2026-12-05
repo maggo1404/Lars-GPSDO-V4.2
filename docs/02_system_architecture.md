@@ -239,7 +239,7 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 
 - **Netzteilanforderung (N4 ist zu ändern):** 12-V-PDO **≥ 2,5 A, empfohlen 3 A (36-W-Klasse)**.
   Mit Heizungssperre über die Firmware (D4 → Q_INH zieht `HTR_GATE` auf GND, bis der MV89A-Strom fällt, max. 15 min) sinkt die Spitze auf ≈ 1,66 A. Dann wäre ein 12-V/2-A-PDO das Minimum.
-  Ohne Firmware ist die Heizung freigegeben (Pull-down am Gate von Q_INH). Die bisher geforderten ≥ 1,5 A reichen in **keinem** Fall. Nutzerentscheidung O1, Gehäuseaufdruck „USB-C PD 12 V ≥ 3 A“.
+  Heizsperre (Stand Phase C): Mit gestecktem Nano ist die Heizung bei Power-On/Reset/Bootloader gesperrt (Pull-up R260 an NANO_5V), ohne Nano frei (Pull-down 1M). Nutzerentscheidung N9: **12 V / 2 A mit Heizsperre** (Gehäuseaufdruck „USB-C PD 12 V / 2 A“).
 - **Ohne 12 V:**
   - eFuse bleibt aus.
   - Rote LED: aus VBUS über 4,7k, ein AO3400 schließt sie kurz, sobald V12 anliegt.

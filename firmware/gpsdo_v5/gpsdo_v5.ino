@@ -120,7 +120,8 @@ float roomTempCorr = -4.0; // correcting to the actual temperature
 // *** V5: Heizsperre (N9) und 12-V-Ueberwachung, Festlegungen siehe docs/04_v5_integration.md
 const int v12OkPin = 2;     // V12_OK: Teiler 100k/68k aus V12, high = 12 V vorhanden
 const int htrInhPin = 4;    // HTR_INH: high = Q_INH zieht HTR_GATE auf GND = PCB-Heizung gesperrt
-                            // (ohne Firmware/Reset: Pin hochohmig, Pull-down an Q_INH -> Heizung frei)
+                            // (Reset/Bootloader: Pin hochohmig, Pull-up R260 an NANO_5V -> Heizung gesperrt;
+                            //  ohne gesteckten Nano: Pull-down 1M -> Heizung frei)
                             // A6 = I12_SENSE: Gesamtstrom 12-V-Pfad, Shunt 10 mOhm + INA180A2 (G = 50) -> 0,5 V/A
                             // gemessen mit der 1,1-V-Referenz der TIC (1,8 A = 0,9 V, Vollausschlag ~2,2 A)
 unsigned int iRel = 650;    // mA, Freigabe wenn I12 < iRel fuer >= 30 s (Befehl v, EEPROM 980/981)
