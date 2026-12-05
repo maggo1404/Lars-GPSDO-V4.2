@@ -56,3 +56,7 @@ Quelle: Nutzerinterview 2026-12-05. Basis-Design: Lars Walenius & Paul Versteeg,
 - N1 **Platine darf größer werden** als 100,354 × 80 mm (Platz für Umzug der Rückseiten-Teile nach oben, Panel-Buchsen, USB-C-PD).
 - N2 **Kein Verpolschutz (D2/SS54) bei USB-C-PD** – entfällt; volle 12 V gehen an den MV89A.
 - N3 Gehäuse: **Innenraum darf vergrößert werden**, um die Heizungs-/Temperaturmarge einzuhalten (Sollwert ≥ 5 K über max. Innentemperatur, Wand ≤ 60 °C wegen PETG).
+- N4 **USB-C-PD nur 12 V** (kein 15-V-Fallback). Netzteil muss ein 12-V-PDO ≥ 1,5 A bieten; das wird in der Doku/am Gehäuse vermerkt. Fehlt 12 V → PWR-LED rot, keine Versorgung.
+- N5 **Umgebungstemperatur 15–35 °C.** Sollwert, Heizleistung und Gehäuse-R_th sind darauf auszulegen; Wand ≤ 60 °C (PETG) bleibt hart.
+- N6 **10-MHz-Ausgang: Sinus** (SMA), kein Rechteck-Ausgang nötig.
+- N7 Nutzer hat ein **MV89A-Datenblatt gefunden** → wird nach `docs/datasheets/` geliefert; bis dahin Annahmen.
