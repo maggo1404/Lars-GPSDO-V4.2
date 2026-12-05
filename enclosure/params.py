@@ -1,0 +1,238 @@
+"""
+GPSDO V5 – Gehäuse (AP-50): zentrale Parameterdatei.
+
+Alle Maße in mm. Alle Teile werden im **Board-Koordinatensystem** modelliert
+(Architektur Rev. B, Abschnitt 3e):
+    Ursprung = vordere linke Platinenecke, x nach rechts, y nach hinten,
+    z nach oben, z = 0 ist die **Unterseite** der Platine.
+    Front = −y (Frontplatte), Rückseite = +y (Rückplatte).
+Damit ist die Board→Gehäuse-Transformation die Identität (VV-07 G-4).
+
+Quellenkürzel in den Kommentaren:
+    [ARCH 3x]  docs/02_system_architecture.md Rev. B, Abschnitt 3x
+    [REQ Rx]   docs/00_requirements.md
+    [VV-07]    docs/03_verification_plan.md, VV-07 G-1..G-7
+    [A]        Annahme (nicht belegt) – nach AP-40 / Bauteilwahl prüfen
+    [V]        **vorläufig** – Position aus der Zonenplanung abgeleitet,
+               nach dem Layout (AP-40) aus circuit.json übernehmen
+"""
+
+# ---------------------------------------------------------------------------
+# Drucker / Werkstoff  [REQ R6.1], [VV-07 G-1]
+# ---------------------------------------------------------------------------
+PRINTER_BED = (250.0, 250.0, 250.0)   # Anycubic S1, Bauraum x/y/z
+BRIM = 5.0                            # Rand (Brim) je Seite, muss mit aufs Bett
+BBOX_MAX = 245.0                      # G-1: jede Teil-BBox ≤ 245 mm
+MIN_WALL = 1.6                        # G-2: 4 Perimeter à 0,4 mm
+MIN_FLOOR = 1.2                       # G-2: Boden/Deckel
+OVERHANG_MAX_DEG = 45.0               # G-6
+OVERHANG_FACE_MAX_AREA = 100.0        # G-6: ≤ 1 cm² je Fläche ...
+BRIDGE_MAX = 10.0                     # ... oder Brücke ≤ 10 mm
+
+# ---------------------------------------------------------------------------
+# Platine  [ARCH 3e]
+# ---------------------------------------------------------------------------
+BOARD_W = 185.0          # x
+BOARD_D = 110.0          # y
+BOARD_T = 1.6            # z
+BOARD_TOP = BOARD_T      # z der Bestückseite
+
+# Montagelöcher M3, Ø 3,2 mm  [ARCH 3e]
+HOLES_CORNER = [(4.0, 4.0), (181.0, 4.0), (4.0, 106.0), (181.0, 106.0)]
+HOLES_MV89A = [(108.0, 60.0), (172.0, 60.0)]      # Haltebügel MV89A
+HOLES_CHAMBER = [(10.5, 28.5), (89.5, 28.5), (10.5, 99.5), (89.5, 99.5)]
+HOLE_D_BOARD = 3.2
+
+# ---------------------------------------------------------------------------
+# Außengehäuse  [ARCH 3e "Außengehäuse"], Abweichungen begründet
+# ---------------------------------------------------------------------------
+WALL = 3.0               # PETG 3 mm, einwandig [ARCH 3e]
+FLOOR = 3.0
+LID = 3.0
+SIDE_MARGIN_X = 8.0      # Board ↔ Seitenwand innen [ARCH 3e: Board + 8 mm seitlich]
+# Abweichung von ARCH (8 mm auch in y): Board-SMA und USB-C sitzen an der
+# Platinenkante und müssen durch die Panels reichen, deshalb nur 2 mm Luft
+# zwischen Platinenkante und Panel-Innenseite [A, mit AP-40 abstimmen].
+GAP_FRONT = 2.0          # Platinenvorderkante → Innenseite Frontplatte
+GAP_BACK = 2.0           # Platinenhinterkante → Innenseite Rückplatte
+PANEL_T = 3.0            # Panel-Dicke (SMA-Gewindelänge beachten!)
+PANEL_LIP = 2.0          # Boden/Deckel/Seitenwand stehen 2 mm vor dem Panel vor
+                         # (Rest vor der Nut 1,8 mm ≥ MIN_WALL)
+GROOVE_DEPTH = 1.0       # Nuttiefe für Panels in Boden, Deckel und Seitenwand
+GROOVE_CLEAR = 0.2       # Spiel je Seite in der Nut
+
+STANDOFF_H = 25.0        # Metall-Abstandshalter M3 F-F 25 mm [ARCH 3e: unten 25 mm]
+STANDOFF_AF = 5.5        # Schlüsselweite Sechskant
+MV89A_LID_CLEAR = 15.0   # MV89A-Oberseite → Deckel innen. Nutzer: ≥ 10 mm,
+                         # ARCH 3d: ≥ 15 mm zu PETG-Wänden → 15 mm gewählt.
+                         # (ARCH 3e nennt oben 50 mm = 12 mm Luft; hier +3 mm.)
+
+# Deckelbefestigung: Säulen an den Seitenwänden (außerhalb der Platine),
+# Gewindeeinsatz M3 (Heat-Set, Ø 4,0 × 5,7 mm)  [A]
+LID_PILLAR_W = 7.0        # in x (Seitenrand 8 mm − 1 mm Luft zur Platine)
+LID_PILLAR_D = 10.0       # in y
+LID_PILLAR_Y = [10.0, 100.0]
+LID_INSERT_D = 4.0
+LID_INSERT_DEPTH = 7.0
+LID_SCREW_D = 3.4
+
+# Füße: selbstklebende Gummifüße Ø 12 mm; Position als 0,4 mm tiefer
+# Markierungsring (keine flächige Senkung → keine Brücke auf dem Druckbett)
+FOOT_D = 12.5
+FOOT_RING_W = 0.6
+FOOT_RING_DEPTH = 0.4
+FOOT_INSET = 14.0        # Abstand Fußmitte ↔ Gehäuseaußenkante
+
+# ---------------------------------------------------------------------------
+# Zone H – gedämmte Doppelwandkammer  [ARCH 3d, 3e], [REQ N10]
+# ---------------------------------------------------------------------------
+CH_X0, CH_X1 = 6.0, 94.0     # Außen-Footprint x  [ARCH 3e]
+CH_Y0, CH_Y1 = 24.0, 104.0   # Außen-Footprint y  [ARCH 3e]
+CH_WALL_IN = 2.0             # Innenschale  [ARCH 3d: 2 + 5 + 2]
+CH_GAP = 5.0                 # stehender Luftspalt ≥ 5 mm  [REQ R6.2, N10]
+CH_WALL_OUT = 2.0            # Außenschale
+CH_H_TOP_IN = 22.0           # Innenhöhe über Platine  [ARCH 3d]
+CH_H_BOT_IN = 12.0           # Innenhöhe unter Platine (Heizarray) [ARCH 3d]
+# → Innen 70 × 62 mm, Haube oben 31 mm, unten 21 mm (abgeleitet, s. enclosure.py)
+CH_CLEAR = 0.3               # Spiel Innen-/Außenschale an Zentrierrippen
+CH_NUB_D = 3.0               # Abstandsnoppen im Spalt (Deckfläche), je Haube 4 Stk.
+CH_RIB_W = 1.6               # Zentrierrippen auf der Innenschale (seitlich)
+CH_RIB_H = 6.0               # Länge der Rippen in z (nur am Platinenrand)
+CH_TUBE_OD = 6.8             # Schraubrohr an den 4 Klemmlöchern (nur Außenschale)
+CH_TUBE_ID = 3.4
+CH_INNER_CORNER_CHAMFER = 1.5  # Fase an der Innenschale → Abstand zum Rohr
+CH_HEAD_D = 10.0             # Verdickung am Rohrende (Schraubenkopf/Mutter), liegt
+                             # nur über dem Spalt, 1 mm Luft zur Innenschale
+CH_HEAD_CLEAR = 1.0
+CH_SCREW_LEN = 50.0          # ISO 4762 M3 × 50 (Kammerklemmung, 4 Stk.)
+CH_SCREW_HEAD_D = 5.8        # Senkung für Zylinderkopf Ø 5,5
+CH_SCREW_HEAD_DEPTH = 3.2
+NUT_AF = 5.5                 # M3-Mutter DIN 934
+NUT_H = 2.4
+NUT_POCKET_CLEAR = 0.3
+CH_TAPE_RECESS = 0.3         # Feld für Alu-Tape auf der Innenschale (außen)
+CH_TAPE_MARGIN = 3.0         # Randabstand des Tape-Feldes
+# Entlastung im Haubenrand über den 4 Platinenstegen (Leiterbahnen über die
+# Kammergrenze) [ARCH 3d]; Mitte jeder Seite [V]
+CH_WEB_RELIEF_W = 8.0
+CH_WEB_RELIEF_H = 0.5
+# Kabeldurchführung (z. B. Thermoelement VV-06), Innen- und Außenschale
+# versetzt (Labyrinth)  [A]
+CH_CABLE_W = 3.0
+CH_CABLE_H = 2.0
+CH_CABLE_X_IN = 30.0         # x der Kerbe in der Innenschale (Vorderseite)
+CH_CABLE_X_OUT = 40.0        # x der Kerbe in der Außenschale (Vorderseite)
+
+# ---------------------------------------------------------------------------
+# Zone O – MV89A belüftet  [ARCH 3a, 3d, 3e], [REQ N8, N10]
+# ---------------------------------------------------------------------------
+MV89A_X0, MV89A_Y0 = 114.5, 34.5   # [ARCH 3e]
+MV89A_SIZE = (51.0, 51.0, 38.0)    # [DS via ARCH 3a]
+MV89A_MIN_WALL_DIST = 10.0         # Nutzer-Vorgabe ≥ 10 mm zu jeder PETG-Fläche
+# Trennrippe Zone O ↔ H/D vom Deckel bis knapp über die Platine [ARCH 3d]
+SEP_RIB_X = 97.0                   # Trennzone x 95–101 frei [ARCH 3e]
+SEP_RIB_T = 2.0
+SEP_RIB_BOARD_CLEAR = 2.0          # Unterkante über Bestückseite
+# Lüftung (Kamin): je ≥ 2 × 40 × 8 = 640 mm² [ARCH 3d]
+VENT_MIN_AREA = 640.0
+VENT_IN_SLOT_W = 3.5               # senkrechte Schlitze in der rechten Seitenwand
+VENT_IN_SLOT_Z = (4.0, 20.0)       # knapp über der Platine ("unten rein")
+VENT_IN_Y = (25.0, 95.0)
+VENT_IN_PITCH = 6.0
+VENT_FLOOR_X = (187.0, 191.0)      # Bodenschlitze zwischen Platinenkante und Wand
+VENT_FLOOR_Y = (25.0, 95.0)
+VENT_FLOOR_SEG = 3                 # in 3 Segmente geteilt (Steifigkeit)
+VENT_OUT_SLOT_W = 4.0              # Deckelschlitze über dem MV89A ("oben raus")
+VENT_OUT_X = (118.0, 162.0)
+VENT_OUT_Y = (36.0, 84.0)
+VENT_OUT_PITCH = 6.0
+
+# ---------------------------------------------------------------------------
+# Panel-I/O  [ARCH 3c, 3e], [REQ R5]  –  ALLE POSITIONEN VORLÄUFIG [V]
+# Koordinaten: x = Board-x, z = Board-z (Achsmitte). Nach AP-40 übernehmen.
+# ---------------------------------------------------------------------------
+# Lochbilder je Bauform (Ø Bohrung bzw. Rechteck b × h, ggf. Abflachung)
+SMA_HOLE_D = 7.4         # 1/4"-36 UNS (6,35) + 0,5 mm radial  [VV-07 G-4]
+SMA_NUT_AF = 8.0         # Überwurf/Mutter, ≥ 1 mm frei  [VV-07 G-4]
+SMA_BOARD_AXIS_Z = BOARD_TOP + 3.2   # Winkel-SMA (THT/SMD) Achshöhe [A]
+BNC_HOLE_D = 10.6        # Platinen-BNC 3/8"-32 (9,5) + 0,5 mm radial  [A]
+BNC_NUT_AF = 14.0
+BNC_BOARD_AXIS_Z = BOARD_TOP + 7.0   # [A]
+PPS_CONNECTOR = "SMA"    # "SMA" oder "BNC"  [ARCH 3c: SMA]
+USBC_CUT = (13.0, 7.5, 3.0)          # b × h × Eckradius, für Stecker-Overmold [A]
+USBC_AXIS_Z = BOARD_TOP + 1.6        # Mid-/Top-Mount-Buchse [A]
+# Nano-USB: Mini-USB-Panelkabel (Buchse mit 2 Schraubenlaschen) [A]
+NANO_USB_CUT = (11.0, 8.5, 1.0)      # b × h × r
+NANO_USB_SCREW_PITCH = 28.0
+NANO_USB_SCREW_D = 3.2
+# GPS: Schott-SMA (Pigtail vom NEO-Modul) [ARCH 3c] oder direkte Durchführung
+GPS_MODE = "bulkhead"    # "bulkhead" (D-Abflachung) oder "direct"
+GPS_BULKHEAD_FLAT = 5.9  # Schlüsselfläche der Schott-SMA [A]
+GPS_DIRECT_HOLE_D = 9.5  # direkte Durchführung inkl. Mutterfreiraum [A]
+# LEDs: 3- oder 5-mm-Lichtleiter oder LED-Fassung
+LED_HOLE_D_OPTIONS = {
+    "lightpipe3": 3.2,   # 3-mm-Lichtleiter
+    "lightpipe5": 5.2,   # 5-mm-Lichtleiter
+    "holder5": 6.2,      # 5-mm-LED-Clipfassung Kunststoff [ARCH 3c: 5-mm-LED-Halter]
+    "chrome5": 8.0,      # 5-mm-Chromfassung
+}
+LED_TYPE = "holder5"
+LED_NAMES = ["PWR", "PPS", "LOCK"]   # [REQ R5.4]
+
+# name: (panel, x, z, typ)  –  alle [V]
+#  Front: IO-Zone x 101–185 [ARCH 3e]; LEDs über Kabel (J_LED) frei
+#         platzierbar → links über der Nano-Zone, z über den Modulen.
+#  Rück:  USB-C und NEO in Zone P x 101–185 [ARCH 3e]; Nano-USB-Panelbuchse
+#         über der Kammerhaube (z > 35,6), GPS-Schott-SMA neben dem NEO.
+PANEL_IO = {
+    "LED_PWR":   ("front", 30.0, 30.0, "led"),
+    "LED_PPS":   ("front", 42.0, 30.0, "led"),
+    "LED_LOCK":  ("front", 54.0, 30.0, "led"),
+    "PPS":       ("front", 125.0, None, "pps"),     # z aus Bauform
+    "SMA_10MHZ": ("front", 160.0, SMA_BOARD_AXIS_Z, "sma"),
+    "USB_C":     ("back", 112.0, USBC_AXIS_Z, "usbc"),
+    "GPS_SMA":   ("back", 132.0, 30.0, "gps"),
+    "NANO_USB":  ("back", 50.0, 42.0, "nano_usb"),
+    "LM35":      ("back", 80.0, 42.0, "cable"),     # J5, optional [ARCH 3c]
+}
+LM35_HOLE_D = 6.0
+REQUIRED_IO = ["USB_C", "NANO_USB", "SMA_10MHZ", "PPS", "LED_PWR",
+               "LED_PPS", "LED_LOCK", "GPS_SMA"]   # [VV-07 G-4, REQ R5]
+
+# Beschriftung (optional)
+LABELS = True
+LABEL_DEPTH = 0.6
+LABEL_FONT = "DejaVu Sans"
+LABEL_SIZE = 4.0
+# N9: Netzteil 12 V / 2 A mit Heizsperre (ARCH 3b nennt noch ≥ 3 A → offen)
+LABEL_BACK_TEXT = "USB-C PD 12 V / 2 A"
+LABEL_FRONT_TEXT = "GPSDO V5"
+
+# ---------------------------------------------------------------------------
+# Bauteil-Hüllkörper für die Kollisionsprüfung [VV-07 G-5] – alle [A]/[V]
+# (x0, y0, z0, x1, y1, z1) in Board-Koordinaten
+# ---------------------------------------------------------------------------
+ENV_MIN_CLEAR = 1.0
+ENVELOPES = {
+    "board": (0.0, 0.0, 0.0, BOARD_W, BOARD_D, BOARD_T),
+    "mv89a": (MV89A_X0, MV89A_Y0, BOARD_TOP,
+              MV89A_X0 + MV89A_SIZE[0], MV89A_Y0 + MV89A_SIZE[1],
+              BOARD_TOP + MV89A_SIZE[2]),
+    # Nano liegend auf Buchsenleisten (8,5 mm) + Bauteile ≈ 4 mm
+    "nano": (20.0, 2.5, BOARD_TOP, 65.0, 20.5, BOARD_TOP + 15.0),
+    # Mini-USB-Stecker + Knickschutz zur linken Kante (Winkelstecker empf.)
+    "nano_usb_plug": (4.0, 7.0, BOARD_TOP + 8.0, 20.0, 16.0, BOARD_TOP + 17.0),
+    # NEO-Modul aufrecht an der Rückkante, 35 × 25 mm, eigene SMA oben
+    "neo": (145.0, 100.0, BOARD_TOP, 180.0, 108.0, BOARD_TOP + 8.5 + 25.0),
+    "neo_sma": (159.0, 101.0, BOARD_TOP + 33.5, 167.0, 107.0, BOARD_TOP + 44.0),
+    # Regelkern in der Kammer (Höhe ≤ 20 mm) und Heizarray unten
+    "chamber_parts": (16.0, 34.0, BOARD_TOP, 84.0, 94.0, BOARD_TOP + 20.0),
+    "heater_array": (27.5, 44.0, -5.0, 72.5, 84.0, 0.0),
+    # Zone P/IO allgemein (Elkos, TO-252, ACT244 …)
+    "zone_p": (101.0, 90.0, BOARD_TOP, 185.0, 99.0, BOARD_TOP + 12.0),
+    "zone_io": (101.0, 6.0, BOARD_TOP, 185.0, 28.0, BOARD_TOP + 10.0),
+    # Steckverbinder auf der Platine (Körper, ohne Gewinde)
+    "sma_pps_body": (121.8, 0.0, BOARD_TOP, 128.2, 8.0, BOARD_TOP + 6.4),
+    "sma_10m_body": (156.8, 0.0, BOARD_TOP, 163.2, 8.0, BOARD_TOP + 6.4),
+    "usbc_body": (107.5, 102.5, BOARD_TOP, 116.5, 110.5, BOARD_TOP + 3.3),
+}
