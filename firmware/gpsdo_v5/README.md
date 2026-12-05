@@ -106,7 +106,9 @@ Benötigt: USB-C-PD-Leistungsmesser oder Amperemeter im 12-V-Pfad, serielles Ter
    - Kalibrieren in der Betriebskonfiguration: Ob der Nano 5 V aus dem eigenen Regler oder über USB bezieht, ändert die Referenz um einige Prozent.
 2. **Ströme aufnehmen** (Log mitschreiben), möglichst bei der kältesten Umgebung (15 °C, N5):
    - `I_peak`: Warm-up-Spitze bei gesperrter Heizung (Datenblatt < 1,5 A + V8-Zweig ≈ 0,16 A)
-   - `I_off`: stationär, Heizung gesperrt. Dafür nach ≥ 15 min mit `v100` die Freigabe verhindern. Erwartet ≈ 0,51–0,57 A.
+   - `I_off`: stationär, Heizung gesperrt. Dafür direkt nach dem Kaltstart `v100` eingeben (nicht mit `s1` speichern) und
+     den Wert zwischen Minute 15 und 20 ablesen. Danach gibt der Timeout frei. Erwartet ≈ 0,51–0,57 A.
+     Anschließend den alten Wert wieder setzen (`v600`).
    - `I_on`: stationär, Heizung frei (`HTR=ON`). Erwartet ≈ 0,61–0,76 A.
 3. **`I_REL` setzen:** `I_off(15 °C) + ≈ 50 mA`, deutlich unter dem Strom am Ende des Warm-ups.
    - Ist `I_REL` zu niedrig, wird nur per Timeout freigegeben (Warnung im Log, `HTR=TO`). Dann `I_REL` erhöhen.

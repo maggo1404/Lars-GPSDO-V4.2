@@ -8,7 +8,7 @@ Bei Widerspruch gilt dieses Dokument für Phase C; Architektur wird nachgezogen.
 |---|---|---|---|
 | D2 | 12-V-PD vorhanden (Teiler 100k/68k) | `V12_OK` | Arch. |
 | D4 | Heizsperre, aktiv high → Q_INH zieht `HTR_GATE` auf GND | `HTR_INH` | Arch./N9 |
-| **A6** | **Strom 12-V-Pfad (Shunt + INA180A3, G = 100)** | `I12_SENSE` | **N9 neu** |
+| **A6** | **Strom 12-V-Pfad (Shunt + INA180A2, G = 50)** | `I12_SENSE` | **N9 neu** |
 | D13 | Lock-LED (wie V4.2, R83 → 1k5) | `LOCK_DRV` | = |
 | A4/A5 | I²C qErr (J_I2C) | `I2C_SDA/SCL` | Arch. |
 | D3, D6, D11, A7 | frei (Reserve) | – | |
@@ -17,8 +17,8 @@ PPS-LED wird hardwareseitig vom PPS-Signal getrieben (Arch.).
 ## Strommessung (N9)
 - Shunt 10 mΩ (2512 oder 1206, ≥ 0,5 W) im 12-V-Pfad hinter der eFuse, vor dem Abzweig zu MV89A **und** Heizung
   (gemessen wird der Gesamtstrom; Firmware zieht Heizungsanteil nicht ab – Heizung ist während der Sperre aus).
-- INA180A3 (G = 100, SOT-23-5): 1,5 A → 1,5 V; ADC-Ref 5 V → ~4,9 mA/LSB. RC 1k/100 nF am Ausgang.
-- Firmware: Heizung gesperrt nach Power-On; Freigabe, wenn I12 < I_REL (Default 0,60 A, EEPROM-konfigurierbar) für ≥ 30 s,
+- INA180A2 (G = 50, SOT-23-5): 1,8 A → 0,9 V; gleiche interne 1,1-V-ADC-Referenz wie die TIC (kein Referenzwechsel) → ~2,1 mA/LSB. RC 1k/100 nF am Ausgang.
+- Firmware: Heizung gesperrt nach Power-On; Freigabe, wenn I12 < I_REL (Default 0,65 A, EEPROM-konfigurierbar) für ≥ 30 s,
   Wiedersperre bei > I_LOCK (Default 1,80 A) für 1 s; Timeout-Freigabe nach 20 min mit Warnmeldung. Hysterese.
 - Falls die gewählte eFuse einen IMON-Pin hat, darf er alternativ genutzt werden (dann INA180 entfällt) – nur mit Datenblattbeleg.
 
