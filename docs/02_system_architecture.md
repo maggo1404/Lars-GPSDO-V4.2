@@ -116,7 +116,7 @@ Status: **=** bleibt (nur umbenannt), **Δ** geändert, **−** entfällt, **+**
 | `NET-(U5-+)`, `NET-(R17-PAD1)` | R16.1, R17.2, C14, U5.3; R17.1–R18.2 | `HTR_SET`, `HTR_SET_M` | = (51 °C bleibt, siehe 3d) |
 | `NET-(D8-A)`, `NET-(U5--)`, `NET-(C17-PAD2)`, `NET-(D8-K)` | R15, R19, D8, D9, C16, C17, R20, U5.2/6, R21.1 | `HTR_SENSE`, `HTR_FB`, `HTR_INT`, `HTR_OUT` | = |
 | `NET-(Q1-G)` | Q1–Q9.1, R21.2, TP3 | `HTR_GATE` | Δ + Q_INH (Drain), Via zur Rückseite |
-| `NET-(R22-PAD2)` … `NET-(Q9-S)` (45 Netze) | 9 Heizstränge | `HTR_S{1..9}_{A..E}` | = (Rückseite) |
+| `NET-(R22-PAD2)` … `NET-(Q9-S)` (45 Netze) | 9 Heizstränge | `HTR_S{1..9}_{A..F}` | = (Rückseite) |
 | `NANO?TX/RX`, `NEO?TX/RX`, `RESET`, `ET-(J10-PIN_2)` | A1.1/2–J8; J6.3/4–J7; A1.3–J10.1; J10.2–C44 | `NANO_TX/RX`, `NEO_TX/RX`, `NANO_RESET`, `RESET_C` | = |
 | unbeschaltete Nano-Pins | +5C, AREF, 3V3, D2, D3, D4, D6, D11, A4–A7 | – | Δ D2 → `V12_OK`, D4 → `HTR_INH`, A4/A5 → `I2C_SDA/SCL` (J_I2C) |
 | neu | USB-C, CH224K, eFuse | `VBUS`, `CC1`, `CC2`, `PD_CFG1`, `PD_PG`, `EFUSE_*` | + |
@@ -398,3 +398,5 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 |---|---|---|
 | A | 2026-12-05 | Erstfassung: Analyse V4.2, Netztabelle, MV89A nach Annahmen/[Q-BT] (36 × 27 mm [A]), Sternteiler + Squarer, PD-Budget ≈ 1,0 A, Sollwert 60 °C, Board 125 × 100 mm, Gesamtgehäuse doppelwandig |
 | B | 2026-12-05 | **[DS] Morion MV89 Rev. 1/2012 eingearbeitet:** 51 × 51 × 38 mm, Pinquadrat 40,6 mm (Koordinatentabelle, Drehsinn als BLOCKER), Us 12 V ±5 %, < 350 mA stationär / < 1,5 A Spitze, Uin 0–5 V > ±2,5·10⁻⁷, Uref 5 V, Sinus +7 ±2 dBm an 50 Ω ±5 %, Temperaturvarianten A–D. **RF:** Sternteiler ersetzt durch 49,9-Ω-Abschluss + hochohmige Abgriffe + SMA-Puffer (G = 2, +7 dBm am SMA), Squarer-Pegel neu (1,12–1,78 Vss), Rechteckoption entfernt (N6). **Power:** Spitze ≈ 1,93 A → PD ≥ 2,5 A (empf. 3 A), eFuse-ILIM 2,5 A, R80 → 10 mΩ, Heizungssperre D4 (`HTR_INH`). **Thermik:** neues Zwei-Zonen-Konzept (MV89A belüftet, Regelkern in gedämmter Kammer 70 × 62 × 34 mm, R_th ≈ 15 K/W, Platinenschlitze), **Sollwert zurück auf 51 °C**, Auslegung für 15–35 °C (N5). **Maße:** Board 185 × 110 mm, Außengehäuse ≈ 207 × 132 × 83 mm. **Korrekturen AP-02:** `VC` in beiden IPC-Listen, 189 Bauteile, RV2 PCBWay gespiegelt (JLC gilt), C32 im Original unten |
+
+> Nachtrag Phase B (Integration): Heizstränge haben 6 Widerstände je Strang → Netze `HTR_S{1..9}_{A..F}` (54). Offener Punkt O15: C17 steht in der Original-BOM als „22uF NPO“ – in 0805 als C0G unrealistisch, vermutlich 22 nF NPO; vor der BOM-Optimierung (AP-30) klären.

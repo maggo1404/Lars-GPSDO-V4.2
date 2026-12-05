@@ -27,7 +27,7 @@ export const BOARD_SIZE: Record<Variant, { width: number; height: number }> = {
  */
 export const GLOBAL_NETS = [
   "GND", "V12", "V8", "V8_ADJ", "VCC_LOGIC", "VCC_NEO", "V_REF", "VBUS", "V12_RF",
-  "V5_OCXO", "CLK10M", "F_ADJUST", "DAC_DIN", "DAC_SCLK", "DAC_SYNC",
+  "V5_OCXO", "CLK10M", "F_ADJUST", "DAC_DIN", "DAC_SCLK", "DAC_SYNC", "PCB_TEMP",
 ] as const
 export type GlobalNet = (typeof GLOBAL_NETS)[number]
 export const net = Object.fromEntries(GLOBAL_NETS.map((n) => [n, `net.${n}`])) as Record<GlobalNet, string>
