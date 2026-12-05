@@ -27,3 +27,16 @@ export const net = Object.fromEntries(GLOBAL_NETS.map((n) => [n, `net.${n}`])) a
 
 /** Netzname gegen die Konvention prüfen (für eigene Tests/Lint). */
 export const isValidNetName = (name: string) => /^[A-Z][A-Z0-9_]*$/.test(name)
+
+/**
+ * Umrechnung KiCad-.pos/IPC-356-Koordinaten V4.2 → tscircuit (nur Variante v42 sinnvoll).
+ * V4.2 Edge_Cuts: X 59,5…159,854, Y 84,9…164,9 (KiCad, Y nach unten) [V4.2].
+ * .pos-PosY und IPC-Y tragen bereits das umgekehrte Vorzeichen (Y nach oben), Mitte also (109,677 / −124,9).
+ * tscircuit: Ursprung Boardmitte, +Y nach oben.
+ * Rotation: beide CCW in Grad; Unterseiten-Rotation und Footprint-Nulllagen je Bauteil prüfen (RK10).
+ */
+export const V42_ORIGIN_POS = { x: 59.5 + 100.354 / 2, y: -(84.9 + 80 / 2) } as const
+export const fromKicadPos = (x: number, y: number) => ({
+  pcbX: Math.round((x - V42_ORIGIN_POS.x) * 1e4) / 1e4,
+  pcbY: Math.round((y - V42_ORIGIN_POS.y) * 1e4) / 1e4,
+})

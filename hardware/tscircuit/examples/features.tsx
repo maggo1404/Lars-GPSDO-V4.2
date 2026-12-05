@@ -2,14 +2,15 @@
  * Minimalbeispiel für README-Behauptungen (AP-04). Baut mit:
  *   npx tsci build examples/features.tsx --disable-parts-engine
  */
+import { Fragment } from "react"
 import { MV89A_PIN_ORDER, MV89A_PIN_POS, MV89A_PINS, MV89A_BODY, MV89A_DRILL, MV89A_PAD, MV89A_SLOT_EXTRA } from "../lib/mv89a_params"
 
 // Eigener THT-Footprint, parametriert aus mv89a_params.ts (Langloch = pill-Bohrung)
 const Mv89aFootprint = () => (
   <footprint>
     {MV89A_PIN_ORDER.map((k, i) => (
+      <Fragment key={k}>
       <platedhole
-        key={k}
         portHints={[`pin${i + 1}`]}
         shape="pill"
         pcbX={MV89A_PIN_POS[k].x}
@@ -19,11 +20,10 @@ const Mv89aFootprint = () => (
         outerWidth={MV89A_PAD + MV89A_SLOT_EXTRA}
         outerHeight={MV89A_PAD}
       />
+      <silkscreentext text={MV89A_PINS[k].label} pcbX={MV89A_PIN_POS[k].x} pcbY={MV89A_PIN_POS[k].y + 2.2} fontSize={1} />
+      </Fragment>
     ))}
     <silkscreenrect pcbX={0} pcbY={0} width={MV89A_BODY.length} height={MV89A_BODY.width} />
-    {MV89A_PIN_ORDER.map((k) => (
-      <silkscreentext key={`t${k}`} text={MV89A_PINS[k].label} pcbX={MV89A_PIN_POS[k].x} pcbY={MV89A_PIN_POS[k].y + 2.2} fontSize={1} />
-    ))}
   </footprint>
 )
 
@@ -37,7 +37,7 @@ const R2512Hand = () => (
 )
 
 export default () => (
-  <board width="100mm" height="60mm" layers={2} pcbStyle={{ viaHoleDiameter: "0.3mm", viaPadDiameter: "0.6mm" }} minTraceWidth="0.2mm">
+  <board width="100mm" height="60mm" layers={2} fabricatorPreset="jlcpcb_economy" pcbStyle={{ viaHoleDiameter: "0.3mm", viaPadDiameter: "0.6mm" }} minTraceWidth="0.2mm">
     {/* Standard-Footprinter-Strings mit fester Position/Rotation */}
     <resistor name="R1" resistance="10k" footprint="0805" pcbX={-30} pcbY={15} />
     <resistor name="R80" resistance="0.1" footprint="2512" pcbX={-20} pcbY={15} pcbRotation={90} />

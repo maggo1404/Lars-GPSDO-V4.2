@@ -9,8 +9,10 @@
  */
 import type { SheetProps } from "../lib/config"
 
-export const DAC_Sheet = ({ variant }: SheetProps) => (
-  <group name="DAC">
+export const DacSheet = ({ variant }: SheetProps) => (
+  // pcbX/pcbY = 0: Kinder-Koordinaten sind absolute Boardkoordinaten (mm, Ursprung Boardmitte, +Y oben).
+  // Ohne Position stürzt tscircuit bei mehreren leeren Gruppen ab (Pack-Layout-Bug, s. README).
+  <group name="DAC" pcbX={0} pcbY={0}>
     {/* AP-12: Bauteile für Variante ${variant} */}
   </group>
 )

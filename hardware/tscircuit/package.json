@@ -10,6 +10,21 @@
   },
   "devDependencies": {
     "@types/react": "19.3.3",
+    "fflate": "0.8.3",
     "typescript": "5.9.3"
+  },
+  "scripts": {
+    "build": "tsci build index.tsx --disable-parts-engine",
+    "build:v42": "tsci build index.tsx --disable-parts-engine --inject-props '{\"variant\":\"v42\"}'",
+    "build:examples": "tsci build examples/features.tsx --disable-parts-engine",
+    "typecheck": "tsc --noEmit -p .",
+    "export:gerbers": "mkdir -p dist/fab && tsci export dist/index/circuit.json -f gerbers -o \"$PWD/dist/fab/gerbers.zip\"",
+    "export:bom": "npm run export:gerbers && node scripts/extract_fab.mjs dist/fab/gerbers.zip dist/fab bom.csv",
+    "export:pnp": "npm run export:gerbers && node scripts/extract_fab.mjs dist/fab/gerbers.zip dist/fab pick_and_place.csv",
+    "export:netlist": "node scripts/circuit_to_netlist.mjs dist/index/circuit.json -o \"$PWD/dist/netlist.json\" && tsci export dist/index/circuit.json -f readable-netlist -o \"$PWD/dist/netlist_readable.txt\"",
+    "export:kicad": "mkdir -p dist/kicad && tsci export dist/index/circuit.json -f kicad_pcb -o \"$PWD/dist/kicad/gpsdo.kicad_pcb\"",
+    "export:dsn": "tsci export dist/index/circuit.json -f specctra-dsn -o \"$PWD/dist/gpsdo.dsn\"",
+    "export:svg": "tsci export dist/index/circuit.json -f pcb-svg -o \"$PWD/dist/pcb.svg\"",
+    "export:all": "npm run export:bom && node scripts/extract_fab.mjs dist/fab/gerbers.zip dist/fab pick_and_place.csv && npm run export:netlist && npm run export:svg"
   }
 }
