@@ -2,23 +2,36 @@
  * Eigene Footprints Sheet OCXO, nur Variante v42 (AP-13, Rekonstruktions-Diff).
  * In v5 ersetzt der MV89A-Footprint (AP-20) U10/U11.
  *
- * Pad-Lagen U10/U11 exakt aus den IPC-356-Pinkoordinaten (hardware/reference/v4_2_netlist_jlc.json),
- * relativ zur Bauteilposition aus v4_2_parts.json und in das unrotierte Bauteil-KS zurückgedreht:
- *   lokal = R(−rot) · (Pin − Bauteil), Y nach oben (IPC/.pos-Vorzeichen = tscircuit).
- *   U10 OC5SC25:      Pos (152,502 | −110,592), rot 180°
- *   U11 NV47M1008:    Pos (129,189 | −123,519), rot  90°
- * Bohrung/Pad-Ø der OCXO-Pins sind aus der IPC nicht ablesbar → 1,0/1,8 mm angenommen (für Diff irrelevant).
+ * Kein Footprinter-String passt (unregelmäßiges 5-Pin-THT-Raster) → eigene Geometrie, ausschließlich aus der
+ * IPC-356 (JLCPCB_production/netlist.ipc, Sätze 317, Einheit 0,0001 in):
+ *  - Pad-Lagen exakt aus den Pinkoordinaten (hardware/reference/v4_2_netlist_jlc.json), relativ zur
+ *    Bauteilposition aus v4_2_parts.json und in das unrotierte Bauteil-KS zurückgedreht:
+ *    lokal = R(−rot) · (Pin − Bauteil), Y nach oben (IPC/.pos-Vorzeichen = tscircuit).
+ *      U10 OC5SC25:   Pos (152,502 | −110,592), rot 180°
+ *      U11 NV47M1008: Pos (129,189 | −123,519), rot  90°
+ *  - Bohrung/Pad: U10 D0433 X0709 (Pin 1 X0709 Y0669 rechteckig) → 1,1 mm / Ø 1,8 mm, Pin 1 1,8 × 1,7 mm;
+ *    U11 D0433 X0787 (Pin 1 X0787 Y0787 quadratisch) → 1,1 mm / Ø 2,0 mm, Pin 1 2,0 × 2,0 mm.
+ *    Pin-1-Rechteck: Bauteilrotation 180° (U10) tauscht die Achsen nicht; U11 quadratisch.
+ *  - FB5: KiCad L_1806_4516Metric_Pad1.45x1.90mm_HandSolder (Footprinter kennt 1806 nicht),
+ *    Padabstand 4,3992 mm aus der IPC, Padmaß aus dem KiCad-Namen.
  */
 import { Fragment } from "react"
 
 type PadDef = { pin: number; x: number; y: number }
 
-const ThtPads = ({ pads, drill, pad }: { pads: PadDef[]; drill: number; pad: number }) => (
+const ThtPads = ({ pads, drill, pad, pin1W, pin1H }: {
+  pads: PadDef[]; drill: number; pad: number; pin1W: number; pin1H: number
+}) => (
   <>
     {pads.map((p) => (
       <Fragment key={p.pin}>
-        <platedhole portHints={[`pin${p.pin}`]} shape="circle" pcbX={p.x} pcbY={p.y}
-          holeDiameter={drill} outerDiameter={pad} />
+        {p.pin === 1 ? (
+          <platedhole portHints={["pin1"]} shape="circular_hole_with_rect_pad" pcbX={p.x} pcbY={p.y}
+            holeDiameter={drill} rectPadWidth={pin1W} rectPadHeight={pin1H} />
+        ) : (
+          <platedhole portHints={[`pin${p.pin}`]} shape="circle" pcbX={p.x} pcbY={p.y}
+            holeDiameter={drill} outerDiameter={pad} />
+        )}
       </Fragment>
     ))}
   </>
@@ -34,8 +47,7 @@ export const OC5SC25_PADS: PadDef[] = [
 ]
 export const Oc5sc25Footprint = () => (
   <footprint>
-    <ThtPads pads={OC5SC25_PADS} drill={1.0} pad={1.8} />
-    <silkscreentext text="OC5SC25" pcbX={9.525} pcbY={-9.525} fontSize={1} />
+    <ThtPads pads={OC5SC25_PADS} drill={1.1} pad={1.8} pin1W={1.8} pin1H={1.7} />
   </footprint>
 )
 
@@ -49,22 +61,14 @@ export const NV47M1008_PADS: PadDef[] = [
 ]
 export const Nv47m1008Footprint = () => (
   <footprint>
-    <ThtPads pads={NV47M1008_PADS} drill={1.0} pad={1.8} />
-    <silkscreentext text="NV47M1008" pcbX={16.5} pcbY={-12.8} fontSize={1} />
+    <ThtPads pads={NV47M1008_PADS} drill={1.1} pad={2.0} pin1W={2.0} pin1H={2.0} />
   </footprint>
 )
 
-/** FB5 L_1806_4516Metric_Pad1.45x1.90mm_HandSolder (Footprinter kennt 1806 nicht). Padabstand aus IPC 4,3992 mm. */
+/** FB5 L_1806_4516Metric_Pad1.45x1.90mm_HandSolder. */
 export const L1806HandFootprint = () => (
   <footprint>
     <smtpad portHints={["pin1"]} shape="rect" pcbX={-2.1996} pcbY={0} width={1.45} height={1.9} />
     <smtpad portHints={["pin2"]} shape="rect" pcbX={2.1996} pcbY={0} width={1.45} height={1.9} />
-  </footprint>
-)
-
-/** TP1 TestPoint_Loop_D1.80mm_Drill1.0mm_Beaded. */
-export const TestPointLoopFootprint = () => (
-  <footprint>
-    <platedhole portHints={["pin1"]} shape="circle" pcbX={0} pcbY={0} holeDiameter={1.0} outerDiameter={1.8} />
   </footprint>
 )
