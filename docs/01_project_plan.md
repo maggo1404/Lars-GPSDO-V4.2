@@ -49,7 +49,7 @@ Jeder Brief an einen Subagenten enthält: AP-ID, Inputs (Pfade), erwartete Outpu
 - VER: unabhängiger Agent prüft 10 Stichproben-Netze gegen Schaltplan-PNGs.
 
 **AP-03 Netzlisten-Diff-Werkzeug** (X-NET, andere Instanz als AP-02 empfohlen)
-- Output: `tools/netlist_diff.py` (tscircuit-Circuit-JSON vs. `v4_2_netlist.json`, Ausgabe: fehlende/zusätzliche Verbindungen, Abgleich gegen Whitelist `hardware/reference/intended_changes.yaml`).
+- Output: `tools/netlist_diff.py` (tscircuit-Circuit-JSON vs. `v4_2_netlist.json`, Ausgabe: fehlende/zusätzliche Verbindungen, Abgleich gegen Whitelist `hardware/intended_changes.json`).
 - Abh.: AP-02. Abnahme: Selbsttest mit künstlich manipulierter Netzliste erkennt jede Änderung (R1.2).
 
 **AP-04 tscircuit-Projektgerüst** (X-SCH)
@@ -91,7 +91,7 @@ Abh.: AP-02, AP-04 (AP-03 für Abnahme). **AP-15 VER** (anderer Agent): Gesamt-D
 
 **AP-24 Panel-Anschlüsse** (X-SCH)
 - SMA-Buchse 10 MHz (Board-Mount, Treiber/Pegel lt. AP-00), 1PPS-Ausgang (Buchse + Puffer), LEDs Power/GPS-PPS/Lock (Panel-LEDs über Stiftleiste oder Board-LEDs mit Lichtleiter – Entscheidung AP-00), Nano-USB über Panel-Kabel (nur mechanisch, kein Netz), GPS-SMA am Modul (nur mechanisch → AP-50).
-- Ersetzt/ergänzt J2, J9, J4. Output: `sheets/panel_io.tsx`, `hardware/reference/intended_changes.yaml` (ergänzt). Abh.: AP-11, AP-00.
+- Ersetzt/ergänzt J2, J9, J4. Output: `sheets/panel_io.tsx`, `hardware/intended_changes.json` (ergänzt). Abh.: AP-11, AP-00.
 
 **AP-25 Firmware-Anpassungen** (X-FW)
 - Inputs: `gpsdo_V4_2.ino`, `docs/02_system_architecture.md`, `docs/efc_scaling.md`. Outputs: `firmware/gpsdo_v5/gpsdo_v5.ino`, `firmware/CHANGES.md`.
