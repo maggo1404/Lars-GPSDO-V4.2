@@ -71,6 +71,7 @@ const UsbPdV5 = () => (
       schPinArrangement={{
         rightSide: { pins: ["VBUS_A", "VBUS_B", "CC1", "CC2", "GND_A", "GND_B", "SH13", "SH14"], direction: "top-to-bottom" },
       }}
+      schWidth={1.67}
       {...sch(-10, 0)}
       connections={{ CC1: CC1, CC2: CC2, VBUS_A: VBUS, VBUS_B: VBUS, GND_A: GND, GND_B: GND, SH13: GND, SH14: GND }} />
 
@@ -94,14 +95,14 @@ const UsbPdV5 = () => (
       connections={{ VHV: VBUS, VBUS: VBUS, CC1: CC1, CC2: CC2, CFG1: PD_CFG1, EP_GND: GND }} />
     <resistor name="R243" resistance="24k" footprint="0805" {...at(182.5, 92, 90)} {...jlc("C17575")} {...sch(0, -5.5, 270)}
       connections={{ pin1: PD_CFG1, pin2: GND }} />
-    <capacitor name="C240" capacitance="1uF" footprint="0805" {...at(172, 91.5, 0)} {...jlc("C28323")} {...sch(-6.5, -1.5, 270)}
+    <capacitor name="C240" capacitance="1uF" footprint="0805" {...at(172, 91.5, 0)} {...jlc("C28323")} {...sch(-3.1, 3, 270)}
       connections={{ pin1: VBUS, pin2: GND }} />
 
     {/* ── Eingangsschutz ── */}
     <chip name="D201" manufacturerPartNumber="SMBJ15A" footprint="smb" {...at(176.5, 102, 90)} {...jlc("C19077569")}
       pinLabels={{ pin1: "K", pin2: "A" }}
       schPinArrangement={{ topSide: { pins: ["K"], direction: "left-to-right" }, bottomSide: { pins: ["A"], direction: "left-to-right" } }}
-      {...sch(-7, 3)} connections={{ K: VBUS, A: GND }} />
+      schHeight={0.51} {...sch(-7, 3)} connections={{ K: VBUS, A: GND }} />
     <capacitor name="C242" capacitance="10uF" footprint="1206" {...at(171.5, 98.5, 90)} {...jlc("C13585")} {...sch(-5.5, 3, 270)}
       connections={{ pin1: VBUS, pin2: GND }} />
     <capacitor name="C243" capacitance="100nF" footprint="0805" {...at(163.5, 107.5, 0)} {...jlc("C49678")} {...sch(-4.3, 3, 270)}
@@ -127,6 +128,7 @@ const UsbPdV5 = () => (
         rightSide: { pins: ["OUT", "PG", "FLT_PGTH"], direction: "top-to-bottom" },
         bottomSide: { pins: ["DVDT", "ILM", "ITIMER", "GND"], direction: "left-to-right" },
       }}
+      schWidth={2.725}
       {...sch(4, 3)}
       connections={{ IN: VBUS, OUT: EFUSE_OUT, EN_UVLO: EFUSE_UVLO, OVLO: EFUSE_OVLO, FLT_PGTH: EFUSE_PGTH,
         DVDT: EFUSE_DVDT, ILM: EFUSE_ILM, ITIMER: EFUSE_ITIMER, GND: GND }} />

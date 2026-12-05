@@ -9,8 +9,10 @@
  *  - Entfallen (N2, ARCH 2): J3, FB2, D2 (kein Verpolschutz), J11/U6-Pfad, D3, D5, R76, R78, C23, C25, FB3, C27, J4
  *    (komplette 5-V-OCXO-Schiene V5_OCXO). Quelle von V12 ist jetzt die eFuse U202 (Sheet USBPD) über den Shunt.
  *  - Neu (N9 Strommessung): R250 10 mΩ 2512 zwischen EFUSE_OUT (eFuse-Ausgang) und V12, also hinter der eFuse und
- *    vor allen Abzweigen (MV89A, Heizung, U7) → gemessen wird der Gesamtstrom. U207 INA180A3 (G = 100) aus VCC_LOGIC,
- *    Ausgang über RC 1k/100 nF → I12_SENSE (Nano A6): 1,5 A → 15 mV → 1,5 V; ADC 5 V/1024 ≈ 4,9 mA/LSB.
+ *    vor allen Abzweigen (MV89A, Heizung, U7) → gemessen wird der Gesamtstrom. U207 INA180A2 (G = 50) aus VCC_LOGIC,
+ *    Ausgang über RC 1k/100 nF → I12_SENSE (Nano A6): 1,8 A → 18 mV → 0,9 V, passt in den 1,1-V-Bereich der internen
+ *    ADC-Referenz (≈ 2,1 mA/LSB, keine Referenzumschaltung neben der TIC-Messung; Entscheidung Hauptagent, ersetzt
+ *    INA180A3/G = 100 aus 04_v5_integration). Bereichsende ≈ 2,2 A (> ILIM 2,5 A wird nicht mehr aufgelöst).
  *  - Bleiben, jetzt oben in Zone P (x 101–185 / y 90–110): C21 (330 µF SMD), C22, U7 LM317 → V8 (R77/R79/C24/C26/D4/D6),
  *    U8/U9 AMS1117-5.0 (C28–C31). D4/D6 als 1N4148W SOD-123 (K8).
  *  - LCSC-Nummern aus production/jlcpcb/parts_selection.csv; Lage grob (Feinlayout Phase D).
@@ -175,13 +177,13 @@ const schV5 = (x: number, y: number, rot = 0) => ({
 const PowerV5 = () => (
   <>
     <schematicsection name="POWER" displayName="Power V5: Strommessung, V8, VCC_LOGIC, VCC_NEO" />
-    {/* ── N9: Shunt 10 mΩ + INA180A3 (G = 100) → I12_SENSE ────────────────────
-        INA180A3IDBVR (C122882) SOT-23-5: 1 = OUT, 2 = GND, 3 = IN+, 4 = IN−, 5 = V+
-        Quelle Pinbelegung: pcbparts.dev jlc_get_pinout(C122882) = TI-Datenblatt DBV-Gehäuse (TI-Download per Proxy gesperrt). */}
-    <resistor name="R250" {...schV5(-12, 4)} resistance="0.01" footprint="2512" {...at(150, 100, 0)} {...jlc("C5375464")}
+    {/* ── N9: Shunt 10 mΩ + INA180A2 (G = 50) → I12_SENSE ────────────────────
+        INA180A2IDBVR (C192764) SOT-23-5: 1 = OUT, 2 = GND, 3 = IN+, 4 = IN−, 5 = VS
+        Quelle Pinbelegung: pcbparts.dev jlc_get_pinout(C192764), TI-DBV-Gehäuse (TI-Download per Proxy gesperrt). */}
+    <resistor name="R250" {...schV5(-12, 4, 90)} resistance="0.01" footprint="2512" {...at(150, 100, 0)} {...jlc("C5375464")}
       connections={{ pin1: EFUSE_OUT, pin2: V12 }} />
-    <chip name="U207" {...schV5(-12, 0)} manufacturerPartNumber="INA180A3IDBVR" footprint="sot23_5" {...at(145.5, 95.5, 0)}
-      {...jlc("C122882")}
+    <chip name="U207" {...schV5(-12, 0)} manufacturerPartNumber="INA180A2IDBVR" footprint="sot23_5" {...at(145.5, 95.5, 0)}
+      {...jlc("C192764")}
       pinLabels={{ pin1: "OUT", pin2: "GND", pin3: "IN_P", pin4: "IN_N", pin5: "VP" }}
       schPinArrangement={{
         leftSide: { pins: ["IN_P", "IN_N"], direction: "top-to-bottom" },
