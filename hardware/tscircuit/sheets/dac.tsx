@@ -14,7 +14,8 @@
  *            ET-(R103-PAD2) → EFC_DIV_H (R103.2–RV2.1), ET-(R104-PAD1) → EFC_DIV_L (R104.1–RV2.3)
  *   unbeschaltet: U16.1 (DNC), U16.3 (TEMP), U16.7 (NC), U16.8 (DNC)
  *
- * Variante v5: vorerst identisch zu v42 (Änderungen – Teilerwerte, REFSEL – folgen in Phase C).
+ * Variante v5 (Paket C-RF, AP-22): siehe DacV5 unten – EFC-Hybrid (ARCH 3a), Teiler-Top OCXO_REF5V über JP220 (REFSEL),
+ * neue Werte R103 56k / RV2 10k / R104 62k, FB4 → 600 Ω 0805 (K2), LCSC-Nummern, grobe Platzierung in Zone H.
  */
 import { fromKicadPos, net, type SheetProps } from "../lib/config"
 import { Dac3224wFootprint } from "../lib/footprints/dac_3224w"
@@ -33,9 +34,9 @@ const N = {
   REF_NR: "net.REF_NR",
 } as const
 
-export const DacSheet = ({ variant: _variant }: SheetProps) => (
-  // pcbX/pcbY = 0: Kinder-Koordinaten sind absolute Boardkoordinaten (mm, Ursprung vorne links, +y nach hinten).
-  <group name="DAC" pcbX={0} pcbY={0}>
+/** Variante v42 (1:1-Rekonstruktion, unverändert). */
+const DacV42 = () => (
+  <>
     {/* Schaltplan-Abschnitte (nur Darstellung, PCB unverändert) */}
     <schematicsection name="DAC_REF" displayName="Referenz REF5040 (V_REF 4,096 V)" />
     <schematicsection name="DAC_CONV" displayName="DAC8531" />
@@ -87,5 +88,98 @@ export const DacSheet = ({ variant: _variant }: SheetProps) => (
       connections={{ pin1: N.EFC_DIV_H, pin2: N.F_ADJUST, pin3: N.EFC_DIV_L }} />
     <resistor name="R104" schSectionName="DAC_EFC" schX={7} schY={-2} schRotation={270} resistance="13k" footprint="0805" {...fromKicadPos(84.3186, -129.3876)} pcbRotation={180}
       connections={{ pin1: N.EFC_DIV_L, pin2: net.GND }} />
+  </>
+)
+
+/* =====================================================================================================================
+ * Variante v5 (AP-22): EFC-Hybrid „Variante H“ (docs/02_system_architecture.md Rev. B §3a)
+ *   V_EFC = V_c·R102/(R102+R_c) + V_DAC·k, k = R_c/(R102+R_c); Hub-Default 1,0 V (R_c ≈ 32 kΩ).
+ *   Teiler-Top EFC_DIV_TOP: JP220 REFSEL (Lötbrücke 3-polig, Default 1–2 = OCXO_REF5V = MV89A-Uref;
+ *   Alternative 2–3 = V_REF für Rückfall Variante G). Teiler EFC_DIV_TOP–R103 56k–RV2 10k (Schleifer F_ADJUST)–R104 62k–GND
+ *   (Beispiel Sweet-Spot 2,5 V; Endabgleich nach O3). Last auf Uref ≈ 39 µA.
+ *   Feinhub: DAC8531 (VREF = VDD = V_REF 4,096 V) → DAC_OUT → R102 100k → F_ADJUST → L1/C32 (OCXO-Sheet) → EFC.
+ * Platzierung grob in Zone H (Kammer innen x 15–85 / y 33–95), rechts vorne nahe L1/C32 an der Kammerwand (Phase D).
+ * ===================================================================================================================== */
+const jlc = (c: string) => ({ jlcpcb: [c] })
+const EFC_DIV_TOP = "net.EFC_DIV_TOP"
+
+const DacV5 = () => (
+  <>
+    <schematicsection name="DAC_REF" displayName="Referenz REF5040 (V_REF 4,096 V)" />
+    <schematicsection name="DAC_CONV" displayName="DAC8531" />
+    <schematicsection name="DAC_EFC" displayName="Ausgang R102 + EFC-Hybridteiler (REFSEL, RV2)" />
+    {/* ---- Referenz U16 REF5040 aus V8 über R93/FB4 ---- */}
+    <resistor name="R93" schSectionName="DAC_REF" schX={-6} schY={-6} schRotation={270} resistance="10" footprint="0805"
+      supplierPartNumbers={jlc("C17415")} pcbX={58} pcbY={56} pcbRotation={90}
+      connections={{ pin1: net.V8, pin2: N.REF_RC }} />
+    <chip name="FB4" schSectionName="DAC_REF" schX={-6} schY={-8.5}
+      schPinArrangement={{ topSide: { pins: ["pin2"], direction: "left-to-right" }, bottomSide: { pins: ["pin1"], direction: "left-to-right" } }}
+      footprint="0805" manufacturerPartNumber="GZ2012D601TF" supplierPartNumbers={jlc("C1017")} pcbX={58} pcbY={52} pcbRotation={90}
+      connections={{ pin1: N.REF_RC, pin2: N.REF_VIN }} />
+    <capacitor name="C49" schSectionName="DAC_REF" schX={-4.5} schY={-11} schRotation={270} capacitance="100nF" footprint="0805"
+      supplierPartNumbers={jlc("C49678")} pcbX={61} pcbY={47} pcbRotation={90}
+      connections={{ pin1: N.REF_VIN, pin2: net.GND }} />
+    <capacitor name="C50" schSectionName="DAC_REF" schX={-3} schY={-11} schRotation={270} capacitance="10uF" footprint="0805"
+      supplierPartNumbers={jlc("C15850")} pcbX={58.5} pcbY={47} pcbRotation={90}
+      connections={{ pin1: N.REF_VIN, pin2: net.GND }} />
+    <chip name="U16" schSectionName="DAC_REF" schX={0} schY={-10} footprint="soic8" manufacturerPartNumber="REF5040AIDR"
+      supplierPartNumbers={jlc("C46274")} pcbX={65} pcbY={52} pcbRotation={0}
+      pinLabels={{ pin1: "DNC1", pin2: "VIN", pin3: "TEMP", pin4: "GND", pin5: "TRIM_NR", pin6: "VOUT", pin7: "NC", pin8: "DNC8" }}
+      connections={{ VIN: N.REF_VIN, GND: net.GND, TRIM_NR: N.REF_NR, VOUT: net.V_REF }} />
+    <capacitor name="C51" schSectionName="DAC_REF" schX={3} schY={-12} schRotation={270} capacitance="1uF" footprint="0805"
+      supplierPartNumbers={jlc("C28323")} pcbX={64} pcbY={46.5} pcbRotation={0}
+      connections={{ pin1: N.REF_NR, pin2: net.GND }} />
+    <capacitor name="C52" schSectionName="DAC_REF" schX={4.5} schY={-10} schRotation={270} capacitance="10uF" footprint="0805"
+      supplierPartNumbers={jlc("C15850")} pcbX={68} pcbY={46.5} pcbRotation={0}
+      connections={{ pin1: net.V_REF, pin2: net.GND }} />
+
+    {/* ---- DAC U15 DAC8531 (VDD = VREF = V_REF, Soft-SPI) ---- */}
+    <chip name="U15" schSectionName="DAC_CONV" schX={0} schY={0} footprint="vssop8" manufacturerPartNumber="DAC8531E/2K5"
+      supplierPartNumbers={jlc("C57186")} pcbX={74} pcbY={52} pcbRotation={0}
+      pinLabels={{ pin1: "VDD", pin2: "VREF", pin3: "VFB", pin4: "VOUT", pin5: "SYNC", pin6: "SCLK", pin7: "DIN", pin8: "GND" }}
+      connections={{
+        VDD: net.V_REF, VREF: net.V_REF, VFB: N.DAC_OUT, VOUT: N.DAC_OUT,
+        SYNC: N.DAC_SYNC, SCLK: N.DAC_SCLK, DIN: N.DAC_DIN, GND: net.GND,
+      }} />
+    <capacitor name="C55" schSectionName="DAC_REF" schX={5.5} schY={-10} schRotation={270} capacitance="100nF" footprint="0805"
+      supplierPartNumbers={jlc("C49678")} pcbX={72} pcbY={56.5} pcbRotation={0}
+      connections={{ pin1: net.V_REF, pin2: net.GND }} />
+    <capacitor name="C57" schSectionName="DAC_REF" schX={6.5} schY={-10} schRotation={270} capacitance="10uF" footprint="0805"
+      supplierPartNumbers={jlc("C15850")} pcbX={76} pcbY={56.5} pcbRotation={0}
+      connections={{ pin1: net.V_REF, pin2: net.GND }} />
+    <resistor name="R95" schSectionName="DAC_CONV" schX={-3.5} schY={-1} schRotation={270} resistance="4.7k" footprint="0805"
+      supplierPartNumbers={jlc("C17673")} pcbX={79} pcbY={52} pcbRotation={90}
+      connections={{ pin1: net.V_REF, pin2: N.DAC_DIN }} />
+    <resistor name="R96" schSectionName="DAC_CONV" schX={-2} schY={-1.5} schRotation={270} resistance="4.7k" footprint="0805"
+      supplierPartNumbers={jlc("C17673")} pcbX={81.5} pcbY={52} pcbRotation={90}
+      connections={{ pin1: net.V_REF, pin2: N.DAC_SCLK }} />
+
+    {/* ---- Ausgang: R102 + Hybridteiler EFC_DIV_TOP–R103–RV2–R104–GND (Schleifer = F_ADJUST) ---- */}
+    <resistor name="R102" schSectionName="DAC_EFC" schX={4} schY={0.5} resistance="100k" footprint="0805"
+      supplierPartNumbers={jlc("C149504")} pcbX={77} pcbY={44} pcbRotation={0}
+      connections={{ pin1: N.DAC_OUT, pin2: N.F_ADJUST }} />
+    {/* JP220 REFSEL: 1 = OCXO_REF5V (MV89A Uref, Default gebrückt), 2 = Teiler-Top, 3 = V_REF (Rückfall) */}
+    <solderjumper name="JP220" schSectionName="DAC_EFC" schX={10} schY={5.5} footprint="solderjumper3_bridged12" doNotPlace
+      bridgedPins={[["1", "2"]]} pcbX={60} pcbY={39} pcbRotation={0}
+      connections={{ pin1: net.OCXO_REF5V, pin2: EFC_DIV_TOP, pin3: net.V_REF }} />
+    <resistor name="R103" schSectionName="DAC_EFC" schX={7} schY={3} schRotation={270} resistance="56k" footprint="0805"
+      supplierPartNumbers={jlc("C17756")} pcbX={70} pcbY={39} pcbRotation={0}
+      connections={{ pin1: EFC_DIV_TOP, pin2: N.EFC_DIV_H }} />
+    {/* RV2 10k Bourns 3224W-1-103E (C81348): JLC-Footprint RES-ADJ-SMD_3224W = Dac3224wFootprint um 180° gedreht
+        (gleiche Padgeometrie, Enden 1/3 vertauscht → nur Stellrichtung). Pinlage wie V4.2 (RV2.1 an R103, RV2.3 an R104). */}
+    <potentiometer name="RV2" schSectionName="DAC_EFC" schX={7} schY={0.5} maxResistance="10k" pinVariant="three_pin"
+      footprint={<Dac3224wFootprint />} manufacturerPartNumber="3224W-1-103E" supplierPartNumbers={jlc("C81348")}
+      pcbX={75} pcbY={39} pcbRotation={0}
+      connections={{ pin1: N.EFC_DIV_H, pin2: N.F_ADJUST, pin3: N.EFC_DIV_L }} />
+    <resistor name="R104" schSectionName="DAC_EFC" schX={7} schY={-2} schRotation={270} resistance="62k" footprint="0805"
+      supplierPartNumbers={jlc("C17783")} pcbX={80} pcbY={39} pcbRotation={0}
+      connections={{ pin1: N.EFC_DIV_L, pin2: net.GND }} />
+  </>
+)
+
+export const DacSheet = ({ variant }: SheetProps) => (
+  // pcbX/pcbY = 0: Kinder-Koordinaten sind absolute Boardkoordinaten (mm, Ursprung vorne links, +y nach hinten).
+  <group name="DAC" pcbX={0} pcbY={0}>
+    {variant === "v42" ? <DacV42 /> : <DacV5 />}
   </group>
 )

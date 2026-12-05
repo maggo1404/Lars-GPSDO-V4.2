@@ -103,37 +103,37 @@ export const HeaterSheet = ({ variant: _variant }: SheetProps) => (
     ))}
 
     {/* ---------- Temperatursensor LM45 ---------- */}
-    <chip name="U4" manufacturerPartNumber="LM45" footprint="sot23" {...fromKicadPos(87.6, -145.5)} pcbRotation={0}
+    <chip name="U4" manufacturerPartNumber="LM45" footprint="sot23" {...pos(87.6, -145.5)} pcbRotation={0}
       pinLabels={{ pin1: "VS", pin2: "VOUT", pin3: "GND" }}
       connections={{ VS: net.VCC_LOGIC, VOUT: PCB_TEMP, GND: net.GND }} {...sch("HTR_SENSOR", 0, 0)} />
-    <capacitor name="C11" capacitance="10uF" footprint="0805" {...fromKicadPos(85.5, -142.7)} pcbRotation={0}
+    <capacitor name="C11" capacitance="10uF" footprint="0805" {...pos(85.5, -142.7)} pcbRotation={0}
       connections={{ pin1: net.GND, pin2: net.VCC_LOGIC }} {...sch("HTR_SENSOR", -3.5, 0, 90)} />
-    <capacitor name="C12" capacitance="100nF" footprint="0805" {...fromKicadPos(94.1, -142.6)} pcbRotation={180}
+    <capacitor name="C12" capacitance="100nF" footprint="0805" {...pos(94.1, -142.6)} pcbRotation={180}
       connections={{ pin1: net.GND, pin2: net.VCC_LOGIC }} {...sch("HTR_SENSOR", -2.3, 0, 90)} />
-    <resistor name="R14" resistance="75" footprint="0805" {...fromKicadPos(87.503, -148.209)} pcbRotation={180}
+    <resistor name="R14" resistance="75" footprint="0805" {...pos(87.503, -148.209)} pcbRotation={180}
       connections={{ pin1: PCB_TEMP_RC, pin2: PCB_TEMP }} {...sch("HTR_SENSOR", 2.5, -1.5, 90)} />
-    <capacitor name="C13" capacitance="1uF" footprint="0805" {...fromKicadPos(91.6, -148.0)} pcbRotation={180}
+    <capacitor name="C13" capacitance="1uF" footprint="0805" {...pos(91.6, -148.0)} pcbRotation={180}
       connections={{ pin1: net.GND, pin2: PCB_TEMP_RC }} {...sch("HTR_SENSOR", 2.5, -3.2, 90)} />
-    <testpoint name="TP2" displayName="PCB Temp" footprint={<TestPointLoopFootprint />} {...fromKicadPos(74.676, -113.792)}
+    <testpoint name="TP2" displayName="PCB Temp" footprint={<TestPointLoopFootprint />} {...pos(74.676, -113.792)}
       connections={{ pin1: PCB_TEMP }} {...sch("HTR_SENSOR", 2.5, 1.5)} />
-    <resistor name="R15" resistance="1k" footprint="0805" {...fromKicadPos(89.154, -150.114)} pcbRotation={0}
+    <resistor name="R15" resistance="1k" footprint="0805" {...pos(89.154, -150.114)} pcbRotation={0}
       connections={{ pin1: PCB_TEMP, pin2: HTR_SENSE }} {...sch("HTR_SENSOR", 4.5, 0)} />
 
     {/* ---------- Sollwert 0,512 V (51 °C) aus V_REF ---------- */}
-    <resistor name="R16" resistance="100k" footprint="0805" {...fromKicadPos(96.4, -132.5)} pcbRotation={180}
+    <resistor name="R16" resistance="100k" footprint="0805" {...pos(96.4, -132.5)} pcbRotation={180}
       connections={{ pin1: HTR_SET, pin2: net.V_REF }} {...sch("HTR_SETPOINT", 9, 4, 90)} />
-    <resistor name="R17" resistance="7.5k" footprint="0805" {...fromKicadPos(96.2, -130.6)} pcbRotation={0}
+    <resistor name="R17" resistance="7.5k" footprint="0805" {...pos(96.2, -130.6)} pcbRotation={0}
       connections={{ pin1: HTR_SET_M, pin2: HTR_SET }} {...sch("HTR_SETPOINT", 9, 1.6, 270)} />
-    <resistor name="R18" resistance="6.8k" footprint="0805" {...fromKicadPos(96.2, -128.6)} pcbRotation={180}
+    <resistor name="R18" resistance="6.8k" footprint="0805" {...pos(96.2, -128.6)} pcbRotation={180}
       connections={{ pin1: net.GND, pin2: HTR_SET_M }} {...sch("HTR_SETPOINT", 9, 0, 90)} />
-    <capacitor name="C14" capacitance="100nF" footprint="0805" {...fromKicadPos(99.1, -129.6)} pcbRotation={90}
+    <capacitor name="C14" capacitance="100nF" footprint="0805" {...pos(99.1, -129.6)} pcbRotation={90}
       connections={{ pin1: HTR_SET, pin2: net.GND }} {...sch("HTR_SETPOINT", 10.5, 1.6, 270)} />
 
     {/* ---------- Regler OPA1641 ----------
         <chip> statt <opamp>: <opamp> kennt nur 5 Pins (pin1 = +IN …), SOIC-8-Pinbelegung des OPA1641 wäre falsch. */}
-    <resistor name="R19" resistance="100k" footprint="0805" {...fromKicadPos(92.9, -150.114)} pcbRotation={0}
+    <resistor name="R19" resistance="100k" footprint="0805" {...pos(92.9, -150.114)} pcbRotation={0}
       connections={{ pin1: HTR_SENSE, pin2: HTR_FB }} {...sch("HTR_CTRL", 13.5, -0.5)} />
-    <chip name="U5" manufacturerPartNumber="OPA1641" footprint="soic8" {...fromKicadPos(98.8, -150.4)} pcbRotation={0}
+    <chip name="U5" manufacturerPartNumber="OPA1641" footprint="soic8" {...pos(98.8, -150.4)} pcbRotation={0}
       pinLabels={{ pin1: "NULL1", pin2: "IN_N", pin3: "IN_P", pin4: "VN", pin5: "NULL5", pin6: "OUT", pin7: "VP", pin8: "NC" }}
       schPinArrangement={{
         leftSide: { pins: ["IN_P", "IN_N"], direction: "top-to-bottom" },
@@ -142,34 +142,34 @@ export const HeaterSheet = ({ variant: _variant }: SheetProps) => (
         bottomSide: { pins: ["VN", "NULL1", "NULL5"], direction: "left-to-right" },
       }}
       connections={{ IN_N: HTR_FB, IN_P: HTR_SET, VN: net.GND, OUT: HTR_OUT, VP: net.V12 }} {...sch("HTR_CTRL", 17, 0)} />
-    <capacitor name="C16" capacitance="100pF" footprint="0805" {...fromKicadPos(97.7375, -145.161)} pcbRotation={0}
+    <capacitor name="C16" capacitance="100pF" footprint="0805" {...pos(97.7375, -145.161)} pcbRotation={0}
       connections={{ pin1: HTR_FB, pin2: HTR_OUT }} schOrientation="vertical" {...sch("HTR_CTRL", 17, -3.5)} />
     {/* Wert lt. BOM „22uF NPO“ – unverändert übernommen */}
-    <capacitor name="C17" capacitance="22uF" footprint="0805" {...fromKicadPos(99.9, -142.748)} pcbRotation={0}
+    <capacitor name="C17" capacitance="22uF" footprint="0805" {...pos(99.9, -142.748)} pcbRotation={0}
       connections={{ pin1: HTR_FB, pin2: HTR_INT }} {...sch("HTR_CTRL", 16, -5)} />
-    <resistor name="R20" resistance="10M" footprint="0805" {...fromKicadPos(102.0, -145.2)} pcbRotation={0}
+    <resistor name="R20" resistance="10M" footprint="0805" {...pos(102.0, -145.2)} pcbRotation={0}
       connections={{ pin1: HTR_INT, pin2: HTR_OUT }} {...sch("HTR_CTRL", 18, -5)} />
-    <capacitor name="C18" capacitance="100nF" footprint="0805" {...fromKicadPos(99.6, -154.1)} pcbRotation={0}
+    <capacitor name="C18" capacitance="100nF" footprint="0805" {...pos(99.6, -154.1)} pcbRotation={0}
       connections={{ pin1: net.GND, pin2: net.V12 }} {...sch("HTR_CTRL", 13.5, 3, 90)} />
-    <capacitor name="C20" capacitance="10uF" footprint="0805" {...fromKicadPos(106.2, -150.7)} pcbRotation={180}
+    <capacitor name="C20" capacitance="10uF" footprint="0805" {...pos(106.2, -150.7)} pcbRotation={180}
       connections={{ pin1: net.GND, pin2: net.V12 }} {...sch("HTR_CTRL", 14.7, 3, 90)} />
     {/* Ausgangsklemme: D8 (1206, Pin 1 = K) bzw. D9 (SOT-23: 1 = A, 2 = NC, 3 = K), Bestückungsalternativen.
         <chip> statt <diode>: bei <diode> ist pin1 die Anode, im Original-Footprint die Kathode. */}
-    <chip name="D8" manufacturerPartNumber="7V5" footprint="1206" {...fromKicadPos(99.2124, -160.401)} pcbRotation={180}
+    <chip name="D8" manufacturerPartNumber="7V5" footprint="1206" {...pos(99.2124, -160.401)} pcbRotation={180}
       pinLabels={{ pin1: "K", pin2: "A" }} connections={{ K: HTR_OUT, A: HTR_SENSE }} {...sch("HTR_CTRL", 17, -7)} />
-    <chip name="D9" manufacturerPartNumber="BZX84C6V2" footprint="sot23" {...fromKicadPos(98.6259, -157.4648)} pcbRotation={0}
+    <chip name="D9" manufacturerPartNumber="BZX84C6V2" footprint="sot23" {...pos(98.6259, -157.4648)} pcbRotation={0}
       pinLabels={{ pin1: "A", pin2: "NC", pin3: "K" }} connections={{ A: HTR_SENSE, K: HTR_OUT }} {...sch("HTR_CTRL", 17, -9)} />
-    <resistor name="R21" resistance="10k" footprint="0805" {...fromKicadPos(104.0, -156.5)} pcbRotation={0}
+    <resistor name="R21" resistance="10k" footprint="0805" {...pos(104.0, -156.5)} pcbRotation={0}
       connections={{ pin1: HTR_OUT, pin2: HTR_GATE }} {...sch("HTR_CTRL", 21, 0)} />
-    <testpoint name="TP3" displayName="Heater Reg" footprint={<TestPointLoopFootprint />} {...fromKicadPos(107.442, -161.29)}
+    <testpoint name="TP3" displayName="Heater Reg" footprint={<TestPointLoopFootprint />} {...pos(107.442, -161.29)}
       connections={{ pin1: HTR_GATE }} {...sch("HTR_CTRL", 22.5, 1.5)} />
 
     {/* ---------- Abblockung V12 am Array ---------- */}
-    <capacitor name="C15" capacitance="10nF" footprint="0805" {...fromKicadPos(65.1, -116.1)} pcbRotation={botRot(180)}
+    <capacitor name="C15" capacitance="10nF" footprint="0805" {...pos(65.1, -116.1)} pcbRotation={botRot(180)}
       layer="bottom" connections={{ pin1: net.V12, pin2: net.GND }} {...sch("HTR_CTRL", 15.9, 3, 270)} />
     {/* CP_Radial_D6.3mm_P2.50mm: KiCad-Ursprung = Pin 1, Rot 90° → Pin 2 bei +2,5 mm in y; Footprint hier mittig → +1,25 mm */}
     <capacitor name="C19" capacitance="100uF" polarized footprint="electrolytic_p2.5mm_id0.8mm_od1.6mm"
-      {...fromKicadPos(65.0, -113.933 + 1.25)} pcbRotation={90}
+      {...pos(65.0, -113.933 + 1.25)} pcbRotation={90}
       connections={{ pin1: net.V12, pin2: net.GND }} {...sch("HTR_CTRL", 17.1, 3, 270)} />
 
     {/* ---------- Heizarray: 9 Stränge à 6× 68 Ω 2512 + AO3400A, Rückseite ----------
@@ -177,11 +177,11 @@ export const HeaterSheet = ({ variant: _variant }: SheetProps) => (
     {HEATER_STRINGS.map(({ s, resistors, q }) => (
       <Fragment key={`str${s}`}>
         {resistors.map((r, k) => (
-          <resistor key={r.name} name={r.name} resistance="68" footprint="2512" {...fromKicadPos(r.x, r.y)}
+          <resistor key={r.name} name={r.name} resistance="68" footprint="2512" {...pos(r.x, r.y)}
             pcbRotation={botRot(0)} layer="bottom" connections={{ pin1: r.pin1, pin2: r.pin2 }}
             {...sch("HTR_ARRAY", ARRAY_SCH_X0 + ARRAY_SCH_DX * (s - 1), ARRAY_SCH_Y[k], 270)} />
         ))}
-        <chip name={q.name} manufacturerPartNumber="AO3400A" footprint="sot23" {...fromKicadPos(q.x, q.y)}
+        <chip name={q.name} manufacturerPartNumber="AO3400A" footprint="sot23" {...pos(q.x, q.y)}
           pcbRotation={botRot(180)} layer="bottom" pinLabels={{ pin1: "G", pin2: "S", pin3: "D" }}
           schPinArrangement={{
             leftSide: { pins: ["G"], direction: "top-to-bottom" },
@@ -198,7 +198,7 @@ export const HeaterSheet = ({ variant: _variant }: SheetProps) => (
         <chip> statt <hole>: <hole> ist unplattiert und hat keinen Ref/Pin für den IPC-Diff (README Punkt 12). */}
     {MOUNTING_HOLES.map((h, i) => (
       <Fragment key={h.name}>
-        <chip name={h.name} footprint={<MountingHoleM3Footprint />} {...fromKicadPos(h.x, h.y)}
+        <chip name={h.name} footprint={<MountingHoleM3Footprint />} {...pos(h.x, h.y)}
           pinLabels={{ pin1: "MH" }} connections={"conn" in h ? { MH: h.conn } : undefined}
           {...sch("HTR_MECH", -4 + 2.5 * i, -9)} />
       </Fragment>

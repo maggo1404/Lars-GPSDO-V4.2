@@ -1,6 +1,6 @@
 /**
  * Sheet OCXO (AP-13) – Variante v42: 1:1-Rekonstruktion V4.2 (OCXO.png, IPC JLC-Variante maßgeblich).
- * v5: vorerst identisch zu v42; MV89A-Umbau folgt in AP-20/AP-21 (lib/mv89a_params.ts).
+ * v5 (AP-20/AP-22, Paket C-RF): siehe Block „Variante v5“ unten (V5Parts).
  *
  * Bauteile (13): U10 CTI OC5SC25, U11 Bliley NV47M1008 (alternativer Footprint, gleiche Netze),
  *   L1, C32–C35, R80–R82, R91, FB5, TP1. Werte/Seite/Position/Rotation aus hardware/reference/v4_2_parts.json.
@@ -17,6 +17,8 @@
  * die Footprinter-Varianten sind mittig → Position = Mitte der beiden IPC-Pinkoordinaten.
  */
 import { fromKicadPos, net, type SheetProps } from "../lib/config"
+import { MV89A_DESIGNATOR, MV89A_PLACEMENT_V5 } from "../lib/mv89a_params"
+import { MV89A_PIN_LABELS, Mv89aFootprint } from "../lib/footprints/mv89a"
 import {
   L1806HandFootprint,
   Nv47m1008Footprint,
@@ -111,7 +113,206 @@ export const OcxoSheet = ({ variant }: SheetProps) => (
   // pcbX/pcbY = 0: Kinder-Koordinaten sind absolute Boardkoordinaten (mm, Ursprung vorne links, +y nach hinten).
   // Ohne Position stürzt tscircuit bei mehreren leeren Gruppen ab (Pack-Layout-Bug, s. README).
   <group name="OCXO" pcbX={0} pcbY={0}>
-    {/* v5 vorerst = v42 (AP-20/AP-21 ersetzen U10/U11 durch MV89A) */}
-    {(variant === "v42" || variant === "v5") && <V42Parts />}
+    {variant === "v42" && <V42Parts />}
+    {variant === "v5" && <V5Parts />}
   </group>
+)
+
+/* =====================================================================================================================
+ * Variante v5 (Paket C-RF, AP-20/AP-22) – docs/02_system_architecture.md Rev. B §2/§3a/§3e, docs/04_v5_integration.md,
+ * production/jlcpcb/parts_selection.{md,csv}. Alle SMD oben (JLC Economic), grobe Platzierung nach Zonenplan 3e
+ * (Feinlayout Phase D). Entfallen gegenüber V4.2: U10, U11, C35, R81, R82 und der 5-V-OCXO-Pfad (V5_OCXO).
+ *
+ * Versorgung MV89A (Us 12 V ±5 % [DS]): V12 → R80 10 mΩ 2512 (Messshunt, TP220/TP221) → OCXO_FILT →
+ *   FB5 ‖ FB220 (2× 120 Ω/2 A 0603, K3) → VCC_OCXO (C33 10 nF, C34 100 µF Elko SMD, C220 10 µF/50 V 1206).
+ * EFC: F_ADJUST (Hybrid-Teiler + R102 im DAC-Sheet) → L1 10 µH (K4) → EFC = MV89A Uin; C32 4,7 µF (C1779), TP1.
+ *   MV89A Uref → OCXO_REF5V (Teiler-Top über JP220/REFSEL im DAC-Sheet).
+ * RF: MV89A RF → OCXO_RF, R91 49,9 Ω Abschluss + zwei hochohmige Abgriffe:
+ *   (a) Squarer: R221 100 Ω → C221 100 nF → RF_SQ_IN → U203A (LVC2GU04, Rf R222 1 MΩ, Arbeitspunkt VCC/2 = 2,5 V)
+ *       → SQ_MID → U203B → CLK10M (zum 74HC390 U12, Controller-Sheet). R81/R82-Bias entfällt (12-V-Gefahr, ARCH §2).
+ *   (b) SMA-Puffer: C223 100 nF → RF_TAP_BUF (R223 4k7 an BUF_BIAS 4 V = V8/2) → U206 OPA690, G = 1 + R224/R225 = 2
+ *       (R225 über C224 an GND: DC-Verstärkung 1) → R226 49,9 Ω (Rückwärtsterminierung) → C225 100 nF → RF_SMA.
+ *       Versorgung V8 (K11 / 04_v5_integration: OPA690 max. 12 V) statt V12_RF. SMA-Buchse setzt Paket C-IO,
+ *       hier nur Netz RF_SMA mit Testpunkt TP222.
+ * Pinbelegungen: U203 SN74LVC2GU04DCKR (C116660) und U206 OPA690IDBVR (C524799) aus mcp jlc_get_pinout
+ *   (EasyEDA-Symbol, Pad = Pin), Footprinter sot363 / sot23_6 haben dieselbe Pad-Nummerierung (tsci inspect footprint).
+ * Neue Refs (≥ 200, ARCH 4): U200 (MV89A), U203, U206 (wie parts_selection), sonst Bereich 220–229 (Paket C-RF).
+ * ===================================================================================================================== */
+
+/** Netze v5 (Namen ARCH §2; RF_SMA/RF_TAP_BUF/OCXO_REF5V/EFC sheetübergreifend). */
+const V5N = {
+  V12: net.V12,
+  V8: net.V8,
+  VCC_LOGIC: net.VCC_LOGIC,
+  GND: net.GND,
+  OCXO_FILT: "net.OCXO_FILT",
+  VCC_OCXO: "net.VCC_OCXO",
+  F_ADJUST: net.F_ADJUST,
+  EFC: net.EFC,
+  OCXO_REF5V: net.OCXO_REF5V,
+  OCXO_RF: "net.OCXO_RF",
+  RF_SQ_R: "net.RF_SQ_R",
+  RF_SQ_IN: "net.RF_SQ_IN",
+  SQ_MID: "net.SQ_MID",
+  CLK10M: net.CLK10M,
+  RF_TAP_BUF: net.RF_TAP_BUF,
+  BUF_BIAS: "net.BUF_BIAS",
+  BUF_FB: "net.BUF_FB",
+  BUF_RG: "net.BUF_RG",
+  BUF_OUT: "net.BUF_OUT",
+  BUF_SER: "net.BUF_SER",
+  RF_SMA: "net.RF_SMA",
+} as const
+
+/** LCSC-Nummern (production/jlcpcb/parts_selection.csv). */
+const jlc = (c: string) => ({ jlcpcb: [c] })
+
+/**
+ * SMD-Elko 6,3 × 7,7 mm (KNSCHA RVE, C2836437), Pads aus mcp jlc_get_pinout (EasyEDA CAP-SMD_BD6.3-L6.6-W6.6-LS7.6-FD):
+ * 2 × 3,5 × 1,7 mm bei x = ±2,67 mm. TBD-VERIFY: Polarität (Annahme Pad 1 = Plus, EasyEDA-Konvention „FD“).
+ * Wunsch: nach lib/footprints/ verschieben (auch C-PWR braucht ihn für C19/C42/C21).
+ */
+const ElkoSmd6x7Footprint = () => (
+  <footprint>
+    <smtpad portHints={["pin1"]} shape="rect" pcbX={-2.67} pcbY={0} width={3.5} height={1.7} />
+    <smtpad portHints={["pin2"]} shape="rect" pcbX={2.67} pcbY={0} width={3.5} height={1.7} />
+    <silkscreenrect pcbX={0} pcbY={0} width={6.8} height={6.8} />
+    <silkscreentext text="+" pcbX={-4.9} pcbY={1.6} fontSize={1} />
+    <courtyardrect pcbX={0} pcbY={0} width={9.3} height={7.3} />
+  </footprint>
+)
+
+/** MV89A-Mitte (ARCH 3e) → Pinorte as_drawn: Uin (119,7/39,7), Uref (140/39,7), RF (160,3/39,7), GND (160,3/80,3), Us (119,7/80,3). */
+const MC = MV89A_PLACEMENT_V5.center
+
+const V5Parts = () => (
+  <>
+    <schematicsection name="V5_OCXO_PWR" displayName="MV89A Versorgung (V12 → R80 → FB5‖FB220 → VCC_OCXO)" />
+    <schematicsection name="V5_OCXO_OSC" displayName="MV89A U200, EFC-Filter" />
+    <schematicsection name="V5_OCXO_SQ" displayName="Abschluss R91 + Squarer → CLK10M" />
+    <schematicsection name="V5_OCXO_BUF" displayName="SMA-Puffer OPA690 (G = 2) → RF_SMA" />
+
+    {/* ---------------- Versorgung (Zone P, hinter dem Gehäuse am Us-Pin) ---------------- */}
+    <resistor name="R80" resistance="0.01" footprint="2512" supplierPartNumbers={jlc("C5375464")}
+      pcbX={112} pcbY={92} pcbRotation={0} connections={{ pin1: V5N.V12, pin2: V5N.OCXO_FILT }}
+      schSectionName="V5_OCXO_PWR" schX={-14} schY={8} />
+    <testpoint name="TP220" doNotPlace footprintVariant="pad" padShape="circle" padDiameter="1.5mm" pcbX={108} pcbY={95}
+      connections={{ pin1: V5N.V12 }} schSectionName="V5_OCXO_PWR" schX={-16} schY={10} />
+    <testpoint name="TP221" doNotPlace footprintVariant="pad" padShape="circle" padDiameter="1.5mm" pcbX={116} pcbY={95}
+      connections={{ pin1: V5N.OCXO_FILT }} schSectionName="V5_OCXO_PWR" schX={-12} schY={10} />
+    <chip name="FB5" footprint="0603" manufacturerPartNumber="BLM18PG121SN1D"
+      supplierPartNumbers={jlc("C14709")} pcbX={119} pcbY={93}
+      schPinArrangement={{ leftSide: { pins: ["pin1"], direction: "top-to-bottom" }, rightSide: { pins: ["pin2"], direction: "top-to-bottom" } }}
+      connections={{ pin1: V5N.OCXO_FILT, pin2: V5N.VCC_OCXO }}
+      schSectionName="V5_OCXO_PWR" schX={-10} schY={8.5} />
+    <chip name="FB220" footprint="0603" manufacturerPartNumber="BLM18PG121SN1D"
+      supplierPartNumbers={jlc("C14709")} pcbX={119} pcbY={90.5}
+      schPinArrangement={{ leftSide: { pins: ["pin1"], direction: "top-to-bottom" }, rightSide: { pins: ["pin2"], direction: "top-to-bottom" } }}
+      connections={{ pin1: V5N.OCXO_FILT, pin2: V5N.VCC_OCXO }}
+      schSectionName="V5_OCXO_PWR" schX={-10} schY={7} />
+    <capacitor name="C34" capacitance="100uF" maxVoltageRating="35V" polarized footprint={<ElkoSmd6x7Footprint />}
+      supplierPartNumbers={jlc("C2836437")} pcbX={126} pcbY={92} connections={{ pin1: V5N.VCC_OCXO, pin2: V5N.GND }}
+      schSectionName="V5_OCXO_PWR" schX={-7.5} schY={6.5} schRotation={270} />
+    <capacitor name="C220" capacitance="10uF" maxVoltageRating="50V" footprint="1206" supplierPartNumbers={jlc("C13585")}
+      pcbX={132} pcbY={92} pcbRotation={90} connections={{ pin1: V5N.VCC_OCXO, pin2: V5N.GND }}
+      schSectionName="V5_OCXO_PWR" schX={-6} schY={6.5} schRotation={270} />
+    <capacitor name="C33" capacitance="10nF" footprint="0805" supplierPartNumbers={jlc("C1710")}
+      pcbX={117} pcbY={87.5} connections={{ pin1: V5N.VCC_OCXO, pin2: V5N.GND }}
+      schSectionName="V5_OCXO_PWR" schX={-4.5} schY={6.5} schRotation={270} />
+
+    {/* ---------------- MV89A (Zone O, Mitte 140/60), Handbestückung ---------------- */}
+    <chip name={MV89A_DESIGNATOR} manufacturerPartNumber="MORION MV89A" footprint={<Mv89aFootprint />}
+      pcbX={MC.x} pcbY={MC.y} pcbRotation={0} doNotPlace
+      pinLabels={MV89A_PIN_LABELS}
+      schPinArrangement={{ leftSide: { pins: ["UIN", "UREF"], direction: "top-to-bottom" },
+        topSide: { pins: ["US"], direction: "left-to-right" }, rightSide: { pins: ["RF"], direction: "top-to-bottom" },
+        bottomSide: { pins: ["GND"], direction: "left-to-right" } }}
+      connections={{ US: V5N.VCC_OCXO, GND: V5N.GND, RF: V5N.OCXO_RF, UIN: V5N.EFC, UREF: V5N.OCXO_REF5V }}
+      schSectionName="V5_OCXO_OSC" schX={0} schY={0} />
+
+    {/* EFC-Filter: an der Kammerwand innen (Zone H rechts, x ≈ 83), EFC ≤ 30 mm zu Uin mit Guard (Phase D) */}
+    <inductor name="L1" inductance="10uH" footprint="0805" supplierPartNumbers={jlc("C1046")}
+      pcbX={82} pcbY={42} pcbRotation={0} connections={{ pin1: V5N.F_ADJUST, pin2: V5N.EFC }}
+      schSectionName="V5_OCXO_OSC" schX={-6} schY={0.5} />
+    <capacitor name="C32" capacitance="4.7uF" footprint="0805" supplierPartNumbers={jlc("C1779")}
+      pcbX={83.5} pcbY={45} pcbRotation={90} connections={{ pin1: V5N.EFC, pin2: V5N.GND }}
+      schSectionName="V5_OCXO_OSC" schX={-4} schY={-1.5} schRotation={270} />
+    <testpoint name="TP1" doNotPlace footprintVariant="through_hole" holeDiameter="1mm" padDiameter="2mm"
+      pcbX={110} pcbY={40} connections={{ pin1: V5N.EFC }}
+      schSectionName="V5_OCXO_OSC" schX={-3} schY={2} />
+
+    {/* ---------------- Abschluss + Squarer (vor dem RF-Pin 160,3/39,7, ≤ 10 mm) ---------------- */}
+    <resistor name="R91" resistance="49.9" footprint="0805" supplierPartNumbers={jlc("C17720")}
+      pcbX={160.3} pcbY={32.5} pcbRotation={90} connections={{ pin1: V5N.GND, pin2: V5N.OCXO_RF }}
+      schSectionName="V5_OCXO_SQ" schX={6} schY={-1} schRotation={90} />
+    <resistor name="R221" resistance="100" footprint="0805" supplierPartNumbers={jlc("C17408")}
+      pcbX={156} pcbY={31} connections={{ pin1: V5N.RF_SQ_R, pin2: V5N.OCXO_RF }}
+      schSectionName="V5_OCXO_SQ" schX={8.5} schY={1} schRotation={180} />
+    <capacitor name="C221" capacitance="100nF" footprint="0805" supplierPartNumbers={jlc("C49678")}
+      pcbX={152} pcbY={31} connections={{ pin1: V5N.RF_SQ_IN, pin2: V5N.RF_SQ_R }}
+      schSectionName="V5_OCXO_SQ" schX={11} schY={1} schRotation={180} />
+    <chip name="U203" manufacturerPartNumber="SN74LVC2GU04DCKR" footprint="sot363" supplierPartNumbers={jlc("C116660")}
+      pcbX={148} pcbY={30} pcbRotation={0}
+      pinLabels={{ pin1: "A1", pin2: "GND", pin3: "A2", pin4: "Y2", pin5: "VCC", pin6: "Y1" }}
+      schPinArrangement={{ leftSide: { pins: ["A1", "A2"], direction: "top-to-bottom" },
+        rightSide: { pins: ["Y1", "Y2"], direction: "top-to-bottom" },
+        topSide: { pins: ["VCC"], direction: "left-to-right" }, bottomSide: { pins: ["GND"], direction: "left-to-right" } }}
+      connections={{ A1: V5N.RF_SQ_IN, Y1: V5N.SQ_MID, A2: V5N.SQ_MID, Y2: V5N.CLK10M, VCC: V5N.VCC_LOGIC, GND: V5N.GND }}
+      schSectionName="V5_OCXO_SQ" schX={15} schY={0} />
+    <resistor name="R222" resistance="1M" footprint="0805" supplierPartNumbers={jlc("C17514")}
+      pcbX={148} pcbY={33.5} connections={{ pin1: V5N.RF_SQ_IN, pin2: V5N.SQ_MID }}
+      schSectionName="V5_OCXO_SQ" schX={15} schY={3} />
+    <capacitor name="C222" capacitance="100nF" footprint="0805" supplierPartNumbers={jlc("C49678")}
+      pcbX={144} pcbY={30} pcbRotation={90} connections={{ pin1: V5N.VCC_LOGIC, pin2: V5N.GND }}
+      schSectionName="V5_OCXO_SQ" schX={19} schY={3} schRotation={270} />
+
+    {/* ---------------- SMA-Puffer (rechts vor dem RF-Pin, Richtung Front/IO-Zone) ---------------- */}
+    <capacitor name="C223" capacitance="100nF" footprint="0805" supplierPartNumbers={jlc("C49678")}
+      pcbX={164.5} pcbY={31} connections={{ pin1: V5N.OCXO_RF, pin2: V5N.RF_TAP_BUF }}
+      schSectionName="V5_OCXO_BUF" schX={8.5} schY={-6} />
+    <resistor name="R223" resistance="4.7k" footprint="0805" supplierPartNumbers={jlc("C17673")}
+      pcbX={168} pcbY={33} pcbRotation={90} connections={{ pin1: V5N.RF_TAP_BUF, pin2: V5N.BUF_BIAS }}
+      schSectionName="V5_OCXO_BUF" schX={11} schY={-8.5} schRotation={270} />
+    <resistor name="R227" resistance="10k" footprint="0805" supplierPartNumbers={jlc("C17414")}
+      pcbX={175} pcbY={33} pcbRotation={90} connections={{ pin1: V5N.V8, pin2: V5N.BUF_BIAS }}
+      schSectionName="V5_OCXO_BUF" schX={8} schY={-10} schRotation={270} />
+    <resistor name="R228" resistance="10k" footprint="0805" supplierPartNumbers={jlc("C17414")}
+      pcbX={177.5} pcbY={33} pcbRotation={90} connections={{ pin1: V5N.BUF_BIAS, pin2: V5N.GND }}
+      schSectionName="V5_OCXO_BUF" schX={8} schY={-13} schRotation={270} />
+    <capacitor name="C226" capacitance="10uF" footprint="0805" supplierPartNumbers={jlc("C15850")}
+      pcbX={180} pcbY={33} pcbRotation={90} connections={{ pin1: V5N.BUF_BIAS, pin2: V5N.GND }}
+      schSectionName="V5_OCXO_BUF" schX={10} schY={-13} schRotation={270} />
+    <chip name="U206" manufacturerPartNumber="OPA690IDBVR" footprint="sot23_6" supplierPartNumbers={jlc("C524799")}
+      pcbX={168} pcbY={28} pcbRotation={0}
+      pinLabels={{ pin1: "OUT", pin2: "VEE", pin3: "IN_P", pin4: "IN_N", pin5: "DIS_N", pin6: "VCC" }}
+      schPinArrangement={{ leftSide: { pins: ["IN_P", "IN_N"], direction: "top-to-bottom" },
+        rightSide: { pins: ["OUT"], direction: "top-to-bottom" },
+        topSide: { pins: ["VCC", "DIS_N"], direction: "left-to-right" }, bottomSide: { pins: ["VEE"], direction: "left-to-right" } }}
+      // DIS_N an V+ = dauerhaft aktiv (OPA690: Disable aktiv low)
+      connections={{ OUT: V5N.BUF_OUT, VEE: V5N.GND, IN_P: V5N.RF_TAP_BUF, IN_N: V5N.BUF_FB, DIS_N: V5N.V8, VCC: V5N.V8 }}
+      schSectionName="V5_OCXO_BUF" schX={15} schY={-7} />
+    <capacitor name="C227" capacitance="100nF" footprint="0805" supplierPartNumbers={jlc("C49678")}
+      pcbX={164} pcbY={27} pcbRotation={90} connections={{ pin1: V5N.V8, pin2: V5N.GND }}
+      schSectionName="V5_OCXO_BUF" schX={19} schY={-3.5} schRotation={270} />
+    <capacitor name="C228" capacitance="10uF" footprint="0805" supplierPartNumbers={jlc("C15850")}
+      pcbX={161.5} pcbY={27} pcbRotation={90} connections={{ pin1: V5N.V8, pin2: V5N.GND }}
+      schSectionName="V5_OCXO_BUF" schX={20.5} schY={-3.5} schRotation={270} />
+    <resistor name="R224" resistance="390" footprint="0805" supplierPartNumbers={jlc("C17655")}
+      pcbX={172} pcbY={29} connections={{ pin1: V5N.BUF_FB, pin2: V5N.BUF_OUT }}
+      schSectionName="V5_OCXO_BUF" schX={15} schY={-10.5} />
+    <resistor name="R225" resistance="390" footprint="0805" supplierPartNumbers={jlc("C17655")}
+      pcbX={172} pcbY={26} connections={{ pin1: V5N.BUF_FB, pin2: V5N.BUF_RG }}
+      schSectionName="V5_OCXO_BUF" schX={12} schY={-12} schRotation={270} />
+    <capacitor name="C224" capacitance="100nF" footprint="0805" supplierPartNumbers={jlc("C49678")}
+      pcbX={175.5} pcbY={26} connections={{ pin1: V5N.BUF_RG, pin2: V5N.GND }}
+      schSectionName="V5_OCXO_BUF" schX={12} schY={-14.5} schRotation={270} />
+    <resistor name="R226" resistance="49.9" footprint="0805" supplierPartNumbers={jlc("C17720")}
+      pcbX={168} pcbY={24} connections={{ pin1: V5N.BUF_OUT, pin2: V5N.BUF_SER }}
+      schSectionName="V5_OCXO_BUF" schX={19} schY={-7} />
+    <capacitor name="C225" capacitance="100nF" footprint="0805" supplierPartNumbers={jlc("C49678")}
+      pcbX={168} pcbY={21} connections={{ pin1: V5N.BUF_SER, pin2: V5N.RF_SMA }}
+      schSectionName="V5_OCXO_BUF" schX={21.5} schY={-7} />
+    <testpoint name="TP222" doNotPlace footprintVariant="pad" padShape="circle" padDiameter="1.5mm" pcbX={168} pcbY={17.5}
+      connections={{ pin1: V5N.RF_SMA }} schSectionName="V5_OCXO_BUF" schX={24} schY={-7} />
+  </>
 )

@@ -58,6 +58,8 @@ export const MV89A_SLOT_EXTRA = 0
  * Bei falscher Wahl läge Us auf RF.
  */
 export type Mv89aOrientation = "as_drawn" | "mirrored"
+// TBD-VERIFY (BLOCKER O2): Quelle für die Entscheidung = Messung am Bauteil bzw. ve2azx MV89A-1.pdf Folien 17/18 (N11),
+// stehen noch aus. Umschalten wirkt auf lib/footprints/mv89a.tsx (U200 in sheets/ocxo.tsx, Variante v5).
 export const MV89A_ORIENTATION: Mv89aOrientation = "as_drawn" // [M] TBD
 
 /**
@@ -78,6 +80,12 @@ export const mv89aPinPos = (orientation: Mv89aOrientation = MV89A_ORIENTATION) =
   ) as Record<Mv89aPin, { x: number; y: number }>
 
 export const MV89A_PIN_POS = mv89aPinPos()
+
+/** Referenzbezeichner in V5 (neue Bauteile ab 200, ARCH 4). Ersetzt U10 (CTI OC5SC25) und U11 (Bliley NV47M1008). */
+export const MV89A_DESIGNATOR = "U200" as const
+
+/** Courtyard und Bestückdruck-Umriss = Gehäusegrundfläche 51 × 51 mm [DS] (Aufgabe C-RF). */
+export const MV89A_OUTLINE = { width: MV89A_BODY.length, height: MV89A_BODY.width } as const
 
 /** Gehäuse mit GND verbunden? [M] */
 export const MV89A_CASE_IS_GND: boolean | "TBD" = "TBD"
