@@ -23,6 +23,12 @@ import {
   Oc5sc25Footprint,
 } from "../lib/footprints/ocxo_v42"
 
+/**
+ * Unterseite: tscircuit spiegelt die Pads so, dass bei gleicher Rotationszahl Pin 1/2 gegenüber KiCad vertauscht
+ * liegen (am Build gegen die IPC-Padkoordinaten geprüft). Daher Rotation = KiCad-.pos-Rotation + 180°.
+ */
+const botRot = (kicadRot: number) => (((kicadRot + 180) % 360) + 360) % 360
+
 /** Sheetübergreifende Netze ohne Eintrag in GLOBAL_NETS (lib/config.ts). */
 const V5_OCXO = "net.V5_OCXO"
 const F_ADJUST = "net.F_ADJUST"
@@ -41,15 +47,15 @@ const V42Parts = () => (
 
     {/* Versorgung: 5V OCXO → R80 0,5 Ω → FB5 → VCC OCXO */}
     <resistor name="R80" resistance="0.5" footprint="2512" {...fromKicadPos(155.448, -131.064)}
-      pcbRotation={90} layer="bottom" connections={{ pin1: V5_OCXO, pin2: OCXO_FILT }}
+      pcbRotation={botRot(90)} layer="bottom" connections={{ pin1: V5_OCXO, pin2: OCXO_FILT }}
       schSectionName="OCXO_PWR" schX={0} schY={6} schRotation={270} />
     <chip name="FB5" manufacturerPartNumber="BLM41PF800SN1L" footprint={<L1806HandFootprint />}
-      {...fromKicadPos(155.448, -123.19)} pcbRotation={90} layer="bottom"
+      {...fromKicadPos(155.448, -123.19)} pcbRotation={botRot(90)} layer="bottom"
       schPinArrangement={{ topSide: { pins: ["pin1"], direction: "left-to-right" }, bottomSide: { pins: ["pin2"], direction: "left-to-right" } }}
       connections={{ pin1: OCXO_FILT, pin2: VCC_OCXO }}
       schSectionName="OCXO_PWR" schX={0} schY={3.8} />
     <capacitor name="C33" capacitance="10nF" footprint="0805" {...fromKicadPos(148.844, -91.567)}
-      pcbRotation={180} layer="bottom" connections={{ pin1: VCC_OCXO, pin2: net.GND }}
+      pcbRotation={botRot(180)} layer="bottom" connections={{ pin1: VCC_OCXO, pin2: net.GND }}
       schSectionName="OCXO_PWR" schX={2.5} schY={1} schRotation={270} />
     <capacitor name="C34" capacitance="100uF" polarized footprint="electrolytic_d6.3mm_p2.5mm_id0.8_od1.6"
       {...fromKicadPos(119.0587, -91.186)} pcbRotation={180} connections={{ pin1: VCC_OCXO, pin2: net.GND }}
@@ -79,7 +85,7 @@ const V42Parts = () => (
       connections={{ pin1: F_ADJUST, pin2: EFC }}
       schSectionName="OCXO_OSC" schX={-5.5} schY={-0.5} />
     <capacitor name="C32" capacitance="4.7uF" footprint="0805" {...fromKicadPos(126.492, -114.046)}
-      pcbRotation={-90} layer="bottom" connections={{ pin1: EFC, pin2: net.GND }}
+      pcbRotation={botRot(-90)} layer="bottom" connections={{ pin1: EFC, pin2: net.GND }}
       schSectionName="OCXO_OSC" schX={-3.2} schY={-2} schRotation={270} />
     <testpoint name="TP1" footprintVariant="through_hole" holeDiameter="1mm" padDiameter="2mm"
       {...fromKicadPos(124.842, -106.19)} connections={{ pin1: EFC }}
@@ -87,16 +93,16 @@ const V42Parts = () => (
 
     {/* RF: R91 51 Ω (optional), C35 → 10MHZ, Bias R81 (VCC OCXO) / R82 (GND) */}
     <resistor name="R91" resistance="51" footprint="0805" {...fromKicadPos(151.003, -100.711)}
-      pcbRotation={-90} layer="bottom" connections={{ pin1: OCXO_RF, pin2: net.GND }}
+      pcbRotation={botRot(-90)} layer="bottom" connections={{ pin1: OCXO_RF, pin2: net.GND }}
       schSectionName="OCXO_OUT" schX={6} schY={-3} schRotation={270} />
     <capacitor name="C35" capacitance="10nF" footprint="0805" {...fromKicadPos(155.321, -99.695)}
-      pcbRotation={180} layer="bottom" connections={{ pin1: CLK10M, pin2: OCXO_RF }}
-      schSectionName="OCXO_OUT" schX={7.5} schY={0} schRotation={180} />
+      pcbRotation={botRot(180)} layer="bottom" connections={{ pin1: CLK10M, pin2: OCXO_RF }}
+      schSectionName="OCXO_OUT" schX={7.5} schY={0} schOrientation="vertical" />
     <resistor name="R81" resistance="10k" footprint="0805" {...fromKicadPos(155.305, -96.917)}
-      layer="bottom" connections={{ pin1: VCC_OCXO, pin2: CLK10M }}
+      pcbRotation={botRot(0)} layer="bottom" connections={{ pin1: VCC_OCXO, pin2: CLK10M }}
       schSectionName="OCXO_OUT" schX={9.5} schY={1.8} schRotation={270} />
     <resistor name="R82" resistance="10k" footprint="0805" {...fromKicadPos(155.337, -102.505)}
-      pcbRotation={180} layer="bottom" connections={{ pin1: CLK10M, pin2: net.GND }}
+      pcbRotation={botRot(180)} layer="bottom" connections={{ pin1: CLK10M, pin2: net.GND }}
       schSectionName="OCXO_OUT" schX={9.5} schY={-1.8} schRotation={270} />
   </>
 )
