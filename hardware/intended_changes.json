@@ -168,6 +168,203 @@
         "A1.24"
       ],
       "reason": "Nano A5 → J205 (qErr, Arch. §3c)"
+    },
+    {
+      "id": "CHG-RF-01",
+      "type": "remove_part",
+      "ref": "U10",
+      "reason": "CTI OC5SC25 entfällt, ersetzt durch MV89A U200 (N8, ARCH 3a, AP-20)"
+    },
+    {
+      "id": "CHG-RF-02",
+      "type": "remove_part",
+      "ref": "U11",
+      "reason": "Bliley NV47M1008 (Alternativ-Footprint) entfällt, MV89A U200 (N8, AP-20)"
+    },
+    {
+      "id": "CHG-RF-03",
+      "type": "remove_part",
+      "ref": "C35",
+      "reason": "Koppel-C 10MHZ entfällt, Squarer-Abgriff (ARCH 3a RF-Pfad, AP-20)"
+    },
+    {
+      "id": "CHG-RF-04",
+      "type": "remove_part",
+      "ref": "R81",
+      "reason": "Bias an VCC_OCXO entfällt (12-V-Gefahr am HC390, ARCH §2)"
+    },
+    {
+      "id": "CHG-RF-05",
+      "type": "remove_part",
+      "ref": "R82",
+      "reason": "Bias entfällt (ARCH §2/3a)"
+    },
+    {
+      "id": "CHG-RF-06",
+      "type": "add_part",
+      "ref": "U200",
+      "reason": "MORION MV89A (N8, ARCH 3a, AP-20); Us=VCC_OCXO, Uin=EFC, RF=OCXO_RF, Uref=OCXO_REF5V"
+    },
+    {
+      "id": "CHG-RF-07",
+      "type": "move_pin",
+      "pin": "R80.1",
+      "from_net": "5V OCXO",
+      "to_net": "+12V",
+      "reason": "MV89A-Versorgung 12 V aus V12 (ARCH §2/3a), 5-V-OCXO-Pfad entfällt; R80 -> 10 mOhm Shunt"
+    },
+    {
+      "id": "CHG-RF-08",
+      "type": "add_part",
+      "ref": "JP220",
+      "reason": "REFSEL-Lötbrücke 1-2 OCXO_REF5V (Default) / 2-3 V_REF (ARCH 3a, AP-22)"
+    },
+    {
+      "id": "CHG-RF-09",
+      "type": "add_net",
+      "net": "EFC_DIV_TOP",
+      "pins": [
+        "R103.1"
+      ],
+      "reason": "EFC-Hybrid: Teiler-Top über REFSEL JP220 an MV89A-Uref (Default) bzw. V_REF (ARCH 3a, AP-22)"
+    },
+    {
+      "id": "CHG-RF-10",
+      "type": "add_part",
+      "ref": "FB220",
+      "reason": "FB5 als 2x C14709 parallel (K3, parts_selection)"
+    },
+    {
+      "id": "CHG-RF-11",
+      "type": "add_part",
+      "ref": "C220",
+      "reason": "10 uF/50 V 1206 an VCC_OCXO (ARCH 3a Versorgung)"
+    },
+    {
+      "id": "CHG-RF-12",
+      "type": "add_part",
+      "ref": "TP220",
+      "reason": "Messpunkt Shunt R80 V12-Seite (ARCH 3a)"
+    },
+    {
+      "id": "CHG-RF-13",
+      "type": "add_part",
+      "ref": "TP221",
+      "reason": "Messpunkt Shunt R80 OCXO_FILT-Seite (ARCH 3a)"
+    },
+    {
+      "id": "CHG-RF-14",
+      "type": "add_part",
+      "ref": "R221",
+      "reason": "Squarer-Abgriff 100 Ohm (ARCH 3a)"
+    },
+    {
+      "id": "CHG-RF-15",
+      "type": "add_part",
+      "ref": "C221",
+      "reason": "Squarer-Koppel-C 100 nF (ARCH 3a)"
+    },
+    {
+      "id": "CHG-RF-16",
+      "type": "add_part",
+      "ref": "R222",
+      "reason": "Squarer Rf 1 MOhm (ARCH 3a)"
+    },
+    {
+      "id": "CHG-RF-17",
+      "type": "add_part",
+      "ref": "U203",
+      "reason": "Squarer SN74LVC2GU04 (K6) -> CLK10M (ARCH 3a)"
+    },
+    {
+      "id": "CHG-RF-18",
+      "type": "add_part",
+      "ref": "C222",
+      "reason": "Abblockung U203 (VCC_LOGIC)"
+    },
+    {
+      "id": "CHG-RF-19",
+      "type": "add_part",
+      "ref": "U206",
+      "reason": "SMA-Puffer OPA690, G=2, aus V8 (K11, 04_v5_integration)"
+    },
+    {
+      "id": "CHG-RF-20",
+      "type": "add_part",
+      "ref": "C223",
+      "reason": "Puffer-Eingangskoppel-C (ARCH 3a)"
+    },
+    {
+      "id": "CHG-RF-21",
+      "type": "add_part",
+      "ref": "R223",
+      "reason": "Puffer-Eingangsbias 4k7 (Eingangsimpedanz >= 2 kOhm)"
+    },
+    {
+      "id": "CHG-RF-22",
+      "type": "add_part",
+      "ref": "R227",
+      "reason": "Biasteiler V8/2 oben"
+    },
+    {
+      "id": "CHG-RF-23",
+      "type": "add_part",
+      "ref": "R228",
+      "reason": "Biasteiler V8/2 unten"
+    },
+    {
+      "id": "CHG-RF-24",
+      "type": "add_part",
+      "ref": "C226",
+      "reason": "Biasteiler-Abblockung"
+    },
+    {
+      "id": "CHG-RF-25",
+      "type": "add_part",
+      "ref": "R224",
+      "reason": "Puffer Rf 390 Ohm (G=2)"
+    },
+    {
+      "id": "CHG-RF-26",
+      "type": "add_part",
+      "ref": "R225",
+      "reason": "Puffer Rg 390 Ohm (G=2)"
+    },
+    {
+      "id": "CHG-RF-27",
+      "type": "add_part",
+      "ref": "C224",
+      "reason": "Rg AC-Masse (DC-Verstärkung 1)"
+    },
+    {
+      "id": "CHG-RF-28",
+      "type": "add_part",
+      "ref": "R226",
+      "reason": "Serien-R 49,9 Ohm Rückwärtsterminierung (ARCH 3a)"
+    },
+    {
+      "id": "CHG-RF-29",
+      "type": "add_part",
+      "ref": "C225",
+      "reason": "Ausgangskoppel-C -> RF_SMA"
+    },
+    {
+      "id": "CHG-RF-30",
+      "type": "add_part",
+      "ref": "C227",
+      "reason": "Abblockung U206 V8 100 nF"
+    },
+    {
+      "id": "CHG-RF-31",
+      "type": "add_part",
+      "ref": "C228",
+      "reason": "Abblockung U206 V8 10 uF"
+    },
+    {
+      "id": "CHG-RF-32",
+      "type": "add_part",
+      "ref": "TP222",
+      "reason": "Testpunkt RF_SMA (SMA-Buchse setzt C-IO)"
     }
   ],
   "_examples": [
