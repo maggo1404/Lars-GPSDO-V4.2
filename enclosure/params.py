@@ -62,7 +62,8 @@ GROOVE_DEPTH = 1.0       # Nuttiefe für Panels in Boden, Deckel und Seitenwand
 GROOVE_CLEAR = 0.2       # Spiel je Seite in der Nut
 
 STANDOFF_H = 25.0        # Metall-Abstandshalter M3 F-F 25 mm [ARCH 3e: unten 25 mm]
-STANDOFF_AF = 5.5        # Schlüsselweite Sechskant
+STANDOFF_AF = 5.0        # Sechskant SW 5 (M3-Messing-Abstandsbolzen) [A]; SW 5,5
+                         # kollidiert an Loch (4/106) mit der Kammerecke, s. CH_CORNER_RELIEF_R
 MV89A_LID_CLEAR = 15.0   # MV89A-Oberseite → Deckel innen. Nutzer: ≥ 10 mm,
                          # ARCH 3d: ≥ 15 mm zu PETG-Wänden → 15 mm gewählt.
                          # (ARCH 3e nennt oben 50 mm = 12 mm Luft; hier +3 mm.)
@@ -98,11 +99,15 @@ CH_CLEAR = 0.3               # Spiel Innen-/Außenschale an Zentrierrippen
 CH_NUB_D = 3.0               # Abstandsnoppen im Spalt (Deckfläche), je Haube 4 Stk.
 CH_RIB_W = 1.6               # Zentrierrippen auf der Innenschale (seitlich)
 CH_RIB_H = 6.0               # Länge der Rippen in z (nur am Platinenrand)
-CH_TUBE_OD = 6.8             # Schraubrohr an den 4 Klemmlöchern (nur Außenschale)
-CH_TUBE_ID = 3.4
-CH_INNER_CORNER_CHAMFER = 1.5  # Fase an der Innenschale → Abstand zum Rohr
-CH_HEAD_D = 10.0             # Verdickung am Rohrende (Schraubenkopf/Mutter), liegt
-                             # nur über dem Spalt, 1 mm Luft zur Innenschale
+# Klemmschrauben laufen frei durch den Spalt (kein PETG-Rohr → keine Spalt-
+# Engstelle); Kraftfluss über die Außenschalenwände auf die Platine.
+CH_SCREW_HOLE_D = 3.4
+CH_INNER_CORNER_CHAMFER = 1.5  # Fase an den Ecken der Innenschale
+# Freischnitt der Kammer-Außenschale um Board-Ecklöcher, die näher als 6 mm an
+# einer Kammerecke liegen (Loch 4/106 ↔ Ecke 6/104): Radius um die Lochmitte
+CH_CORNER_RELIEF_R = 4.0
+CH_HEAD_D = 10.0             # Verdickung für Schraubenkopf bzw. Mutter, liegt nur
+                             # über dem Spalt, 1 mm Luft zur Innenschale
 CH_HEAD_CLEAR = 1.0
 CH_SCREW_LEN = 50.0          # ISO 4762 M3 × 50 (Kammerklemmung, 4 Stk.)
 CH_SCREW_HEAD_D = 5.8        # Senkung für Zylinderkopf Ø 5,5
@@ -120,7 +125,7 @@ CH_WEB_RELIEF_H = 0.5
 # versetzt (Labyrinth)  [A]
 CH_CABLE_W = 3.0
 CH_CABLE_H = 2.0
-CH_CABLE_X_IN = 30.0         # x der Kerbe in der Innenschale (Vorderseite)
+CH_CABLE_X_IN = 22.0         # x der Kerbe in der Innenschale (Vorderseite, neben den Rippen)
 CH_CABLE_X_OUT = 40.0        # x der Kerbe in der Außenschale (Vorderseite)
 
 # ---------------------------------------------------------------------------
@@ -236,3 +241,6 @@ ENVELOPES = {
     "sma_10m_body": (156.8, 0.0, BOARD_TOP, 163.2, 8.0, BOARD_TOP + 6.4),
     "usbc_body": (107.5, 102.5, BOARD_TOP, 116.5, 110.5, BOARD_TOP + 3.3),
 }
+# Schraubenköpfe DIN 912 M3 (Ø 5,5 × 3) auf den Board-Ecklöchern, ohne Scheibe
+SCREW_HEAD_D = 5.5
+SCREW_HEAD_H = 3.0

@@ -39,6 +39,18 @@ EXPLODE = {
     "kammer_oben_aussen": (0, 0, 45), "kammer_oben_innen": (0, 0, 22),
     "kammer_unten_aussen": (0, 0, -45), "kammer_unten_innen": (0, 0, -22),
 }
+# Blickrichtung (elev, azim) je Teil; Panels von außen, Bodenschale von unten
+VIEWS = {"frontplatte": (12, -90), "rueckplatte": (12, 90),
+         "kammer_unten_aussen": (-35, -58), "kammer_unten_innen": (-35, -58)}
+
+
+def tight_bbox(shape):
+    from OCP.Bnd import Bnd_Box
+    from OCP.BRepBndLib import BRepBndLib
+    b = Bnd_Box()
+    BRepBndLib.AddOptimal_s(shape.wrapped, b, False, False)
+    x0, y0, z0, x1, y1, z1 = b.Get()
+    return x1 - x0, y1 - y0, z1 - z0
 
 
 def tess(shape: cq.Shape, tol=0.2):
@@ -104,16 +116,16 @@ def main(argv=None):
         cq.exporters.export(cq.Workplane().add(pshape), os.path.join(OUT, f"{name}.stl"),
                             tolerance=0.05, angularTolerance=0.1)
         asm.add(shape, name=name, color=cq.Color(COLORS[name]))
-        bb = pshape.BoundingBox()
-        print(f"  {name:22s} Druck-BBox {bb.xlen:6.1f} × {bb.ylen:6.1f} × {bb.zlen:6.1f} mm")
-    asm.save(os.path.join(OUT, "assembly.step"))
+        bx, by, bz = tight_bbox(pshape)
+        print(f"  {name:22s} Druck-BBox {bx:6.1f} × {by:6.1f} × {bz:6.1f} mm")
+    asm.export(os.path.join(OUT, "assembly.step"))
     print(f"STEP/STL → {OUT}")
 
     if not args.no_preview:
         for name, shape in parts.items():
+            view = VIEWS.get(name, (28, -58))
             render([(shape, COLORS[name], (0, 0, 0))], os.path.join(PREV, f"{name}.png"),
-                   f"{name} (Einbaulage, Board-Koordinaten)",
-                   elev=-35 if name.startswith("kammer_unten") else 28)
+                   f"{name} (Einbaulage, Board-Koordinaten)", elev=view[0], azim=view[1])
         render([(s, COLORS[n], EXPLODE[n]) for n, s in parts.items()]
                + [(E.box(0, 0, 0, 185, 110, 1.6), "#3c7a3c", (0, 0, 0)),
                   (E.box(*E.P.ENVELOPES["mv89a"]), "#555555", (0, 0, 0))],

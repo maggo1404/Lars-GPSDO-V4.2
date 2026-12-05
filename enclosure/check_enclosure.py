@@ -33,6 +33,7 @@ from OCP.BRepBndLib import BRepBndLib  # noqa: E402
 from OCP.BRepExtrema import BRepExtrema_DistShapeShape  # noqa: E402
 from OCP.BRepBuilderAPI import BRepBuilderAPI_MakeVertex  # noqa: E402
 from OCP.gp import gp_Pnt  # noqa: E402
+from OCP.BRepAdaptor import BRepAdaptor_Surface  # noqa: E402
 
 import params as P  # noqa: E402
 import enclosure as E  # noqa: E402
@@ -222,7 +223,7 @@ def check_g3(parts):
         report("G-3", f"Luftspalt Kammer {which}",
                f_gap >= 0.90 and f_contact <= 0.10,
                f"{len(pts)} Punkte, Spalt 5,0–6,0 mm auf {f_gap*100:.1f} %, Stege (Kontakt) {f_contact*100:.2f} %, "
-               f"Engstellen (Rohre/Rippen) {f_narrow*100:.1f} %, Median {np.median(dist):.2f} mm")
+               f"Engstellen (Schraubenköpfe) {f_narrow*100:.1f} %, Median {np.median(dist):.2f} mm")
         # Wärmebrücken: Kontaktfläche Innen-/Außenschale
         v = inter_volume(inner, outer)
         n_nub = len(E.nub_positions())
@@ -307,8 +308,7 @@ def check_g5(parts):
         out = []
         for f in shape.Faces():
             if f.geomType() == "CYLINDER":
-                ad = f._geomAdaptor()
-                cy = ad.Cylinder()
+                cy = BRepAdaptor_Surface(f.wrapped).Cylinder()
                 if abs(cy.Radius() - r) < 0.01 and abs(abs(cy.Axis().Direction().Z()) - 1) < 1e-6:
                     loc = cy.Location()
                     out.append((loc.X(), loc.Y()))
@@ -324,7 +324,7 @@ def check_g5(parts):
     e1 = match(P.HOLES_CORNER + P.HOLES_MV89A, hole_centers(parts["unterteil"], 1.7))
     report("G-5", "Bohrbild Abstandshalter (Boden)", e1 <= 0.3, f"max Abweichung {e1:.3f} mm (6 Löcher, ±0,3)")
     for n in ("kammer_oben_aussen", "kammer_unten_aussen"):
-        e2 = match(P.HOLES_CHAMBER, hole_centers(parts[n], P.CH_TUBE_ID / 2))
+        e2 = match(P.HOLES_CHAMBER, hole_centers(parts[n], P.CH_SCREW_HOLE_D / 2))
         report("G-5", f"Bohrbild Kammerklemmung {n}", e2 <= 0.3, f"max Abweichung {e2:.3f} mm (4 Löcher, ±0,3)")
 
 

@@ -1,0 +1,157 @@
+# GPSDO V5 – 3D-Druck-Gehäuse (AP-50)
+
+Parametrisches CadQuery-Modell für das Gehäuse des GPSDO V5 mit Zwei-Zonen-Thermik
+(REQ N10, Architektur Rev. B §3d/§3e):
+
+- **Zone H (Regelkern):** gedämmte Doppelwandkammer (2 + **5** + 2 mm, stehender Luftspalt) als Haube über
+  und Bodenschale unter der Platine (Heizarray auf der Rückseite).
+- **Zone O (MV89A):** belüftet, Zuluft unten in der rechten Seitenwand und im Boden, Abluft im Deckel über dem
+  MV89A, Trennrippe vom Deckel bis 2 mm über die Platine.
+- Außengehäuse einwandig, PETG 3 mm. Front- und Rückplatte werden in Nuten eingeschoben.
+
+> **Alle Panel-Positionen sind vorläufig** (aus der Zonenplanung abgeleitet). Nach dem Layout (AP-40)
+> werden sie in `params.py` → `PANEL_IO` und `ENVELOPES` aus circuit.json übernommen.
+
+## Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `params.py` | alle Maße zentral, kommentiert, mit Quelle ([ARCH 3x], [REQ], [VV-07], [A] Annahme, [V] vorläufig) |
+| `enclosure.py` | CadQuery-Geometrie aller Teile, Druckorientierung, Bauteil-Hüllkörper |
+| `build.py` | Export `out/<teil>.step` (Einbaulage), `out/<teil>.stl` (Druckorientierung), `out/assembly.step`, Vorschau `preview/*.png` |
+| `check_enclosure.py` | automatische Prüfung G-1…G-6 + Zusatzprüfungen, Exit 0 = grün |
+| `preview/` | Vorschau-PNGs (im Repo); `out/` ist in `.gitignore` |
+
+```bash
+pip install cadquery          # getestet: cadquery 2.8.0, OCP 7.9.3, Python 3.13
+python enclosure/build.py     # ≈ 10 s
+python enclosure/check_enclosure.py   # ≈ 20 s, braucht out/*.stl für die Dichtheitsprüfung
+```
+
+**Koordinaten:** Alle Teile liegen im Board-Koordinatensystem (Ursprung vordere linke Platinenecke, x nach
+rechts, y nach hinten, z = 0 an der Platinen-**Unterseite**). Die Board→Gehäuse-Transformation ist also die
+Identität. Die STEP-Dateien taugen direkt für die 3D-Kollisionsprüfung gegen das Board-STEP (AP-42/AP-51).
+
+## Teileliste
+
+| Teil | Druck-BBox [mm] | Druckorientierung | Funktion |
+|---|---|---|---|
+| `unterteil` | 207 × 124 × 82,6 | Boden auf dem Bett | Boden, Seitenwände, 4 Deckelsäulen, Nuten für Panels, Zuluftschlitze Zone O (Seitenwand 12 × 3,5 × 16 mm, Boden 3 × 20,7 × 4 mm), 6 Bohrungen für Metall-Abstandshalter |
+| `deckel` | 207 × 124 × 54 | Oberseite auf dem Bett | Deckel, Trennrippe Zone O ↔ H/D (x 97–99), 7 Abluftschlitze 4 × 48 mm über dem MV89A |
+| `frontplatte` | 203 × 81,2 × 3 | Innenseite auf dem Bett, Gravur oben | 3 LEDs (PWR, PPS, LOCK), SMA 1PPS, SMA 10 MHz |
+| `rueckplatte` | 203 × 81,2 × 3 | Innenseite auf dem Bett, Gravur oben | USB-C PD, Nano-USB-Panelbuchse, GPS-Schott-SMA, LM35-Kabel (optional), Aufdruck Netzteil |
+| `kammer_oben_aussen` | 89 × 81 × 31 | Deckfläche auf dem Bett | Außenschale der Haube, Senkungen für die Klemmschrauben, 4 Abstandsnoppen im Spalt |
+| `kammer_oben_innen` | 83,4 × 75,4 × 24 | Deckfläche auf dem Bett | Innenschale (Innenraum 70 × 62 × 22 mm), Folienfelder, 8 Zentrierrippen |
+| `kammer_unten_aussen` | 89 × 81 × 21 | Bodenfläche auf dem Bett | Außenschale der Bodenschale, 4 Mutternester, 4 Abstandsnoppen |
+| `kammer_unten_innen` | 83,4 × 75,4 × 14 | Bodenfläche auf dem Bett | Innenschale unten (Innenraum 70 × 62 × 12 mm, Heizarray) |
+
+**Außenmaße gesamt: 207 × 124 × 85,6 mm** (ohne Füße). Alle Teile passen mit 5-mm-Brim auf das 250 × 250-mm-Bett
+und sind ohne Stützmaterial druckbar (G-6: nur kleine Überhänge ≤ 1 cm² bzw. Brücken ≤ 10 mm,
+z. B. Schlitzoberkanten 3,5 mm und Mutternest-Decken).
+
+Abweichungen von Architektur §3e (≈ 207 × 132 × 83 mm), begründet:
+- **Tiefe 124 statt 132 mm:** Platinenkante → Panel nur 2 mm statt 8 mm, damit Board-SMA und USB-C durch die
+  3-mm-Panels reichen (O7). Seitlich bleiben 8 mm.
+- **Höhe 85,6 statt 83 mm:** Deckel 15 mm über dem MV89A (Arch §3d: ≥ 15 mm zu PETG; Nutzer: ≥ 10 mm).
+- Kammer-Außenschale an Loch (4/106) mit R 4 mm freigeschnitten (Eckloch liegt 2,8 mm neben der Kammerecke).
+
+## Druckeinstellungen PETG (Anycubic S1)
+
+| Einstellung | Wert |
+|---|---|
+| Düse / Schicht | 0,4 mm / 0,2 mm (Panels mit Gravur gern 0,16 mm) |
+| Düsentemperatur | 235–245 °C (Datenblatt der Rolle beachten) |
+| Bett | 75–85 °C, PEI-Platte; Brim 5 mm für Unterteil und Deckel |
+| Wände | 4 Perimeter (1,6 mm); oben/unten je 5 Schichten (1,0 mm) |
+| Infill | Gehäuse 20 % Gyroid; Kammerschalen 15 % Gyroid (eingeschlossene Luft dämmt zusätzlich) |
+| Kühlung | 30–50 %, Brücken 100 % |
+| Stützmaterial | **aus** (nicht nötig) |
+| Orientierung | wie in der Teileliste; die STL-Dateien in `out/` liegen schon so |
+| Nacharbeit | Gewindeeinsätze M3 mit dem Lötkolben (≈ 230 °C) in die 4 Deckelsäulen |
+
+PETG-Grenze: Wand ≤ 60 °C (REQ N3/N5). Die Kammerwand liegt bei ≤ 51 °C (Sollwert). Die Außenhaut in Zone O
+muss in der V&V gemessen werden (O10).
+
+## Montage
+
+1. **Abstandshalter:** 6 × M3 × 25 Messing (SW 5) von oben an die Platine schrauben: 4 Ecken + 2 MV89A-Löcher
+   (108/60, 172/60). An Loch **(4/106) ohne Unterlegscheibe** (Freischnitt Kammerecke).
+2. **Folie:** Alu-Tape (0,05–0,1 mm) auf die vier Folienfelder (0,3 mm vertieft) der Innenschalen und auf deren
+   Deckfläche kleben, glänzende Seite in den Spalt. Die Noppen der Außenschale drücken auf die Deckfläche.
+   Die Zentrierrippen am Rand bleiben frei. Optional die Innenseite der Außenschale ebenfalls bekleben.
+3. **Kammer:** Innenschale oben auf den Regelkern setzen (Rippen zeigen nach außen), Außenschale darüber. Unten
+   ebenso mit der Bodenschale (Heizarray). Die Kabelkerben (Innen x = 22, Außen x = 40, Vorderseite) liegen
+   versetzt (Labyrinth) und sind z. B. für ein Thermoelement (VV-06). Die Randkerben (0,5 mm) liegen über den
+   Platinenstegen der geschlitzten Kammergrenze.
+   4 × **ISO 4762 M3 × 50** von oben durch die Kammerklemm-Löcher (10,5/28,5), (89,5/28,5), (10,5/99,5),
+   (89,5/99,5), Muttern **DIN 934 M3** unten in die Sechskantnester. Handfest anziehen (PETG kriecht warm).
+   Die Schrauben laufen frei durch den Spalt; der Kraftfluss geht über die Außenschalen auf die Platine.
+4. **Panels:** SMA-, USB-C- und LED-Teile durch Front- und Rückplatte stecken und verschrauben
+   (Board-SMA mit Mutter, Nano-USB-Panelbuchse mit 2 × M3 × 8 + Mutter, GPS-Schott-SMA mit Mutter,
+   Pigtail zum NEO-Modul).
+5. **Einsetzen:** Platine mit Kammer und beiden Panels als Einheit senkrecht ins Unterteil absenken. Die Panels
+   gleiten dabei in die Nuten (Seitenwand und Boden), die Abstandshalter landen auf den Bodenbohrungen.
+   6 × M3 × 6 von unten durch den Boden.
+6. **MV89A:** Gewicht ≈ 100–150 g. Haltebügel aus Metall oder Kabelbinder über die Löcher (108/60) und
+   (172/60). **Kein PETG am MV89A** (Oberfläche 60–70 °C [A]).
+7. **Deckel** aufsetzen (Nuten fassen die Panel-Oberkanten, Trennrippe zwischen Kammer und MV89A) und mit
+   4 × M3 × 8 ISO 7380 in die Gewindeeinsätze schrauben.
+8. 4 Gummifüße Ø 12 mm auf die Markierungsringe am Boden kleben.
+
+## Schraubenliste / Zukaufteile
+
+| Anz. | Teil | Verwendung |
+|---|---|---|
+| 6 | Abstandsbolzen M3 × 25, Innen/Innen, Messing SW 5 | Platine ↔ Boden (keine PETG-Dome) |
+| 6 | ISO 7380 / DIN 912 M3 × 6 | Abstandsbolzen von unten |
+| 4 | DIN 912 M3 × 6 | Platinenecken oben (ohne Scheibe an 4/106) |
+| 4 | ISO 4762 M3 × 50 | Kammerklemmung (Kopf in der Senkung oben) |
+| 4 | Mutter DIN 934 M3 | Kammerklemmung unten (Mutternest) |
+| 4 | Gewindeeinsatz M3 (Heat-Set, Ø 4,0 × 5,7) | Deckelsäulen |
+| 4 | ISO 7380 M3 × 8 | Deckel |
+| 2 + 2 | M3 × 8 + Mutter M3 | Mini-USB-Panelbuchse (Lochabstand 28 mm [A]) |
+| 1 | Mini-USB-Panelkabel (Buchse B mit Laschen) | Nano-USB nach außen (REQ R5.2) |
+| 1 | SMA-Schott-Buchse + Pigtail SMA–SMA ≈ 10 cm | GPS-Antenne (REQ R5.5) |
+| 3 | LED-Fassung 5 mm (Clip, Bohrung 6,2) | PWR, PPS, LOCK (`LED_TYPE` umschaltbar auf 3/5-mm-Lichtleiter oder Chromfassung) |
+| 4 | Gummifuß Ø 12 mm, selbstklebend | Boden |
+| – | Alu-Tape 50 mm, 0,05–0,1 mm | Folienfelder Kammer |
+| 2 | Metallbügel oder Kabelbinder | MV89A-Halter |
+
+## Parameter anpassen (nach AP-40)
+
+- `PANEL_IO`: je Anschluss `(panel, x, z, typ)`; x = Board-x, z = Achshöhe über Platinen-Unterseite.
+- `PPS_CONNECTOR = "SMA" | "BNC"`, `GPS_MODE = "bulkhead" | "direct"`, `LED_TYPE`, `NANO_USB_CUT`,
+  `USBC_CUT`, `SMA_BOARD_AXIS_Z` (Bauform der Winkel-SMA).
+- `ENVELOPES`: Hüllkörper (Nano, NEO, Buchsenkörper, Zonen) → aus dem Board-STEP übernehmen.
+- `GAP_FRONT/GAP_BACK`: Platinenkante ↔ Panel. Mit dem Überstand der Buchsen abstimmen.
+- Nach jeder Änderung: `build.py`, dann `check_enclosure.py` (muss grün sein).
+
+## Prüfung (`check_enclosure.py`, Stand dieser Version: 68 Prüfungen, 0 FAIL)
+
+| ID | Inhalt | Ergebnis |
+|---|---|---|
+| G-0 | gültiger Einzel-Festkörper je Teil | 8/8 |
+| G-1 | Bauraum ≤ 245 mm, mit Brim ≤ 250 × 250 mm; STL wasserdicht | größtes Teil 207 × 124 (+Brim 217 × 134); 0 offene Kanten |
+| G-2 | Wandstärke (2500 Strahlen je Teil): Wand ≥ 1,6 mm, Boden/Deckel ≥ 1,2 mm | min 1,60 mm (Rippen/Folienfeld), Böden ≥ 2,0 mm |
+| G-3 | Luftspalt ≥ 5,0 mm (≤ 6,0) auf ≥ 90 %, Kontaktfläche ≤ 10 % | oben 92,9 % / 0,18 %, unten 90,9 % / 0,25 % (Rest: 1 mm unter den Schraubenköpfen) |
+| G-4 | 8 Pflicht-Ausschnitte + LM35 vorhanden, Kern frei (+0,5 mm radial), Überwurf ≥ 1 mm frei | alle frei |
+| G-5 | Platine, MV89A, Nano, NEO, Buchsen, Abstandshalter, Schraubenköpfe, Panel-Einbauteile ∩ Gehäuse = 0, ≥ 1 mm; MV89A ≥ 10 mm; Bohrbilder ± 0,3 mm | knappste 1,0 mm; MV89A 15 mm; Bohrbilder 0,00 mm |
+| G-6 | Überhänge > 45°: ≤ 1 cm² oder Brücke ≤ 10 mm | stützfrei |
+| Zusatz | Lüftung ≥ 640 mm² je Richtung, Kammerschraube, Kammermaße | Zuluft 920, Abluft 1344 mm²; Muttereingriff 2,3 mm |
+
+Die Prüfung ist eine Vorstufe zu VV-07. G-2 tastet stichprobenartig ab, und die Anschluss-Positionen sind
+vorläufig. G-7 (thermisches Modell) gehört zu VV-06.
+
+## Offene Punkte
+
+1. **Panel-Positionen, Achshöhen und Bauformen** (SMA winklig, USB-C, Nano-USB-Panelbuchse, NEO-Modul mit
+   eigener SMA) sind Annahmen bzw. vorläufig → nach AP-40 und der Bauteilwahl aktualisieren.
+2. **Eckloch (4/106)** liegt 2,8 mm neben der Kammerecke (6/104). Das Gehäuse löst das mit einem Freischnitt
+   und SW-5-Bolzen. Besser in AP-40 das Loch oder die Kammer um ≥ 2 mm verschieben.
+3. **Netzteil-Aufdruck:** N9 nennt 12 V / 2 A mit Heizsperre, Arch §3b noch „≥ 3 A“. Als Aufdruck ist
+   `LABEL_BACK_TEXT = "USB-C PD 12 V / 2 A"` gesetzt; das muss entschieden werden (O1).
+4. **Zuluft Zone O:** Die Platine deckt den Boden fast ganz ab. Die Zuluft kommt deshalb vor allem durch die
+   Seitenwandschlitze knapp über der Platine, dazu die Bodenschlitze im 8-mm-Randspalt. Ob die Kaminwirkung
+   reicht, zeigt erst die Messung (O10). Optional Platinenausschnitte neben dem MV89A vorsehen (AP-40).
+5. Die Trennrippe braucht die bauteilfreie Zone x 95–101 auf der Platine (Arch §3e).
+6. MV89A-Haltebügel aus Metall ist nicht modelliert.

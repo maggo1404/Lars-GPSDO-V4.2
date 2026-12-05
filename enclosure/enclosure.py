@@ -204,7 +204,8 @@ def io_probe_core(s) -> cq.Shape:
     y_in, y_out, _ = _panel_y(s.panel)
     ya, yb = min(y_in, y_out) - 0.5, max(y_in, y_out) + 0.5
     if s.kind in ("usbc", "nano_usb"):
-        return box(s.x - s.core_w / 2, ya, s.z - s.core_h / 2, s.x + s.core_w / 2, yb, s.z + s.core_h / 2)
+        shrink = (s.w - s.core_w) / 2
+        return rrect_y(s.x, s.z, ya, yb, s.core_w, s.core_h, max(s.r - shrink, 0.0))
     extra = 1.0 if s.kind in ("sma", "bnc") else 0.0     # 0,5 mm radial bei Platinenbuchsen
     return cyl_y(s.x, s.z, ya, yb, s.core_d + extra - 0.02)
 
@@ -379,19 +380,24 @@ def _hood_outer_local(h_in: float, top: bool) -> cq.Shape:
     adds = []
     z_head = h_in + t_in + P.CH_HEAD_CLEAR
     for (hx, hy) in P.HOLES_CHAMBER:
-        adds.append(cyl_z(hx, hy, 0, H, P.CH_TUBE_OD))
         adds.append(cyl_z(hx, hy, z_head, H, P.CH_HEAD_D))
     for (nx, ny) in nub_positions():
-        adds.append(cyl_z(nx, ny, h_in + t_in - 0.01, H - t_out + 0.01, P.CH_NUB_D))
+        adds.append(cyl_z(nx, ny, h_in + t_in, H - t_out + 0.01, P.CH_NUB_D))
     body = fuse(shell, *adds)
     tools = []
     for (hx, hy) in P.HOLES_CHAMBER:
-        tools.append(cyl_z(hx, hy, -1, H + 1, P.CH_TUBE_ID))
+        tools.append(cyl_z(hx, hy, -1, H + 1, P.CH_SCREW_HOLE_D))
         if top:   # Senkung Zylinderkopf
             tools.append(cyl_z(hx, hy, H - P.CH_SCREW_HEAD_DEPTH, H + 1, P.CH_SCREW_HEAD_D))
         else:     # Mutternest
             tools.append(hex_z(hx, hy, H - P.NUT_H - P.NUT_POCKET_CLEAR, H + 1, P.NUT_AF + P.NUT_POCKET_CLEAR))
     tools += _web_relief_tools(x0, y0, x1, y1, t_out)
+    # Freischnitt um nahe Board-Ecklöcher (Abstandshalter/Schraubenkopf)
+    for (bx, by) in P.HOLES_CORNER:
+        cxn = min(max(bx, x0), x1)
+        cyn = min(max(by, y0), y1)
+        if math.hypot(bx - cxn, by - cyn) < 6.0:
+            tools.append(cyl_z(bx, by, -1, H + 1, 2 * P.CH_CORNER_RELIEF_R))
     # Kabelkerbe (Vorderseite, versetzt zur Innenschale)
     cx = P.CH_CABLE_X_OUT
     tools.append(box(cx - P.CH_CABLE_W / 2, y0 - 1, -1, cx + P.CH_CABLE_W / 2, y0 + t_out + 0.5, P.CH_CABLE_H))
@@ -409,7 +415,7 @@ def _hood_inner_local(h_in: float) -> cq.Shape:
     shell = outer.cut(box(ix0, iy0, -1, ix1, iy1, h_in))
     # Folienfelder (0,3 mm) auf den vier Seitenflächen
     m, r = P.CH_TAPE_MARGIN, P.CH_TAPE_RECESS
-    za, zb = 1.0, Hi - 1.0
+    za, zb = -1.0, Hi + 1.0          # durchgehendes Band (keine dünnen Absätze)
     tools = [
         box(x0 + c + m, y0 - 1, za, x1 - c - m, y0 + r, zb),
         box(x0 + c + m, y1 - r, za, x1 - c - m, y1 + 1, zb),
@@ -507,6 +513,8 @@ def envelopes() -> dict:
     env = {k: box(*v) for k, v in P.ENVELOPES.items()}
     for i, (hx, hy) in enumerate(P.HOLES_CORNER + P.HOLES_MV89A):
         env[f"standoff_{i}"] = hex_z(hx, hy, D.z_floor_top, 0.0, P.STANDOFF_AF)
+    for i, (hx, hy) in enumerate(P.HOLES_CORNER):
+        env[f"screwhead_{i}"] = cyl_z(hx, hy, P.BOARD_TOP, P.BOARD_TOP + P.SCREW_HEAD_H, P.SCREW_HEAD_D)
     for s in io_list():
         e = io_inside_envelope(s)
         if e is not None:
