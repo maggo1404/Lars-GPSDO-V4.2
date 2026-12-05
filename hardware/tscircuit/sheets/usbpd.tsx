@@ -3,7 +3,7 @@
  * Paket C-PWR (AP-23 + N9), Phase C. Grundlage: ARCH Rev. B 3b/3c/3e, docs/04_v5_integration.md, N2/N4/N9,
  * production/jlcpcb/parts_selection.csv (LCSC-Nummern).
  *
- * Signalfluss: J260 VBUS → D260 SMBJ15A → U261 TPS259470A (UVLO ≈ 10,8 V, OVLO ≈ 13,8 V, ILIM ≈ 2,5 A)
+ * Signalfluss: J260 VBUS → D260 SMBJ15A → U261 TPS259470A (UVLO ≈ 10,4 V, OVLO ≈ 13,8 V, ILIM ≈ 2,5 A, Rampe ≥ 30 ms)
  *              → EFUSE_OUT → R269 10 mΩ (Sheet POWER, Strommessung N9) → V12.
  *              CC1/CC2 direkt an U260 CH224A, CFG1 = 24 kΩ → 12-V-Anforderung (N4: nur 12 V, kein Fallback).
  * Kein Verpolschutz (N2). Liefert die Quelle kein 12-V-PDO, bleibt VBUS bei 5 V → UVLO hält die eFuse aus,
@@ -11,7 +11,7 @@
  *
  * PWR-LED (ARCH 3b, LEDs sitzen am Frontpanel, J204 im Paket C-IO):
  *  - grün: V12 → R272 4k7 → LED_PWR_G_A (Kathode am Panel auf GND).
- *  - rot:  VBUS → R273 4k7 → LED_PWR_R_A. Bicolor-LED mit gemeinsamer Kathode (C52034714) an J204 (Paket C-IO):
+ *  - rot:  VBUS → R273 1k8 → LED_PWR_R_A ((5 V − 1,9 V)/1k8 ≈ 1,7 mA bei 5 V; bei 12 V über Q261 6,7 mA, 80 mW, AP-27 F-10). Bicolor-LED mit gemeinsamer Kathode (C52034714) an J204 (Paket C-IO):
  *          gemeinsame Kathode = LED_PWR_R_K, hier über R276 0 Ω auf GND gelegt (Brücke statt Netzverschmelzung, damit
  *          LED_PWR_R_K als eigenes Netz in der Netzliste bleibt und bei getrennten Kathoden umbestückt werden kann).
  *          Q261 AO3400A schließt die rote LED kurz (Drain LED_PWR_R_A, Source GND), sobald V12 anliegt.
@@ -103,7 +103,8 @@ const UsbPdV5 = () => (
       pinLabels={{ pin1: "K", pin2: "A" }}
       schPinArrangement={{ topSide: { pins: ["K"], direction: "left-to-right" }, bottomSide: { pins: ["A"], direction: "left-to-right" } }}
       schHeight={0.51} {...sch(-7, 3)} connections={{ K: VBUS, A: GND }} />
-    <capacitor name="C262" capacitance="10uF" footprint="1206" {...at(171.5, 98.5, 90)} {...jlc("C13585")} {...sch(-5.5, 3, 270)}
+    {/* VBUS-Kapazität vor der eFuse ≤ 10 µF (USB-C cSnkBulk, AP-27 F-04): C260 1 µ + C262 4,7 µ + C263 0,1 µ = 5,8 µF */}
+    <capacitor name="C262" capacitance="4.7uF" footprint="1206" {...at(171.5, 98.5, 90)} {...jlc("C29823")} {...sch(-5.5, 3, 270)}
       connections={{ pin1: VBUS, pin2: GND }} />
     <capacitor name="C263" capacitance="100nF" footprint="0805" {...at(163.5, 107.5, 0)} {...jlc("C49678")} {...sch(-4.3, 3, 270)}
       connections={{ pin1: VBUS, pin2: GND }} />
@@ -112,10 +113,20 @@ const UsbPdV5 = () => (
         Pins lt. pcbparts.dev jlc_get_pinout(C3662799): 1 EN/UVLO, 2 OVLO, 3 PG, 4 FLT#/PGTH, 5 IN, 6 OUT, 7 DVDT,
         8 GND, 9 ILM, 10 ITIMER.
         Dimensionierung (TBD-VERIFY gegen TI-Datenblatt TPS25947, Schwellen hier mit 1,20 V angenommen):
-          UVLO: 1,20 V · (1 + 33k/4k7)          = 10,8 V   (ARCH 3b: ≈ 10,8 V)
-          OVLO: 1,20 V · (1 + (100k+4k7)/10k)   = 13,8 V   (ARCH 3b: ≈ 13,8 V)
+          UVLO: 1,20 V · (1 + 33k/4k3)          = 10,41 V  (AP-27 F-01: bisher 33k/4k7 = 9,63 V – Rechenfehler, korrigiert;
+                4,12k für 10,81 V gibt es nur als Extended → 4k3 Preferred C17667. Bedingung: UVLO fallend > 9,45 V
+                (9-V-PDO +5 %) und steigend < 11,4 V – Hysterese laut Datenblatt prüfen, TBD-VERIFY)
+          OVLO: 1,20 V · (1 + (100k+4k7)/10k)   = 1,20 · 11,47 = 13,76 V  (nachgerechnet, ARCH 3b: ≈ 13,8 V)
           ILIM: R_ILM = 3 kΩ → 2,5 A (Annahme I_LIM = 7500 A·Ω / R_ILM)
-          DVDT 22 nF (Soft-Start einige ms, Ziel 5–10 ms), ITIMER 10 nF (Überstrom-Blankzeit).
+          DVDT (AP-27 F-02, Ziel Rampe ≥ 30 ms): Annahme TI-eFuse-Logik t_ramp = V_OUT · C_dVdt / I_dVdt mit
+                I_dVdt ≈ 2…4 µA (TBD-VERIFY, TPS25947-Datenblatt: I_dVdt bzw. Verstärkung G_dVdt nachschlagen)
+                → C265 = 10 nF: 12 V · 10 nF / 4 µA = 30 ms … / 2 µA = 60 ms. Falls das Datenblatt eine Verstärkung
+                G_dVdt > 1 nennt, C265 entsprechend vergrößern (t = V_OUT·C/(I_dVdt·G_dVdt) ≥ 30 ms).
+                Einschaltstrom: C hinter der eFuse ≈ 0,33 mF (C21 100 µ, C19 100 µ, C34 100 µ, C220/C266/C20 je 10 µ)
+                + ≈ 0,2 mF hinter U7/U8/U9 (bis 8 V/5 V): I_C ≈ (0,33 mF·12 V + 0,2 mF·8 V)/30 ms ≈ 0,19 A (60 ms: 0,09 A).
+                Mit MV89A-Kaltstart 1,5 A [DS] + Logik ≈ 0,2 A → Spitze ≈ 1,9 A (≤ 2-A-PDO, < ILIM 2,5 A; Heizung
+                gesperrt; Restrisiko F-17: Heizung einige ms ungesperrt, bis NANO_5V steht → Messung M1/M2).
+          ITIMER 10 nF (Überstrom-Blankzeit, TBD-VERIFY).
         PG (Pin 3) offen; Pin 4 (FLT#-Ausgang bzw. PGTH-Eingang je nach Variante) über 100k auf GND – unkritisch für
         beide Lesarten (TBD-VERIFY). */}
     <chip name="U261" manufacturerPartNumber="TPS259470ARPWR" footprint={<Qfn10Rpw2x2Footprint />} {...at(159, 99, 0)}
@@ -134,7 +145,7 @@ const UsbPdV5 = () => (
         DVDT: EFUSE_DVDT, ILM: EFUSE_ILM, ITIMER: EFUSE_ITIMER, GND: GND }} />
     <resistor name="R263" resistance="33k" footprint="0805" {...at(155, 105, 0)} {...jlc("C17633")} {...sch(0.5, 5.5, 270)}
       connections={{ pin1: VBUS, pin2: EFUSE_UVLO }} />
-    <resistor name="R264" resistance="4.7k" footprint="0805" {...at(155, 103, 0)} {...jlc("C17673")} {...sch(0.5, 2.5, 270)}
+    <resistor name="R264" resistance="4.3k" footprint="0805" {...at(155, 103, 0)} {...jlc("C17667")} {...sch(0.5, 2.5, 270)}
       connections={{ pin1: EFUSE_UVLO, pin2: GND }} />
     <resistor name="R265" resistance="100k" footprint="0805" {...at(159, 105, 0)} {...jlc("C149504")} {...sch(-1.5, 6.5, 270)}
       connections={{ pin1: VBUS, pin2: EFUSE_OVLO_M }} />
@@ -146,7 +157,7 @@ const UsbPdV5 = () => (
       connections={{ pin1: EFUSE_ILM, pin2: GND }} />
     <capacitor name="C264" capacitance="10nF" footprint="0805" {...at(165, 96.2, 90)} {...jlc("C1710")} {...sch(5.5, -0.5, 270)}
       connections={{ pin1: EFUSE_ITIMER, pin2: GND }} />
-    <capacitor name="C265" capacitance="22nF" footprint="0805" {...at(160, 96.2, 90)} {...jlc("C1729")} {...sch(2.5, -0.5, 270)}
+    <capacitor name="C265" capacitance="10nF" footprint="0805" {...at(160, 96.2, 90)} {...jlc("C1710")} {...sch(2.5, -0.5, 270)}
       connections={{ pin1: EFUSE_DVDT, pin2: GND }} />
     <resistor name="R271" resistance="100k" footprint="0805" {...at(163, 101, 90)} {...jlc("C149504")} {...sch(8.5, 2, 270)}
       connections={{ pin1: EFUSE_PGTH, pin2: GND }} />
@@ -156,7 +167,7 @@ const UsbPdV5 = () => (
     {/* ── PWR-LED-Logik und V12_OK (ARCH 3b) ── */}
     <resistor name="R272" resistance="4.7k" footprint="0805" {...at(150, 93.5, 90)} {...jlc("C17673")} {...sch(11, 3, 270)}
       connections={{ pin1: V12, pin2: LED_PWR_G_A }} />
-    <resistor name="R273" resistance="4.7k" footprint="0805" {...at(152.5, 93.5, 90)} {...jlc("C17673")} {...sch(13, 3, 270)}
+    <resistor name="R273" resistance="1.8k" footprint="0805" {...at(152.5, 93.5, 90)} {...jlc("C17398")} {...sch(13, 3, 270)}
       connections={{ pin1: VBUS, pin2: LED_PWR_R_A }} />
     <chip name="Q261" manufacturerPartNumber="AO3400A" footprint="sot23" {...at(156, 92.5, 0)} {...jlc("C20917")}
       pinLabels={{ pin1: "G", pin2: "S", pin3: "D" }}

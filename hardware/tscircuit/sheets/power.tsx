@@ -13,7 +13,7 @@
  *    Ausgang über RC 1k/100 nF → I12_SENSE (Nano A6): 1,8 A → 18 mV → 0,9 V, passt in den 1,1-V-Bereich der internen
  *    ADC-Referenz (≈ 2,1 mA/LSB, keine Referenzumschaltung neben der TIC-Messung; Entscheidung Hauptagent, ersetzt
  *    INA180A3/G = 100 aus 04_v5_integration). Bereichsende ≈ 2,2 A (> ILIM 2,5 A wird nicht mehr aufgelöst).
- *  - Bleiben, jetzt oben in Zone P (x 101–185 / y 90–110): C21 (330 µF SMD), C22, U7 LM317 → V8 (R77/R79/C24/C26/D4/D6),
+ *  - Bleiben, jetzt oben in Zone P (x 101–185 / y 90–110): C21 (100 µF SMD, AP-27 F-02/K7: Einschaltstrom), C22, U7 LM317 → V8 (R77/R79/C24/C26/D4/D6),
  *    U8/U9 AMS1117-5.0 (C28–C31). D4/D6 als 1N4148W SOD-123 (K8).
  *  - LCSC-Nummern aus production/jlcpcb/parts_selection.csv; Lage grob (Feinlayout Phase D).
  *
@@ -199,13 +199,16 @@ const PowerV5 = () => (
     <capacitor name="C271" {...schV5(-7.5, -1.5, 270)} capacitance="100nF" footprint="0805" {...at(141.5, 91.8, 90)} {...jlc("C49678")}
       connections={{ pin1: I12_SENSE, pin2: GND }} />
 
-    {/* ── V12-Puffer hinter dem Shunt (C21 bleibt, ARCH 3b) ───────────────────── */}
-    <capacitor name="C21" {...schV5(-5, 3, 270)} capacitance="330uF" polarized footprint={<ElkoSmdD63Footprint padWidth={1.2} />}
-      {...at(137, 104, 0)} {...jlc("C7471878")} connections={{ pin1: V12, pin2: GND }} />
+    {/* ── V12-Puffer hinter dem Shunt: C21 100 µF statt 330 µF (AP-27 F-02, Option K7) – senkt den Ladestrom
+        beim Soft-Start; Einschaltstrom-Rechnung siehe U261/C265 in usbpd.tsx ───────────────────── */}
+    <capacitor name="C21" {...schV5(-5, 3, 270)} capacitance="100uF" polarized footprint={<ElkoSmdD63Footprint />}
+      {...at(137, 104, 0)} {...jlc("C2836437")} connections={{ pin1: V12, pin2: GND }} />
     <capacitor name="C22" {...schV5(-3.5, 3, 270)} capacitance="100nF" footprint="0805" {...at(137, 98.5, 0)} {...jlc("C49678")}
       connections={{ pin1: V12, pin2: GND }} />
 
-    {/* ── 8 V: U7 LM317 TO-252 (Pinbelegung wie V4.2: 1 = ADJ, 2 = VO/Lasche, 3 = VI) ── */}
+    {/* ── 8 V: U7 LM317 TO-252 (Pinbelegung wie V4.2: 1 = ADJ, 2 = VO/Lasche, 3 = VI) ──
+        LAYOUT-VORGABE Phase D (AP-27 F-05): Kupferfläche am Tab (VO/V8) ≥ 1 in² (≈ 6,5 cm²), beidseitig mit Vias,
+        damit θJA ≤ 50 K/W (P ≤ 0,97 W worst case → T_J ≈ 99 °C bei 50 °C Board). */}
     <chip name="U7" {...sch(0, -3)} manufacturerPartNumber="LM317 TO-252" footprint="to252" {...at(125, 103, 90)} {...jlc("C75510")}
       pinLabels={{ pin1: "ADJ", pin2: "VO", pin3: "VI" }} connections={{ ADJ: V8_ADJ, VO: V8, VI: V12 }} />
     <chip name="D4" {...sch(0, -0.5)} manufacturerPartNumber="1N4148W" footprint="sod123" {...at(130.5, 96, 0)} {...jlc("C81598")}
