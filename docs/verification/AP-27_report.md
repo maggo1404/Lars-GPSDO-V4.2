@@ -295,3 +295,62 @@ p_u7 = (12.6 - 8.068) * 0.215                     # 0,97 W
 i12_full = 1.1 / (0.01 * 50)                      # 2,2 A, LSB 2,15 mA
 ```
 (Das vollständige Skript mit allen Ausgaben lag beim Prüfer unter dem Scratchpad und ist mit diesen Formeln nachvollziehbar.)
+
+---
+
+## Re-Test (Nachprüfung F-01, F-02, F-04, F-05, F-10)
+
+| | |
+|---|---|
+| Datum | 2026-12-05 |
+| Prüfer | derselbe unabhängige Prüf-Agent AP-27 (nicht Ersteller der Korrektur) |
+| Geprüfter Stand | HEAD `c17d557` (Korrektur C-PWR) inkl. `6bbef47` (Doku/Firmware-Kommentar) |
+| Änderungsumfang | `git diff 43207f7`: nur Bauteilwerte/LCSC und Kommentare in `sheets/usbpd.tsx`, `sheets/power.tsx`; Kommentarzeilen in `gpsdo_v5.ino` (Z. 123, F-09 erledigt; Datei dabei von CRLF auf LF umgestellt, inhaltlich nur 3 Zeilen) und `02_system_architecture.md` |
+
+Werte im gebauten Circuit-JSON bestätigt: R264 = 4,3 kΩ (C17667, 1 %, preferred), C265 = 10 nF (C1710, X7R 50 V),
+C21 = 100 µF/35 V (C2836437), C262 = 4,7 µF/50 V X7R 1206 (C29823, basic), R273 = 1,8 kΩ (C17398, 1 %, 125 mW).
+Alle LCSC-Nummern per pcbparts.dev geprüft: vorhanden, Economic-PCBA-fähig.
+
+### Wiederholte Prüfungen
+
+| Prüfung | Ergebnis |
+|---|---|
+| `npm run typecheck` | PASS (Exit 0) |
+| `npx tsci check netlist index.tsx` | PASS (0 Errors, 0 Warnings) |
+| v5-Diff `netlist_diff.py` + `intended_changes.json` | PASS: 0 unerklärte Abweichungen; unabhängige Gegenprobe 418 Pins, 0 Split/Merge; v5-Netzliste **bitgleich** zum Erstbefund (reine Wertänderung) |
+| v42-Regression (`--changes none`) | PASS: 0 Abweichungen; Gegenprobe 476 Pins, 0 Split/Merge |
+
+### Nachrechnung
+
+| Befund | Nachrechnung (eigene Werte) | Status |
+|---|---|---|
+| F-01 UVLO | 1,20·(1 + 33k/4,3k) = **10,41 V**; Toleranzband (V_th ±2 % [A], R 1 %) 10,02–10,81 V. 9-V-PDO (max. 9,45 V) liegt sicher darunter; 12 V −5 % (11,4 V) minus Abfall sicher darüber. Fallende Schwelle ist für den 9-V-Fall irrelevant (eFuse schaltet nie ein). OVLO 1,20·11,47 = **13,76 V** bestätigt | **erledigt** (Schwelle/Hysterese weiter TBD-VERIFY) |
+| F-02 Einschaltstrom | C direkt an V12/VCC_OCXO ≈ 0,33 mF (C21/C19/C34 je 100 µ, C20/C220/C266 je 10 µ), ≈ 0,25 mF hinter U7/U8/U9. Rampe mit I_dVdt 2–4 µA [A]: 12 V·10 nF/I = 30–60 ms → I_C = 0,20/0,10 A; Summe mit MV89A 1,5 A + Logik 0,2 A = **1,90/1,80 A** (≤ 2-A-PDO, < ILIM 2,5 A). Reserve zum 2-A-Netzteil nur 5–10 %, und nur unter der Annahme I_dVdt ≤ 4 µA ohne Verstärkungsfaktor | **erledigt unter Auflage** (s. F-21, TBD-VERIFY) |
+| F-04 VBUS-C | 1 µ + 4,7 µ + 0,1 µ = **5,8 µF** ≤ 10 µF | **erledigt** |
+| F-05 U7 T_j | Auflage als Layout-Vorgabe in `power.tsx` dokumentiert (≥ 1 in², Vias, θJA ≤ 50 K/W → 99 °C worst case) | **offen als Auflage Phase D** (Nachweis in G3) |
+| F-10 rote LED | (5 − 1,9 V)/1,8 kΩ = **1,7 mA** bei 5 V; bei 12,6 V über Q261: 7,0 mA, R273 88 mW (71 % von 125 mW, Zone P unkritisch) | **erledigt** |
+
+### Neuer Befund aus dem Re-Test
+
+| ID | Schwere | Befund | Korrekturvorschlag |
+|---|---|---|---|
+| F-21 | Major (bedingt; Fertigungsblocker bis Nachweis) | **Verlustenergie der eFuse während der langen Rampe.** Der MV89A zieht beim Kaltstart schon während der Rampe bis 1,5 A. Über U261 fallen dabei (V_IN − V_OUT)·I_Last ab: Ø 3 W (Last ohmsch) bis 9 W (Last konstant 1,5 A). Bei 30–60 ms Rampe sind das **0,09–0,54 J** in einem 2 × 2-mm-QFN. Je nach SOA und Thermik der TPS25947 kann das die Übertemperaturabschaltung auslösen (Neustartschleife). Durch die Verlängerung der Rampe (F-02) ist das Risiko gestiegen. | SOA-/Start-up-Kurve und Thermik der TPS25947 (Datenblatt) mit 1,5 A Last während der Rampe nachrechnen. Falls kritisch: Rampe auf ≈ 20–30 ms begrenzen (C265 nach echter I_dVdt-Formel) oder den MV89A erst nach PG der eFuse zuschalten (High-Side-Schalter). Inbetriebnahme M1/M2: Einschaltvorgang mit einem 12-V/2-A-PD-Netzteil am Oszilloskop (VBUS, V12, Strom) dokumentieren |
+
+### Urteil M2/G2 nach Re-Test: **PASS mit Auflagen**
+
+Netzliste PASS, Regression PASS, beide Major-Befunde des Erstberichts rechnerisch behoben (F-01 vollständig, F-02 unter
+der Annahme I_dVdt). Freigabe der Fertigung (G4) erst nach Abarbeitung dieser Auflagen:
+
+- **TBD-VERIFY-Fertigungsblocker** (unverändert aus Abschnitt 6, ergänzt):
+  1. MV89A-Drehsinn/Pinlage (O2/N11) – `lib/mv89a_params.ts`, `lib/footprints/mv89a.tsx`
+  2. Footprints USB-C 6P / ESSOP-10 (CH224A) / QFN-10 (TPS25947) gegen Herstellerzeichnung – `cpwr_footprints.tsx`
+  3. QFN-10-Eckpads (L-Form) – `cpwr_footprints.tsx`
+  4. SMD-Elko-Polarität Pad 1 = Plus (C19, C21, C34) – `cpwr_footprints.tsx`, `ocxo.tsx`
+  5. CH224A: VHV an VBUS, CFG1 24 kΩ = 12 V – `usbpd.tsx`
+  6. TPS25947: UVLO-/OVLO-Schwelle und Hysterese, ILIM-Formel, **I_dVdt/G_dVdt (F-02), Start-up-SOA (F-21)**, ITIMER – `usbpd.tsx`
+  7. Ohne Marke, aber blockierend: MV89A-Gehäuse/GND und Abstandsnoppen (U14 darunter); EFC-Sweet-Spot und Uin-Eingangswiderstand (O3, F-07/F-08) vor Festlegung R103/R104
+- **Auflagen Phase D/G3:** F-05 (Kupferfläche U7), F-06 (Laschenpads U8/U9 an VO, Netzlistenexport), F-14 (Serien-R an CLK10M).
+- **Offen, nicht blockierend:** F-03 (Budget 83–86 %, Nutzerakzeptanz/M1), F-07, F-08, F-11 (I²C-Pegel), F-16–F-20, F-19 (Kompiliertest VV-08).
+
+Reproduktion wie oben (Abschnitt „Reproduktion“), Rechnung:
+`I_C = (0,33 mF·12 V + 0,25 mF·8 V)/t_ramp`, `E_eFuse = P̄·t_ramp` mit P̄ = 12 V·1,5 A/6 (ohmsch) bzw. 6 V·1,5 A (Konstantstrom).
