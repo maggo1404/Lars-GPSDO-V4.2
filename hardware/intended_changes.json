@@ -15,13 +15,211 @@
     "auf 14 Zeichen gekürzten IPC-Namen) oder 'pin:REF.PIN' = das Netz, in dem dieser Pin liegt (eindeutig, empfohlen).",
     "Einträge ohne Befund im Ziel (nicht umgesetzt / ohne Wirkung) führen zu FAIL (VV-01 R1.2)."
   ],
-  "changes": [],
+  "changes": [
+    {
+      "id": "CHG-IO-01",
+      "type": "remove_part",
+      "ref": "J9",
+      "reason": "Lock-LED-Stiftleiste J9 entfällt, Lock-LED über J204 J_LED (Arch. Rev. B §2/§3c, AP-24)"
+    },
+    {
+      "id": "CHG-IO-02",
+      "type": "add_part",
+      "ref": "J204",
+      "reason": "J_LED 2×4: Kabel zu Frontplatten-LEDs PWR gn/rt, PPS, LOCK (R5.4, Arch. §3c, AP-24)"
+    },
+    {
+      "id": "CHG-IO-03",
+      "type": "add_part",
+      "ref": "J205",
+      "reason": "J_I2C für qErr an Nano A4/A5 (Arch. §3c, AP-24)"
+    },
+    {
+      "id": "CHG-IO-04",
+      "type": "add_part",
+      "ref": "J202",
+      "reason": "SMA 10 MHz Sinus an RF_SMA (R5.3/N6, AP-24)"
+    },
+    {
+      "id": "CHG-IO-05",
+      "type": "add_part",
+      "ref": "J203",
+      "reason": "SMA 1PPS-Ausgang (R5.4, AP-24)"
+    },
+    {
+      "id": "CHG-IO-06",
+      "type": "add_part",
+      "ref": "U205",
+      "reason": "74ACT244 1PPS-Treiber 4×∥ (Arch. §3c, AP-24)"
+    },
+    {
+      "id": "CHG-IO-07",
+      "type": "add_part",
+      "ref": "R240",
+      "reason": "100 Ω Serie im PPS-Abzweig zum Treiber (Arch. §3c)"
+    },
+    {
+      "id": "CHG-IO-08",
+      "type": "add_part",
+      "ref": "R241",
+      "reason": "200 Ω Treiberausgang 1 (4×200 Ω = 50 Ω, Arch. §3c)"
+    },
+    {
+      "id": "CHG-IO-09",
+      "type": "add_part",
+      "ref": "R242",
+      "reason": "200 Ω Treiberausgang 2"
+    },
+    {
+      "id": "CHG-IO-10",
+      "type": "add_part",
+      "ref": "R243",
+      "reason": "200 Ω Treiberausgang 3"
+    },
+    {
+      "id": "CHG-IO-11",
+      "type": "add_part",
+      "ref": "R244",
+      "reason": "200 Ω Treiberausgang 4"
+    },
+    {
+      "id": "CHG-IO-12",
+      "type": "add_part",
+      "ref": "R245",
+      "reason": "100k Pulldown PPS_BUF (Treibereingang definiert ohne NEO, AP-24)"
+    },
+    {
+      "id": "CHG-IO-13",
+      "type": "add_part",
+      "ref": "C240",
+      "reason": "100 nF Abblockung U205"
+    },
+    {
+      "id": "CHG-IO-14",
+      "type": "add_part",
+      "ref": "C241",
+      "reason": "10 µF Abblockung U205"
+    },
+    {
+      "id": "CHG-IO-15",
+      "type": "add_part",
+      "ref": "Q240",
+      "reason": "AO3400A PPS-LED low-side, hardwaregetrieben aus PPS (Arch. §3c)"
+    },
+    {
+      "id": "CHG-IO-16",
+      "type": "add_part",
+      "ref": "R246",
+      "reason": "1k Gate-Serienwiderstand Q240 (entkoppelt PPS-Flanke, AP-24)"
+    },
+    {
+      "id": "CHG-IO-17",
+      "type": "add_part",
+      "ref": "R247",
+      "reason": "100k Gate-Pulldown Q240"
+    },
+    {
+      "id": "CHG-IO-18",
+      "type": "add_part",
+      "ref": "R248",
+      "reason": "1k5 Vorwiderstand PPS-LED aus VCC_LOGIC (Arch. §3c)"
+    },
+    {
+      "id": "CHG-IO-19",
+      "type": "add_net",
+      "net": "V12_OK",
+      "pins": [
+        "A1.5"
+      ],
+      "reason": "Nano D2 = 12-V-PD vorhanden (04_v5_integration, Arch. §3b)"
+    },
+    {
+      "id": "CHG-IO-20",
+      "type": "add_net",
+      "net": "HTR_INH",
+      "pins": [
+        "A1.7"
+      ],
+      "reason": "Nano D4 = Heizsperre (N9, 04_v5_integration)"
+    },
+    {
+      "id": "CHG-IO-21",
+      "type": "add_net",
+      "net": "I12_SENSE",
+      "pins": [
+        "A1.25"
+      ],
+      "reason": "Nano A6 = Strom 12-V-Pfad (N9, 04_v5_integration)"
+    },
+    {
+      "id": "CHG-IO-22",
+      "type": "add_net",
+      "net": "I2C_SDA",
+      "pins": [
+        "A1.23"
+      ],
+      "reason": "Nano A4 → J205 (qErr, Arch. §3c)"
+    },
+    {
+      "id": "CHG-IO-23",
+      "type": "add_net",
+      "net": "I2C_SCL",
+      "pins": [
+        "A1.24"
+      ],
+      "reason": "Nano A5 → J205 (qErr, Arch. §3c)"
+    }
+  ],
   "_examples": [
-    {"id": "CHG-EX1", "type": "remove_part", "ref": "U10", "reason": "Beispiel: OC5SC25 entfällt (R2.1, AP-20)"},
-    {"id": "CHG-EX2", "type": "add_part", "ref": "U20", "reason": "Beispiel: MV89A neu (R2.1, AP-20)"},
-    {"id": "CHG-EX3", "type": "rename_ref", "from": "J3", "to": "J20", "pin_map": {"1": "1", "2": "2"}, "reason": "Beispiel: Klemme -> USB-C (AP-23)"},
-    {"id": "CHG-EX4", "type": "move_pin", "pin": "RV2.1", "from_net": "pin:R104.1", "to_net": "pin:R103.2", "reason": "Beispiel: Trimmer-Drehsinn wie JLC-Variante"},
-    {"id": "CHG-EX5", "type": "add_net", "net": "EFC", "pins": ["U20.1", "R105.2"], "reason": "Beispiel: neues EFC-Netz (AP-22)"},
-    {"id": "CHG-EX6", "type": "merge_nets", "nets": ["5V OCXO", "+12V"], "reason": "Beispiel: OCXO-Versorgung auf 12 V (AP-20)"}
+    {
+      "id": "CHG-EX1",
+      "type": "remove_part",
+      "ref": "U10",
+      "reason": "Beispiel: OC5SC25 entfällt (R2.1, AP-20)"
+    },
+    {
+      "id": "CHG-EX2",
+      "type": "add_part",
+      "ref": "U20",
+      "reason": "Beispiel: MV89A neu (R2.1, AP-20)"
+    },
+    {
+      "id": "CHG-EX3",
+      "type": "rename_ref",
+      "from": "J3",
+      "to": "J20",
+      "pin_map": {
+        "1": "1",
+        "2": "2"
+      },
+      "reason": "Beispiel: Klemme -> USB-C (AP-23)"
+    },
+    {
+      "id": "CHG-EX4",
+      "type": "move_pin",
+      "pin": "RV2.1",
+      "from_net": "pin:R104.1",
+      "to_net": "pin:R103.2",
+      "reason": "Beispiel: Trimmer-Drehsinn wie JLC-Variante"
+    },
+    {
+      "id": "CHG-EX5",
+      "type": "add_net",
+      "net": "EFC",
+      "pins": [
+        "U20.1",
+        "R105.2"
+      ],
+      "reason": "Beispiel: neues EFC-Netz (AP-22)"
+    },
+    {
+      "id": "CHG-EX6",
+      "type": "merge_nets",
+      "nets": [
+        "5V OCXO",
+        "+12V"
+      ],
+      "reason": "Beispiel: OCXO-Versorgung auf 12 V (AP-20)"
+    }
   ]
 }

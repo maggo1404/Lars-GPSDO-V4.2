@@ -29,6 +29,7 @@ export const GLOBAL_NETS = [
   "GND", "V12", "V8", "V8_ADJ", "VCC_LOGIC", "VCC_NEO", "V_REF", "VBUS", "V12_RF",
   "V5_OCXO", "CLK10M", "F_ADJUST", "DAC_DIN", "DAC_SCLK", "DAC_SYNC", "PCB_TEMP",
   "V12_OK", "HTR_INH", "I12_SENSE", "PPS", "OCXO_REF5V", "EFC", "RF_TAP_BUF",
+  "RF_SMA", "LED_PWR_G_A", "LED_PWR_R_A", "LED_PWR_R_K", "LED_LOCK_A", "I2C_SDA", "I2C_SCL",
 ] as const
 export type GlobalNet = (typeof GLOBAL_NETS)[number]
 export const net = Object.fromEntries(GLOBAL_NETS.map((n) => [n, `net.${n}`])) as Record<GlobalNet, string>

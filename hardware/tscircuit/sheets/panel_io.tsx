@@ -133,7 +133,7 @@ const PanelIoV5 = () => (
 
     {/* ---------------- PPS-LED (hardwaregetrieben) + LED-Stecker ---------------- */}
     <resistor name="R246" resistance="1k" footprint="0805" connections={{ pin1: net.PPS, pin2: N.LED_PPS_G }}
-      pcbX={121} pcbY={18} pcbRotation={0} {...lcsc(LCSC.R1K)}
+      pcbX={121} pcbY={18} pcbRotation={180} {...lcsc(LCSC.R1K)}
       schSectionName="IO_LED" schX={14} schY={-6} />
     <resistor name="R247" resistance="100k" footprint="0805" connections={{ pin1: N.LED_PPS_G, pin2: net.GND }}
       pcbX={121} pcbY={22} pcbRotation={0} {...lcsc(LCSC.R100K)}
@@ -149,8 +149,8 @@ const PanelIoV5 = () => (
       pcbX={121} pcbY={13} pcbRotation={0} {...lcsc(LCSC.AO3400)}
       schSectionName="IO_LED" schX={17} schY={-6} />
     <resistor name="R248" resistance="1.5k" footprint="0805" connections={{ pin1: net.VCC_LOGIC, pin2: N.LED_PPS_A }}
-      pcbX={121} pcbY={9} pcbRotation={0} {...lcsc(LCSC.R1K5)}
-      schSectionName="IO_LED" schX={19} schY={-3} />
+      pcbX={121} pcbY={9} pcbRotation={180} {...lcsc(LCSC.R1K5)}
+      schSectionName="IO_LED" schX={19} schY={-3} schRotation={270} />
     <pinheader name="J204" pinCount={8} pitch="2.54mm" footprint="pinrow8_rows2" doubleRow
       manufacturerPartNumber="J_LED 2x4 (Kabel zu Frontplatten-LEDs)"
       pinLabels={["PWRG_A", "PWRG_K", "PWRR_K", "PPS_K", "LOCK_K", "LOCK_A", "PPS_A", "PWRR_A"]}
