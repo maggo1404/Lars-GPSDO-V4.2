@@ -49,7 +49,7 @@
   * V4.1  changed the DS18B20 with an LM35DZ as the room temperature sensor on ADC3. Eliminated the ns_raw and qErr columns from the report
   * 
   *** V5 (AP-25, Board V5 mit Morion MV89A, USB-C-PD 12 V) - alle Aenderungen sind mit "*** V5" markiert:
-  * V5.0  Heizsperre (N9): D4 = HTR_INH (high = PCB-Heizung gesperrt), A6 = I12_SENSE (10 mOhm + INA180A3, G = 100 -> 1 V/A).
+  * V5.0  Heizsperre (N9): D4 = HTR_INH (high = PCB-Heizung gesperrt), A6 = I12_SENSE (10 mOhm + INA180A2, G = 50 -> 0,5 V/A).
   *       Nach Power-On gesperrt; Freigabe wenn I12 < I_REL fuer >= 30 s; Wiedersperre wenn I12 > I_LOCK fuer >= 1 s;
   *       Timeout-Freigabe nach 20 min mit Warnung. Neue Befehle v/y/z (I_REL, I_LOCK, I12-Kalibrierung), Speichern mit s1,
   *       EEPROM-Adressen 980-985 (vorher unbenutzt, siehe heaterControl()).
@@ -121,14 +121,16 @@ float roomTempCorr = -4.0; // correcting to the actual temperature
 const int v12OkPin = 2;     // V12_OK: Teiler 100k/68k aus V12, high = 12 V vorhanden
 const int htrInhPin = 4;    // HTR_INH: high = Q_INH zieht HTR_GATE auf GND = PCB-Heizung gesperrt
                             // (ohne Firmware/Reset: Pin hochohmig, Pull-down an Q_INH -> Heizung frei)
-                            // A6 = I12_SENSE: Gesamtstrom 12-V-Pfad, Shunt 10 mOhm + INA180A3 (G = 100) -> 1 V/A
-unsigned int iRel = 600;    // mA, Freigabe wenn I12 < iRel fuer >= 30 s (Befehl v, EEPROM 980/981)
+                            // A6 = I12_SENSE: Gesamtstrom 12-V-Pfad, Shunt 10 mOhm + INA180A2 (G = 50) -> 0,5 V/A
+                            // gemessen mit der 1,1-V-Referenz der TIC (1,8 A = 0,9 V, Vollausschlag ~2,2 A)
+unsigned int iRel = 650;    // mA, Freigabe wenn I12 < iRel fuer >= 30 s (Befehl v, EEPROM 980/981)
+                            // Erwartung I12(stationaer, Heizung aus) ~0,51-0,57 A (Arch. Rev. B 3b) -> Reserve 80-140 mA
                             // TODO V5: am Geraet einstellen: zwischen I12(stationaer, Heizung aus, 15 degC) und
-                            //          I12(Warm-up-Ende); Rechnung nach Datenblatt ~0,51-0,57 A, Reserve also knapp
+                            //          I12(Warm-up-Ende)
 unsigned int iLock = 1800;  // mA, Wiedersperre wenn I12 > iLock fuer >= 1 s (Befehl y, EEPROM 982/983)
-unsigned int i12Cal = 5000; // mA bei ADC-Vollausschlag (1024 LSB): 5,0 V Ref / 1,0 V/A = 5000 mA, ~4,9 mA/LSB
+unsigned int i12Cal = 2200; // mA bei ADC-Vollausschlag (1024 LSB): 1,1 V Ref / 0,5 V/A = 2200 mA, ~2,15 mA/LSB
                             // (Befehl z, EEPROM 984/985). TODO V5: mit Referenz-Amperemeter kalibrieren
-                            // (Nano-5V-Toleranz, Shunt, INA180): neu = alt * I_gemessen / I12_angezeigt
+                            // (interne 1,1-V-Referenz typ. 1,0-1,2 V!, Shunt, INA180): neu = alt * I_gemessen / I12_angezeigt
 unsigned int i12_mA;        // letzter Messwert in mA
 byte htrState = 0;          // 0 = gesperrt, 1 = freigegeben, 2 = freigegeben durch Timeout (Warnung)
 boolean v12ok;              // letzter Zustand V12_OK
@@ -673,15 +675,10 @@ void heaterControl()
   unsigned long now = millis();
   htrLastRun = now;
 
-  // Strom mit 5-V-Referenz (AVCC) messen, wie in 04_v5_integration.md (~4,9 mA/LSB). Mit der 1,1-V-Referenz der
-  // TIC waere bei G = 100 bei ~1,1 A Schluss. Danach sofort zurueck auf INTERNAL: der Dummy-Read von A0 schaltet
-  // die Referenz um, der AREF-Kondensator hat bis zum naechsten PPS (~1 s) Zeit zum Einschwingen.
-  // TODO V5: am Geraet pruefen, dass TIC (ns-Spalte) keine Stoerung durch den Referenzwechsel zeigt.
-  analogReference(DEFAULT);
-  analogRead(A6);               // Dummy: erste Wandlung nach Referenzwechsel ist ungenau
+  // Strom mit derselben 1,1-V-Referenz wie die TIC messen (INA180A2: 0,5 V/A -> Vollausschlag ~2,2 A, ~2,15 mA/LSB)
+  analogRead(A6);               // Dummy: Mux einschwingen lassen (wie bei den Temperaturen)
   int adc = analogRead(A6);
-  analogReference(INTERNAL);
-  analogRead(A0);               // Dummy: 1,1-V-Referenz wieder aktiv, Mux zurueck auf TIC
+  analogRead(A0);               // Dummy: Mux zurueck auf TIC
   i12_mA = (unsigned long)adc * i12Cal / 1024;
 
   v12ok = digitalRead(v12OkPin);

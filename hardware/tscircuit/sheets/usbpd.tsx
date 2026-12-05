@@ -11,7 +11,9 @@
  *
  * PWR-LED (ARCH 3b, LEDs sitzen am Frontpanel, J204 im Paket C-IO):
  *  - grün: V12 → R253 4k7 → LED_PWR_G_A (Kathode am Panel auf GND).
- *  - rot:  VBUS → R254 4k7 → LED_PWR_R_A (Kathode am Panel auf GND, Bicolor-LED mit gemeinsamer Kathode, C52034714).
+ *  - rot:  VBUS → R254 4k7 → LED_PWR_R_A. Bicolor-LED mit gemeinsamer Kathode (C52034714) an J204 (Paket C-IO):
+ *          gemeinsame Kathode = LED_PWR_R_K, hier über R257 0 Ω auf GND gelegt (Brücke statt Netzverschmelzung, damit
+ *          LED_PWR_R_K als eigenes Netz in der Netzliste bleibt und bei getrennten Kathoden umbestückt werden kann).
  *          Q240 AO3400A schließt die rote LED kurz (Drain LED_PWR_R_A, Source GND), sobald V12 anliegt.
  *          Gate an V12_OK (Teiler 100k/68k ≈ 4,9 V) statt direkt an V12: AO3400A V_GS max ±12 V < 12,6 V (PD +5 %).
  *  - V12_OK: V12 → R255 100k → V12_OK → R256 68k → GND (12 V → 4,86 V) → Nano D2.
@@ -20,7 +22,7 @@
  * Link, ti.com: 403/nicht erreichbar). Pinbelegungen stammen aus pcbparts.dev jlc_get_pinout (EasyEDA-Symbol = Pad-
  * Nummern). Schwellen-/Formelwerte sind mit TBD-VERIFY markiert und vor der Bestellung gegen die Datenblätter zu prüfen.
  *
- * Referenzen: J201, D201, U201, U202 (ARCH 4); Q240, R243–R249, R252–R256, C240–C246 (Block C-PWR, ab 200).
+ * Referenzen: J201, D201, U201, U202 (ARCH 4); Q240, R243–R249, R252–R257, C240–C246 (Block C-PWR, ab 200).
  */
 import type { SheetProps } from "../lib/config"
 import { net } from "../lib/config"
@@ -44,6 +46,7 @@ const EFUSE_DVDT = "net.EFUSE_DVDT"
 const EFUSE_PGTH = "net.EFUSE_PGTH"
 const LED_PWR_G_A = "net.LED_PWR_G_A"
 const LED_PWR_R_A = "net.LED_PWR_R_A"
+const LED_PWR_R_K = "net.LED_PWR_R_K" // gemeinsame Kathode der PWR-Bicolor-LED (J204, C-IO)
 
 /** LCSC-Teilenummer (parts_selection.csv bzw. pcbparts.dev-Suche, Basic bevorzugt). */
 const jlc = (c: string) => ({ supplierPartNumbers: { jlcpcb: [c] } })
@@ -77,7 +80,7 @@ const UsbPdV5 = () => (
         TBD-VERIFY (Datenblatt CH224A): VHV direkt an VBUS (Versorgung 4–30 V lt. LCSC); CFG1 = 24 kΩ → 12 V
         (Wert vom CH224K übernommen); CFG2/CFG3 im Widerstandsmodus offen; DP/DM ohne Datenleitungen offen;
         PG (Open-Drain) ungenutzt. */}
-    <chip name="U201" manufacturerPartNumber="CH224A" footprint={<Essop10Footprint />} {...at(177, 95, 0)} {...jlc("C42459160")}
+    <chip name="U201" manufacturerPartNumber="CH224A" footprint={<Essop10Footprint />} {...at(177, 94.5, 0)} {...jlc("C42459160")}
       pinLabels={{ pin1: "VHV", pin2: "CFG2", pin3: "CFG3", pin4: "DP", pin5: "DM", pin6: "CC2", pin7: "CC1", pin8: "VBUS",
         pin9: "CFG1", pin10: "PG", pin11: "EP_GND" }}
       noConnect={["CFG2", "CFG3", "DP", "DM", "PG"]}
@@ -127,21 +130,21 @@ const UsbPdV5 = () => (
       {...sch(4, 3)}
       connections={{ IN: VBUS, OUT: EFUSE_OUT, EN_UVLO: EFUSE_UVLO, OVLO: EFUSE_OVLO, FLT_PGTH: EFUSE_PGTH,
         DVDT: EFUSE_DVDT, ILM: EFUSE_ILM, ITIMER: EFUSE_ITIMER, GND: GND }} />
-    <resistor name="R244" resistance="33k" footprint="0805" {...at(155, 104.5, 0)} {...jlc("C17633")} {...sch(0.5, 5.5, 270)}
+    <resistor name="R244" resistance="33k" footprint="0805" {...at(155, 105, 0)} {...jlc("C17633")} {...sch(0.5, 5.5, 270)}
       connections={{ pin1: VBUS, pin2: EFUSE_UVLO }} />
-    <resistor name="R245" resistance="4.7k" footprint="0805" {...at(155, 102.5, 0)} {...jlc("C17673")} {...sch(0.5, 2.5, 270)}
+    <resistor name="R245" resistance="4.7k" footprint="0805" {...at(155, 103, 0)} {...jlc("C17673")} {...sch(0.5, 2.5, 270)}
       connections={{ pin1: EFUSE_UVLO, pin2: GND }} />
-    <resistor name="R246" resistance="100k" footprint="0805" {...at(159, 104.5, 0)} {...jlc("C149504")} {...sch(-1.5, 6.5, 270)}
+    <resistor name="R246" resistance="100k" footprint="0805" {...at(159, 105, 0)} {...jlc("C149504")} {...sch(-1.5, 6.5, 270)}
       connections={{ pin1: VBUS, pin2: EFUSE_OVLO_M }} />
-    <resistor name="R247" resistance="4.7k" footprint="0805" {...at(159, 106.5, 0)} {...jlc("C17673")} {...sch(-1.5, 4, 270)}
+    <resistor name="R247" resistance="4.7k" footprint="0805" {...at(159, 107, 0)} {...jlc("C17673")} {...sch(-1.5, 4, 270)}
       connections={{ pin1: EFUSE_OVLO_M, pin2: EFUSE_OVLO }} />
-    <resistor name="R248" resistance="10k" footprint="0805" {...at(155, 106.5, 0)} {...jlc("C17414")} {...sch(-1.5, 1.5, 270)}
+    <resistor name="R248" resistance="10k" footprint="0805" {...at(155, 107, 0)} {...jlc("C17414")} {...sch(-1.5, 1.5, 270)}
       connections={{ pin1: EFUSE_OVLO, pin2: GND }} />
-    <resistor name="R249" resistance="3k" footprint="0805" {...at(162.5, 95.5, 90)} {...jlc("C17661")} {...sch(4, -0.5, 270)}
+    <resistor name="R249" resistance="3k" footprint="0805" {...at(162.5, 96.2, 90)} {...jlc("C17661")} {...sch(4, -0.5, 270)}
       connections={{ pin1: EFUSE_ILM, pin2: GND }} />
-    <capacitor name="C244" capacitance="10nF" footprint="0805" {...at(165, 95.5, 90)} {...jlc("C1710")} {...sch(5.5, -0.5, 270)}
+    <capacitor name="C244" capacitance="10nF" footprint="0805" {...at(165, 96.2, 90)} {...jlc("C1710")} {...sch(5.5, -0.5, 270)}
       connections={{ pin1: EFUSE_ITIMER, pin2: GND }} />
-    <capacitor name="C245" capacitance="22nF" footprint="0805" {...at(160, 95.5, 90)} {...jlc("C1729")} {...sch(2.5, -0.5, 270)}
+    <capacitor name="C245" capacitance="22nF" footprint="0805" {...at(160, 96.2, 90)} {...jlc("C1729")} {...sch(2.5, -0.5, 270)}
       connections={{ pin1: EFUSE_DVDT, pin2: GND }} />
     <resistor name="R252" resistance="100k" footprint="0805" {...at(163, 101, 90)} {...jlc("C149504")} {...sch(8.5, 2, 270)}
       connections={{ pin1: EFUSE_PGTH, pin2: GND }} />
@@ -162,9 +165,11 @@ const UsbPdV5 = () => (
       }}
       schHeight={0.6}
       {...sch(13, -0.5)} connections={{ G: V12_OK, S: GND, D: LED_PWR_R_A }} />
-    <resistor name="R255" resistance="100k" footprint="0805" {...at(159.5, 92.5, 90)} {...jlc("C149504")} {...sch(10, -1, 270)}
+    <resistor name="R257" resistance="0" footprint="0805" {...at(165, 92, 90)} {...jlc("C17477")} {...sch(15.5, -0.5, 270)}
+      connections={{ pin1: LED_PWR_R_K, pin2: GND }} />
+    <resistor name="R255" resistance="100k" footprint="0805" {...at(159.5, 92, 90)} {...jlc("C149504")} {...sch(10, -1, 270)}
       connections={{ pin1: V12, pin2: V12_OK }} />
-    <resistor name="R256" resistance="68k" footprint="0805" {...at(162, 92.5, 90)} {...jlc("C17801")} {...sch(10, -3.5, 270)}
+    <resistor name="R256" resistance="68k" footprint="0805" {...at(162, 92, 90)} {...jlc("C17801")} {...sch(10, -3.5, 270)}
       connections={{ pin1: V12_OK, pin2: GND }} />
   </>
 )
