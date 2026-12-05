@@ -21,6 +21,7 @@
  */
 import { Fragment } from "react"
 import { fromKicadPos, type SheetProps } from "../lib/config"
+import { NanoSocketFootprint } from "../lib/footprints/controller_nano"
 
 type Side = { bottom?: boolean }
 /** KiCad/IPC-Koordinate (x, y wie .pos/IPC: y negativ) → Board-Props */
@@ -110,8 +111,8 @@ export const ControllerSheet = ({ variant: _variant }: SheetProps) => (
     <schematicsection name="CTRL_TEMP" displayName="Controller: Temperatursensoren" />
 
     {/* ---------------- Nano ---------------- */}
-    {/* Arduino Nano v3.x, gesteckt (2 × 15-pol. Buchsenleiste, Reihenabstand 15,24 mm), Pinnummern wie KiCad Arduino_Nano */}
-    <chip name="A1" manufacturerPartNumber="Arduino_Nano_v3.x" footprint="dip30_w15.24mm" pinLabels={NANO_PINS}
+    {/* Arduino Nano v3.x, gesteckt (2 × 15-pol. Buchsenleiste, Reihenabstand 15,24 mm, lib/footprints/controller_nano.tsx), Pinnummern wie KiCad Arduino_Nano */}
+    <chip name="A1" manufacturerPartNumber="Arduino_Nano_v3.x" footprint={<NanoSocketFootprint />} pinLabels={NANO_PINS}
       {...at(86.106, -97.81, 270)} schSectionName="CTRL_MCU" schX={0} schY={0} />
     <capacitor name="C42" capacitance="100uF" polarized footprint="electrolytic_p2.5mm_d6.3mm"
       {...at(103.886, -110.47, 270)} schSectionName="CTRL_MCU" schX={-3} schY={4} schRotation={270} />
@@ -122,7 +123,7 @@ export const ControllerSheet = ({ variant: _variant }: SheetProps) => (
     <resistor name="R83" resistance="10k" footprint="0805" {...at(69.3166, -108.6866, 0, { bottom: true })}
       schSectionName="CTRL_MCU" schX={-4} schY={-2} />
     <resistor name="R86" resistance="3.9k" footprint="0805" {...at(83.693, -119.126, 180)}
-      schSectionName="CTRL_MCU" schX={4} schY={2} schRotation={90} />
+      schSectionName="CTRL_MCU" schX={4} schY={2} schRotation={270} />
     <resistor name="R87" resistance="1k" footprint="0805" {...at(79.248, -114.8, 270)}
       schSectionName="CTRL_MCU" schX={5} schY={0} schRotation={90} />
     <capacitor name="C43" capacitance="1nF" footprint="0805" {...at(79.375, -119.126, 180)}
@@ -134,18 +135,18 @@ export const ControllerSheet = ({ variant: _variant }: SheetProps) => (
 
     {/* ---------------- 74HC390 ---------------- */}
     <chip name="U12" manufacturerPartNumber="74HC390" footprint="soic16" pinLabels={HC390_PINS}
-      {...at(111.8, -133.9, 90)} schSectionName="CTRL_DIV" schX={-12} schY={6} />
+      {...at(111.8, -133.9, 90)} schSectionName="CTRL_DIV" schX={-11.5} schY={6} />
     <resistor name="R92" resistance="100" footprint="0805" {...at(110.49, -138.811, 180)}
       schSectionName="CTRL_DIV" schX={-12} schY={3} />
     <chip name="FB7" manufacturerPartNumber="Ferrite 1k@100MHz 0603" footprint="0603"
       pinLabels={{ pin1: "pin1", pin2: "pin2" }} {...at(110.617, -129.286, 180)}
       schSectionName="CTRL_DIV" schX={-15} schY={9} />
     <capacitor name="C39" capacitance="10uF" footprint="0805" {...at(104.6, -129.3, 180)}
-      schSectionName="CTRL_DIV" schX={-16} schY={7} schRotation={270} />
+      schSectionName="CTRL_DIV" schX={-16.5} schY={7} schRotation={270} />
     <capacitor name="C40" capacitance="100nF" footprint="0805" {...at(104.4, -131.8, 180)}
-      schSectionName="CTRL_DIV" schX={-15} schY={7} schRotation={270} />
+      schSectionName="CTRL_DIV" schX={-15.5} schY={7} schRotation={270} />
     <capacitor name="C41" capacitance="1nF" footprint="0805" {...at(104.6, -127.2, 180)}
-      schSectionName="CTRL_DIV" schX={-14} schY={7} schRotation={270} />
+      schSectionName="CTRL_DIV" schX={-14.5} schY={7} schRotation={270} />
 
     {/* ---------------- 74HC4046 + TIC-Diode ---------------- */}
     <chip name="U13" manufacturerPartNumber="74HC4046" footprint="soic16" pinLabels={HC4046_PINS}
@@ -204,15 +205,15 @@ export const ControllerSheet = ({ variant: _variant }: SheetProps) => (
     <capacitor name="C1" capacitance="1uF" footprint="0805" {...at(125.7, -121.7, 180)}
       schSectionName="CTRL_TEMP" schX={12} schY={-7} schRotation={270} />
     <resistor name="R2" resistance="75" footprint="0805" {...at(125.8, -124.2, 180)}
-      schSectionName="CTRL_TEMP" schX={13} schY={-9} />
+      schSectionName="CTRL_TEMP" schX={13} schY={-9} schRotation={90} />
 
     {/* ---------------- Verbindungen ---------------- */}
-    {Object.entries(NETS).map(([netName, pins]) => (
-      <Fragment key={netName}>
-        {pins.map((p) => (
-          <trace key={p} from={p} to={`net.${netName}`} />
-        ))}
-      </Fragment>
-    ))}
+    {Object.entries(NETS).flatMap(([netName, pins]) =>
+      pins.map((p) => (
+        <Fragment key={p}>
+          <trace from={p} to={`net.${netName}`} />
+        </Fragment>
+      )),
+    )}
   </group>
 )
