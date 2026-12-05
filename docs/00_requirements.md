@@ -51,3 +51,8 @@ Quelle: Nutzerinterview 2026-12-05. Basis-Design: Lars Walenius & Paul Versteeg,
 ## R7 – Prozess
 - Subagenten: Projektplaner, Systemarchitekt, unabhängiger V&V-Planer; Ausführung durch unabhängige Subagenten; Verifikation durch Agenten, die nicht selbst implementiert haben.
 - Tools verfügbar: Node 22 + npm (`tscircuit`, `@tscircuit/cli`), Python 3 + pip (`cadquery`), Pcbparts-MCP (JLC-Suche) im Hauptagenten.
+
+## Nachträge Nutzer (2026-12-05)
+- N1 **Platine darf größer werden** als 100,354 × 80 mm (Platz für Umzug der Rückseiten-Teile nach oben, Panel-Buchsen, USB-C-PD).
+- N2 **Kein Verpolschutz (D2/SS54) bei USB-C-PD** – entfällt; volle 12 V gehen an den MV89A.
+- N3 Gehäuse: **Innenraum darf vergrößert werden**, um die Heizungs-/Temperaturmarge einzuhalten (Sollwert ≥ 5 K über max. Innentemperatur, Wand ≤ 60 °C wegen PETG).
