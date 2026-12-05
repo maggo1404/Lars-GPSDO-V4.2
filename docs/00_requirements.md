@@ -60,3 +60,9 @@ Quelle: Nutzerinterview 2026-12-05. Basis-Design: Lars Walenius & Paul Versteeg,
 - N5 **Umgebungstemperatur 15–35 °C.** Sollwert, Heizleistung und Gehäuse-R_th sind darauf auszulegen; Wand ≤ 60 °C (PETG) bleibt hart.
 - N6 **10-MHz-Ausgang: Sinus** (SMA), kein Rechteck-Ausgang nötig.
 - N7 Nutzer hat ein **MV89A-Datenblatt gefunden** → wird nach `docs/datasheets/` geliefert; bis dahin Annahmen.
+- N8 **Offizielles Datenblatt** `docs/datasheets/Morion_MV89_datasheet_rev1_2012.pdf` (Rev. 1, April 2012) ersetzt die Annahmen:
+  Us 12 V ±5 %; Strom stationär < 350 mA @25 °C (still air), **Warm-up-Spitze < 1,5 A**; EFC (Uin) 0…+5 V, Ziehbereich > ±2,5·10⁻⁷;
+  Uref +5 V; Ausgang **Sinus +7 ±2 dBm an 50 Ω ±5 %**; Oberwellen > 30 dBc; Warm-up < 15 min auf ±5·10⁻⁸.
+  **Gehäuse 51 × 51 × 38 mm** (nicht 36×27!), Pins Ø 1 mm, Pinabstände 40,6 mm (Us, GND, Uin, Uref, RF). Lagerung −55…+80 °C;
+  Betriebsbereich je nach Variante (A 0…+55 °C, B −10…+60 °C …).
+  Exakte Pinkoordinaten sind aus der Zeichnung nicht vollständig bemaßt → vor Fertigung am Bauteil nachmessen.
