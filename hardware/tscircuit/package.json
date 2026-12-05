@@ -1,0 +1,15 @@
+{
+  "name": "gpsdo-v5-tscircuit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "index.tsx",
+  "dependencies": {
+    "@tscircuit/cli": "0.1.2497",
+    "tscircuit": "0.0.3313"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "typescript": "5.9.3"
+  }
+}
