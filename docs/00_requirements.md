@@ -66,3 +66,6 @@ Quelle: Nutzerinterview 2026-12-05. Basis-Design: Lars Walenius & Paul Versteeg,
   **Gehäuse 51 × 51 × 38 mm** (nicht 36×27!), Pins Ø 1 mm, Pinabstände 40,6 mm (Us, GND, Uin, Uref, RF). Lagerung −55…+80 °C;
   Betriebsbereich je nach Variante (A 0…+55 °C, B −10…+60 °C …).
   Exakte Pinkoordinaten sind aus der Zeichnung nicht vollständig bemaßt → vor Fertigung am Bauteil nachmessen.
+- N9 **Netzteil 12 V / 2 A mit Heizsperre** (ersetzt „≥ 1,5 A“ aus N4). Die Platinenheizung wird gesperrt (`HTR_INH`), solange der MV89A im Warm-up viel Strom zieht. Die Freigabe erfolgt **anhand des gemessenen Stromverbrauchs** (Strommessung im 12-V-Pfad, z. B. Shunt + Messverstärker auf einen ADC-Pin des Nano; Freigabe mit Hysterese, wenn I_MV89A unter eine Schwelle fällt).
+- N10 **Zwei-Zonen-Thermik bestätigt**: MV89A belüftet im Außengehäuse; nur der Regelkern (REF, DAC, TIC, Heizung) in der gedämmten Doppelwandkammer (innen ca. 70×62×34 mm), Sollwert 51 °C. Ersetzt R6.2 im Sinne von Architektur Rev. B.
+- N11 MV89A-Pinlage: Nutzer verweist auf http://ve2azx.net/technical/MV89A-1.pdf, Folien 17/18 (abrufen und auswerten; bis dahin BLOCKER O2 fürs Layout).
