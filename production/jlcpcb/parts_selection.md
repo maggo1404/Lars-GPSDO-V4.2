@@ -1,0 +1,151 @@
+# GPSDO V5 – JLCPCB-Teileauswahl (AP-30a)
+
+Stand der Daten: 2026-12-05. Quelle: pcbparts.dev-MCP (JLCPCB-Snapshot und Live-Abfrage, Lebenszyklus von DigiKey/Mouser).
+Ziel: JLC **Economic PCBA**, nur Oberseite. Basic- und Preferred-Teile bevorzugt, Extended-Teile minimiert (ca. 3 USD Rüstgebühr pro Typ).
+Die Teileliste steht in `parts_selection.csv` (eine Zeile pro Gruppe, `assembly` = jlc/hand).
+
+Konventionen:
+- `R2xx`/`C2xx`/`Q2xx` = neue V5-Teile, deren Referenz in der Architektur noch nicht vergeben ist (Anzahl vorläufig).
+- `[K#]` = Konsolidierungsvorschlag (siehe Abschnitt 2). Die CSV enthält bereits die empfohlene Wahl. Bei kritischen Bauteilen bleibt der Status quo, die Option wird nur genannt.
+- Alle aufgeführten LCSC-Nummern meldet das Tool als `pcba_type = economic`. Folgende Teile sind **standard_only**. Sie würden die ganze Bestellung auf Standard-PCBA heben und sind deshalb **nicht verwenden**: C72478, C3151829 (Elkos), C27974759 (3224W-Trimmer), C496550 (SMA-SMD).
+
+## 1. Bauteilgruppen (Übersicht)
+
+Entfallen gegenüber V4.2: J3, FB2, FB3, D2 (SS54), D3, D5, U6/J11, R76, R78, R81, R82, C23, C25, C27, C35, J4, U10/U11.
+
+| Gruppe | Refs | Wert | LCSC | Typ | Lager | USD/Stk | Bestückung |
+|---|---|---|---|---|---|---|---|
+| R01–R21 | Chip-Widerstände 0805 (21 Werte) | 10R…10M | C174xx/C177xx u. a. | basic/pref. | 14 k–40 M | 0,002–0,006 | jlc |
+| R07 | R1 R2 R14 R88 R89 | 75R (0603) | C4275 | basic | 1,7 M | 0,0017 | jlc |
+| R22 | R80 | 10 mΩ 2512 | C5375464 | ext | 217 k | 0,052 | jlc (nur Var. B) |
+| R23 | R22–R75 | 68R 2512 1 W | C25492 | ext | 69,5 k | 0,024 | **Hand, Unterseite** |
+| RV2 | RV2 | 10k 3224W | C81348 | ext | 10 k | 1,08 | jlc |
+| C01 | 13 Stk. | 10 µF 25 V X5R 0805 | C15850 | basic | 8,9 M | 0,022 | jlc |
+| C12 | neu (10 µF/25 V 1206) | 10 µF 50 V X5R 1206 | C13585 | basic | 4,1 M | 0,083 | jlc |
+| C02 | 10 + neu | 100 nF X7R 0805 | C49678 | basic | 17 M | 0,014 | jlc |
+| C03 | C26 C30 C31 | 22 µF 25 V X5R | C45783 | basic | 4,4 M | 0,093 | jlc (DigiKey: obsolete) |
+| C04–C07 | 1 µF / 10 nF / 1 nF / 100 pF | | C28323 / C1710 / C46653 / C1790 | basic | | | jlc |
+| C08 | **C17** | 22 µF (s. 3.) | C45783 | basic | | | jlc, kritisch |
+| C09 | **C32** | 4,7 µF X5R | C1779 | basic | 2,1 M | 0,020 | jlc, kritisch |
+| C10 | C19 C34 C42 | 100 µF 35 V Elko SMD | C2836437 | ext | 416 k | 0,049 | jlc |
+| C11 | C21 | 330 µF 25 V Elko SMD | C7471878 | ext | 60 k | 0,105 | jlc ([K7]: entfällt) |
+| FB1 | FB4 FB6 FB7 | 600 Ω 0805 | C1017 | basic | 587 k | 0,015 | jlc |
+| FB2 | FB5 (2× parallel) | 120 Ω 2 A 0603 | C14709 | basic | 1,5 M | 0,015 | jlc |
+| L1 | L1 | 10 µH 0805 | C1046 | basic | 277 k | 0,041 | jlc |
+| D01 | D4 D6 | 1N4148W SOD-123 | C81598 | basic | 3,7 M | 0,012 | jlc |
+| D02 | D7 | BAT54C | C37704 | pref | 586 k | 0,014 | jlc |
+| D03 | D9 (D8 entfällt) | BZX84C7V5 | C22379470 | pref | 42 k | 0,019 | jlc |
+| U01 | U4 U14 | LM45CIM3X | C129975 | ext | **38** | 1,56 | jlc, **Problem** |
+| U02 | U5 | OPA1641AIDR | C2057597 | ext | 2 851 | 1,85 | jlc |
+| U03 | U7 | LM317 DPAK | C75510 | pref | 16,9 k | 0,22 | jlc |
+| U04 | U8 U9 | AMS1117-5.0 | C6187 | basic | 171 k | 0,27 | jlc |
+| U05 | U12 | 74HC390D (Nexperia) | C5440882 | ext | **22** | 0,87 | jlc |
+| U06 | U13 | CD74HC4046AM96 | C6542 | ext | **445** | 0,90 | jlc |
+| U07 | U15 | DAC8531E/2K5 | C57186 | ext | **242** | 6,57 | jlc |
+| U08 | U16 | REF5040AIDR | C46274 | ext | 15,6 k | 1,71 | jlc |
+| Q01 | Q1–Q9 | AO3400A | C20917 | basic | 1,05 M | 0,075 | **Hand, Unterseite** |
+| Q02 | Q201 + LED-FETs | AO3400A | C20917 | basic | | | jlc |
+| U201 | U201 | CH224A | C42459160 | ext | 14,6 k | 0,44 | jlc |
+| U202 | U202 | TPS259470ARPWR | C3662799 | ext | 7 675 | 1,43 | jlc |
+| D201 | TVS | SMBJ15A | C19077569 | pref | 54 k | 0,055 | jlc |
+| U203 | U203 (+U204) | SN74LVC2GU04DCKR | C116660 | ext | 3 035 | 0,34 | jlc |
+| U205 | U205 | 74ACT244MTCX TSSOP-20 | C5496 | ext | 5 182 | 0,42 | jlc |
+| U206 | U206 | OPA690IDBVR | C524799 | ext | 5 808 | 2,76 | jlc |
+| U207 | U207 (optional) | INA180A2IDBVR | C192764 | ext | 34,5 k | 0,17 | jlc (nur Var. B) |
+| J201 | J201 | USB-C 6P (20 V) | C30167331 | ext | 35 k | 0,12 | jlc |
+| J202 | J202 J203 | SMA THT | C496549 | ext | 113 k | 0,40 | Hand |
+| J204 | LED Frontplatte | 5 mm bicolor rt/gn | C52034714 | ext | 24 k | 0,04 | Hand (Kabel) |
+| J01–J03 | Nano-, NEO-Buchsen, Stiftleisten | | C2932676 / C541852 / C2337 | ext | | | Hand |
+| X01 | OCXO | MV89A | – | – | – | – | Hand |
+
+Lebenszyklus: Alle ICs mit Angabe sind laut DigiKey/Mouser **active**. Einzige Abweichung ist C45783 (22 µF 0805), laut DigiKey **obsolete** (LTB 2020), bei JLC aber mit 4,4 M Stück auf Lager. Ersatz: C602037 (CL21A226MAYNNNE, gleiche Daten, active, aber extended) oder C12891 (22 µF 25 V 1206, basic, active).
+
+Die Footprints `sod123`, `sot223`, `sot23_5`, `sot23_6`, `sc70_6`, `tssop20`, `qfn10_2x2`, `essop10`, `usbc_6p` und Elko-SMD 6,3×7,7 fehlen bisher in tscircuit und sind dort neu anzulegen (in der CSV mit „(neu)“ markiert).
+
+## 2. Konsolidierungsvorschläge
+
+| # | Vorschlag | Begründung | Wirkung | Status |
+|---|---|---|---|---|
+| K1 | R1 R2 R14 R88 R89: 75R → 100R 0805 (C17408) | 75R gibt es in 0805 nicht als Basic. Der LM45 braucht ≥ 75 Ω als kapazitive Entkopplung, mehr ist zulässig, die Zeitkonstante steigt nur um 33 %. | Spart 1 Typ und den 0603-Footprint. | **Nur Option** (LM45-Pfad kritisch). In der CSV bleibt 75R 0603 C4275 (basic). |
+| K2 | FB4 (BLM21AH102SN1D) und FB6/FB7 (1k 0603) → C1017 600 Ω 0805 | BLM21AH102SN1D gibt es bei JLC nicht. Ein Typ für alle drei Signal-/Versorgungsferrite. | Ersatz für ein nicht verfügbares Teil, 1 Typ statt 2. FB6/FB7 wechseln von 0603 auf 0805. | in CSV übernommen |
+| K3 | FB5 (BLM41PF800SN1L 1806) → 2× C14709 (120 Ω, 2 A, 50 mΩ) parallel | Das 1806-Teil gibt es bei JLC nicht. Die Parallelschaltung ergibt ca. 4 A und 25 mΩ, nur Basic. | Kein Extended. Alternative: C357013 1206 6 A (ext, +3 USD). | in CSV übernommen |
+| K4 | L1 → 10 µH 0805 C1046 statt 47 µH SMD | Die V4.2-BOM erlaubt 10–100 µH. L1 führt praktisch keinen DC-Strom (15 mA Nenn). Ist das 47-µH-Filter wichtig: C167974 (ext). | Spart 1 Extended. | in CSV übernommen, mit Hinweis |
+| K5 | D8/D9: nur **eine** Zener-Diode (BZX84C7V5 SOT-23, C22379470, preferred) | Laut Heater.png sind D8 (7V5 1206) und D9 (BZX84C6V2) **Bestückungsalternativen** („Alternative packages … 6V2, 6V8 or 7V5“). BZX84C6V2 gibt es nur als Extended (C82470). | 1 Bauteil, kein Extended. Bei 6V2: BZT52C6V2 SOD-123 C19077403 (pref). | in CSV übernommen |
+| K6 | U203 + U204 → ein SN74LVC2GU04DCKR (C116660) | Beide Squarer-Stufen in einem IC. Die 2. Stufe ist ungepuffert (U04) statt gepuffert. Bei Rechteck-Eingang sind die Flanken etwas weniger steil, für den 74HC390/4046 ausreichend. | Spart 1 Extended-Typ und 1 Bauteil. | in CSV übernommen. Rückfall: C81934 + C7827 |
+| K7 | C21 330 µF → 100 µF C2836437 (1–2×) | Der 330-µF-Typ ist ein eigener Extended-Typ. | Spart 1 Extended (3 USD). | Vorschlag. CSV führt C21 noch separat (C11) |
+| K8 | D4/D6 1N4148 „D_0805“ → 1N4148W SOD-123 | Es gibt keine Basic-Diode im 0805-Gehäuse. | Basic, Footprint-Wechsel. | in CSV übernommen |
+| K9 | neuer 10 µF/25 V 1206 → optional 10 µF 25 V 0805 (C15850) | In 1206 gibt es C13585 (10 µF **50 V**, basic). Das ist ohne Rüstgebühr und hat weniger DC-Bias-Verlust bei 12 V. 0805 würde nur den Typ einsparen, hat aber bei 12 V nur noch ca. 3–4 µF. | Basic in beiden Fällen, K9 spart nur einen Basic-Typ. | **nicht empfohlen**. CSV nutzt C13585 1206 |
+| K10 | N9 Strommessung: Variante A = IMON der eFuse statt INA180 + R80 | Falls TPS25947x einen IMON-Ausgang hat (Datenblatt war nicht abrufbar, **zu verifizieren**), entfallen U207 und der 10-mΩ-Shunt. IMON misst den Gesamtstrom inklusive Heizung. Für die Heizsperre nach N9 genügt das, wenn die Firmware den Ruhestrom abzieht. Variante B: INA180A2 (Gain 50), 10 mΩ → 1,5 A ≙ 0,75 V an der 1,1-V-Referenz. | A spart 2 Extended (6 USD). | Entscheidung offen. CSV enthält B als „optional“ |
+| K11 | U206 (OPA690) aus V8 (8 V, Bias 4 V) statt V12_RF | Alle geeigneten Puffer-OPVs (OPA690, OPA820, AD8055) haben 12 V als Maximum. V12_RF mit 12 V ±5 % überschreitet das. 2,8 Vss an 50 Ω × G = 2 passen problemlos an 8 V. | Architekturänderung (02_system_architecture: V12_RF / 6-V-Bias). | **Architektur-Entscheidung**, markiert |
+| K12 | Q201/LED-FETs auf HL3400 (C22469448, preferred, 0,042) statt AO3400A | Ist billiger, bringt aber keine Typ-Ersparnis, weil AO3400A basic ist. | Nur Preis. | nicht empfohlen (AO3400A bleibt, ein Typ für Heizung und Logik) |
+
+Kritische Teile (REF5040, DAC8531, OPA1641, 74HC390, 74HC4046, LM45, C17, C32, EFC-Filter mit R103/R104/RV2) bleiben **unverändert** im Typ. Abweichungen werden nur als Option genannt.
+- REF5040: „REF5040AD“ aus V4.2 ist als REF5040**A**IDR (8 ppm/K, C46274) interpretiert. Die bessere Klasse REF5040IDR (3 ppm/K) ist C524002, kostet aber 10,49 USD.
+- 74HC390: Die CSV setzt das Original Nexperia SO-16 (C5440882, nur 22 Stück, reicht für 5 Boards). Ausweichen kann man auf den JSMSEMI-Klon C53114298 (SOP-16, 1777 Stück), das wäre ein ungeprüfter Zweithersteller, oder auf Nexperia TSSOP-16 C546903, was einen Footprint-Wechsel bedeutet.
+
+## 3. Optionen C17 und C32
+
+**C17 (Heizregler, Rückkopplung des OPA1641: C17 in Serie mit R20 10M, parallel C16 100 pF; R19 100k).** V4.2 nennt „22uF NPO“. 22 µF in C0G gibt es nicht. Befund aus Heater.png: Ti = R20·C17 = 220 s bei 22 µF und 0,22 s bei 22 nF. Für eine OCXO-Heizschleife ist 220 s plausibel. Wahrscheinlich ist also **22 µF richtig und „NPO“ der Fehler**, entgegen der Annahme in O15.
+
+| Option | LCSC | Typ | Kommentar |
+|---|---|---|---|
+| a) 22 µF 25 V X5R 0805 (**Default**) | C45783 | basic (gleicher Typ wie C03) | Status quo des Werts. X5R hat DC-Bias- und Leckstrom-Effekte, bei ~0–5 V im Integrator unkritisch. |
+| b) 22 nF C0G 0805 | C77069 Murata | ext | Nur wenn O15 (22 nF) bestätigt wird. Ändert Ti um Faktor 1000. |
+| c) 22 nF X7R 0805 | C1729 | basic | Wie b, aber billiger und mit schlechterem Dielektrikum. |
+
+→ Vor der Bestellung den Wert mit dem V4.2-Original/Autor klären. O15 ist zu aktualisieren.
+
+**C32 (EFC-Filter, 4,7 µF).** SMD-Folienkondensatoren (PPS) sind bei JLC praktisch nicht verfügbar (nur C178430 47 nF).
+
+| Option | LCSC | Typ | Kommentar |
+|---|---|---|---|
+| a) 4,7 µF 25 V X5R 0805 (**Default**, Status quo) | C1779 | basic | Piezo-/Mikrofonie-Effekt und DC-Bias bei X5R. Wie V4.2. |
+| b) 220 nF C0G 1206 | C464977 Murata | ext (+3 USD) | Ohne Mikrofonie, aber τ wird ca. 21× kleiner. R103/R104 bzw. die Filterauslegung müssten angepasst werden. |
+| c) Folien-THT (z. B. WIMA MKS2 4,7 µF) von Hand | – | Hand | Bestes Dielektrikum, braucht THT-Pads und ist nicht bei JLC. |
+
+## 4. Kostenschätzung (5 Boards, Economic, Oberseite)
+
+Gezählt sind eindeutige LCSC-Typen, die JLC bestückt. Laut CSV sind das 57.
+
+| Szenario | Basic | Preferred | Extended | Rüstgebühr (≈3 USD/Ext.) |
+|---|---|---|---|---|
+| CSV wie geliefert (inkl. Var. B INA180 + Shunt, C21 330 µF separat) | 32 | 8 | 17 | ≈ 51 USD |
+| Empfohlen: K7 + Variante A (IMON) | 32 | 8 | **14** | ≈ 42 USD |
+| Ohne Konsolidierung (2× LVC, 330 µF, 47 µH, Var. B) | 32 | 8 | 19 | ≈ 57 USD |
+
+Die 14 Extended-Typen der Empfehlung: RV2, Elko 100 µF, LM45, OPA1641, 74HC390, 74HC4046, DAC8531, REF5040, CH224A, TPS259470, LVC2GU04, 74ACT244, OPA690, USB-C.
+
+**Bauteilkosten JLC-bestückt** (1-Stk-Preise × 5, ohne Ausschuss-Zuschlag): ≈ **123 USD**, also ≈ 24,5 USD pro Board.
+Die größten Posten pro Board: DAC8531 6,57; LM45 2×1,56; OPA690 2,76; OPA1641 1,85; REF5040 1,71; eFuse 1,43; RV2 1,08; 74HC4046 0,90; 74HC390 0,87. Alle Passive zusammen kosten < 1,5 USD.
+Hinzu kommen JLC-Grundgebühren (Setup, Schablone, Economic-Pauschale). Die sind nicht Teil dieser Schätzung.
+
+**Gesamt grob:** 123 USD Teile + 42–51 USD Rüstgebühr ≈ **165–175 USD** für 5 Boards (ohne PCB, Grundgebühr, Versand und Hand-Teile).
+
+## 5. Handbestückungsliste (nicht über JLC-PCBA)
+
+| Teil | Refs | Menge/Board | LCSC | Kosten 5 Boards |
+|---|---|---|---|---|
+| 68R 2512 1 W (Heizung, **Unterseite**) | R22–R75 | 54 | C25492 (Alt. C2999608 1 %) | ≈ 6,6 USD (zzgl. Reserve) |
+| AO3400A (Heizung, **Unterseite**) | Q1–Q9 | 9 | C20917 | ≈ 3,4 USD |
+| OCXO MV89A | – | 1 | – (separat beschaffen) | – |
+| Buchsenleiste 1×15 (Arduino Nano) | A1 | 2 | C2932676 | ≈ 1,9 USD |
+| Buchsenleiste 1×5 (NEO-GPS) | J6 | 1 | C541852 | ≈ 0,4 USD |
+| Stiftleiste 1×40, abtrennen | J2 J5 J7 J8 J9 J10 J205 | 1 | C2337 | ≈ 0,8 USD |
+| SMA-Buchse THT | J202 J203 | 2 | C496549 (Alt. C530661 Kante) | ≈ 4,0 USD |
+| LED 5 mm bicolor (Frontplatte, an Kabel J204) | – | 1 | C52034714 | ≈ 0,2 USD |
+| optional: RV2, Elkos, falls nicht bei JLC bestückt | | | | |
+
+Summe Handteile ≈ 17 USD für 5 Boards (ohne MV89A).
+Hinweis: Mehrere der Hand-Teile (Stiftleisten, SMA) gibt es bei JLC auch als THT-Bestückung. Das wäre aber nicht Economic. Für Economic müssen sie von Hand bestückt werden.
+
+## 6. Problemteile / offene Punkte
+
+1. **CH224K (C970725) ist nicht lieferbar (Lager 0).** Ersatz ist CH224A (C42459160). Pinbelegung und CFG1-Widerstand (24k → 12 V?) im WCH-Datenblatt prüfen.
+2. **LM45 hat nur 38 Stück (CIM3X) bzw. 20 (BIM3X).** Benötigt werden 10. Vor der Bestellung live prüfen. Ersatz TMP235/MCP9700 hat dieselbe Pinbelegung, aber 500 mV Offset. Dann müssen Sollwert und Firmware angepasst werden.
+3. **DAC8531 hat nur 242 Stück**, 74HC4046 SOIC 445, 74HC390 Nexperia SO-16 nur 22. Für 5 Boards reicht das, ein Puffer fehlt aber.
+4. **C45783 (22 µF 0805)** ist laut DigiKey obsolete, bei JLC aber reichlich auf Lager.
+5. BLM21AH102SN1D und BLM41PF800SN1L gibt es bei JLC nicht. Ersatz siehe K2/K3.
+6. Fallen beim Bestellen: standard_only-Teile C72478, C3151829, C27974759, C496550 nicht verwenden.
+7. TPS259470: Ob es einen IMON-Pin gibt, ist nicht verifiziert (Datenblatt-Download über den Proxy blockiert). Davon hängt K10 ab.
+8. Puffer-Versorgung V12_RF liegt über dem 12-V-Maximum des OPV. Siehe K11.
+9. C17: Der Wert 22 µF vs. 22 nF ist zu klären (Abschnitt 3).
