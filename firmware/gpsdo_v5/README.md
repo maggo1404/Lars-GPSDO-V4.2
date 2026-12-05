@@ -37,7 +37,7 @@ bestimmt werden können, mit `TODO V5`. Der Kopfkommentar der `.ino` enthält di
 | A0 | analog | TIC (1,1-V-Referenz) | – | = |
 | A1 / A2 / A3 | analog | Temperatur OCXO-Zone / PCB (Kompensation) / Raum | – | = |
 | A4 / A5 | I²C | qErr vom NEO (`J_I2C`) | `I2C_SDA`/`I2C_SCL` | = |
-| **A6** | analog (nur ADC) | Gesamtstrom 12 V: 10 mΩ + INA180A3 (G = 100) → 1 V/A | `I12_SENSE` | **neu** |
+| **A6** | analog (nur ADC) | Gesamtstrom 12 V: 10 mΩ + **INA180A2 (G = 50) → 0,5 V/A**, 1,1-V-Referenz wie TIC | `I12_SENSE` | **neu** |
 | A7 | – | frei (Reserve) | – | = |
 
 Wichtig: Auf V5 darf **D2 nicht mit D8 gebrückt** werden. Der alte Hinweis im Kopf der V4.2-Firmware gilt nur für alte Shields.
@@ -50,7 +50,7 @@ Spalten ab Zeilenanfang und bleiben damit kompatibel. Neue Tools lesen die Felde
 
 | Feld | Werte | Bedeutung |
 |---|---|---|
-| `I12=<n>mA` | 0…≈ 5000 | Gesamtstrom im 12-V-Pfad (MV89A + Heizung + V8-Zweig), skaliert mit `i12Cal` |
+| `I12=<n>mA` | 0…≈ 2200 | Gesamtstrom im 12-V-Pfad (MV89A + Heizung + V8-Zweig), skaliert mit `i12Cal` |
 | `HTR=` | `INH` / `ON` / `TO` | Heizung gesperrt / regulär freigegeben / per Timeout freigegeben (Warnung wurde ausgegeben) |
 | `V12=` | `OK` / `--` | Pegel an D2 (`V12_OK`) |
 
@@ -71,15 +71,17 @@ Ablauf, wie in `04_v5_integration.md` festgelegt:
 6. Fehlt 12 V (`V12_OK` low, Nano nur über USB versorgt), wird der Zustand auf Schritt 1 zurückgesetzt, weil der MV89A abkühlt.
 
 Gemessen wird etwa einmal pro Sekunde: direkt nach jedem PPS, also im ADC-freien Fenster der TIC, und ohne PPS aus `loop()`.
-Die Messung nutzt kurz die 5-V-Referenz (AVCC), wie in `04_v5_integration.md` vorgesehen (≈ 4,9 mA/LSB). Danach wird sofort
-auf die 1,1-V-Referenz der TIC zurückgeschaltet. Mit der 1,1-V-Referenz endete der Messbereich bei G = 100 schon bei ≈ 1,1 A,
-`I_LOCK` = 1,8 A wäre dann nicht messbar.
+Die Messung nutzt **dieselbe interne 1,1-V-Referenz wie die TIC**, es gibt keinen Referenzwechsel.
+Die Hardware verwendet dafür INA180A2 (G = 50) statt INA180A3, das ist eine Entscheidung des Hauptagenten zum früheren Befund T5.
+- Skalierung: 0,5 V/A, also 1,8 A ≙ 0,9 V. Vollausschlag ≈ 2,2 A, Auflösung ≈ 2,15 mA/LSB.
+- ADC-Werte ≥ 1020 (≈ 2,19 A) gelten als Übersteuerung und zählen wie `I12 > I_LOCK`.
+- Gilt `04_v5_integration.md` noch mit INA180A3 und 5-V-Referenz, muss das Dokument nachgezogen werden.
 
 | Befehl | Bereich | Default | EEPROM | Bedeutung |
 |---|---|---|---|---|
-| `v<mA>` | 100 … I_LOCK−1 | 600 | 980/981 | `I_REL`, Freigabeschwelle |
+| `v<mA>` | 100 … I_LOCK−1 | 650 | 980/981 | `I_REL`, Freigabeschwelle |
 | `y<mA>` | I_REL+1 … 20000 | 1800 | 982/983 | `I_LOCK`, Wiedersperrschwelle |
-| `z<mA>` | 500 … 20000 | 5000 | 984/985 | `i12Cal` = Strom bei ADC-Vollausschlag (5,0 V / 1 V/A) |
+| `z<mA>` | 500 … 20000 | 2200 | 984/985 | `i12Cal` = Strom bei ADC-Vollausschlag (1,1 V / 0,5 V/A) |
 | `s1` | – | – | – | speichert wie bisher alle Parameter, jetzt auch v/y/z |
 | `f2` | – | – | – | zeigt zusätzlich `I_REL/I_LOCK/I12cal mA` |
 
@@ -103,14 +105,21 @@ Benötigt: USB-C-PD-Leistungsmesser oder Amperemeter im 12-V-Pfad, serielles Ter
    - Alternativ die Werte einzeln setzen (`g655`, `d32767`, …), dann `s1` und `s2`.
 1. **Strom kalibrieren (`z`):** Bei stabilem Strom die Anzeige `I12=` mit dem Messgerät vergleichen, am besten zweimal: im Warm-up (≈ 1,0–1,5 A) und stationär.
    - Neuer Wert: `i12Cal_neu = i12Cal_alt × I_Messgerät / I12_Anzeige`, z. B. `z5100`, dann `s1`.
-   - Kalibrieren in der Betriebskonfiguration: Ob der Nano 5 V aus dem eigenen Regler oder über USB bezieht, ändert die Referenz um einige Prozent.
+   - Die Kalibrierung ist Pflicht. Die interne 1,1-V-Referenz des ATmega328P streut laut Datenblatt von 1,0 bis 1,2 V (±9 %), dazu kommen Shunt und INA180A2.
+     Die Versorgung des Nano (USB oder Regler) spielt keine Rolle.
 2. **Ströme aufnehmen** (Log mitschreiben), möglichst bei der kältesten Umgebung (15 °C, N5):
    - `I_peak`: Warm-up-Spitze bei gesperrter Heizung (Datenblatt < 1,5 A + V8-Zweig ≈ 0,16 A)
    - `I_off`: stationär, Heizung gesperrt. Dafür direkt nach dem Kaltstart `v100` eingeben (nicht mit `s1` speichern) und
      den Wert zwischen Minute 15 und 20 ablesen. Danach gibt der Timeout frei. Erwartet ≈ 0,51–0,57 A.
-     Anschließend den alten Wert wieder setzen (`v600`).
+     Anschließend den alten Wert wieder setzen (`v650`).
    - `I_on`: stationär, Heizung frei (`HTR=ON`). Erwartet ≈ 0,61–0,76 A.
-3. **`I_REL` setzen:** `I_off(15 °C) + ≈ 50 mA`, deutlich unter dem Strom am Ende des Warm-ups.
+3. **`I_REL` setzen:** `I_off(15 °C) + ≈ 50–80 mA`, deutlich unter dem Strom am Ende des Warm-ups.
+   - **Default 650 mA und die Erwartung dahinter (Arch. Rev. B 3b, nicht gemessen):**
+     - I_off ≈ MV89A stationär 0,35 A (25 °C) bzw. ≈ 0,41 A (15 °C, geschätzt) + V8-Zweig 0,13 A + SMA-Puffer 0,03 A ≈ **0,51–0,57 A**.
+     - Reserve damit 80–140 mA, also ≈ 37–65 LSB, plus ±9 % Referenztoleranz vor der Kalibrierung.
+     - Der frühere Default 600 mA ließ nur 30–90 mA Reserve und hätte bei 15 °C ohne Kalibrierung leicht nur per Timeout freigegeben.
+     - Die Warm-up-Spitze liegt bei < 1,5 A + 0,16 A. Wann der MV89A-Strom während des Warm-ups unter ≈ 0,5 A fällt, ist nicht spezifiziert.
+       Deshalb ist die Messung am Gerät maßgeblich.
    - Ist `I_REL` zu niedrig, wird nur per Timeout freigegeben (Warnung im Log, `HTR=TO`). Dann `I_REL` erhöhen.
    - Ist `I_REL` zu hoch, gibt die Firmware schon im Warm-up frei. Dann kann die Spitze das 2-A-Netzteil überlasten.
 4. **`I_LOCK` setzen:**
@@ -121,7 +130,6 @@ Benötigt: USB-C-PD-Leistungsmesser oder Amperemeter im 12-V-Pfad, serielles Ter
    - Beim Kaltstart steht `HTR=INH`, und `I12` fällt mit der Zeit.
    - Etwa 30 s nachdem `I12` unter `I_REL` gefallen ist, wechselt die Anzeige auf `HTR=ON`.
    - Danach sollte keine Wiedersperre auftreten.
-6. **Referenzwechsel prüfen:** Die ns-Spalte im eingerasteten Betrieb darf keinen Sekundentakt-Versatz gegenüber V4.2-Verhalten zeigen (siehe TODO).
 
 ## 6. DAC/EFC und `gain`
 
@@ -149,7 +157,7 @@ Benötigt: USB-C-PD-Leistungsmesser oder Amperemeter im 12-V-Pfad, serielles Ter
 | T2 | `tempCoeff`, `tempRef` | Kompensation für MV89A und beheizte Kammer (51 °C) neu ermitteln. `tempCoeff` steht auf 0 = aus |
 | T3 | `i12Cal`, `I_REL`, `I_LOCK` | Abschnitt 5 |
 | T4 | `warmUptime` | MV89A erreicht ±5·10⁻⁸ erst nach < 15 min. Prüfen, ob 60 s reichen oder z. B. `w600` besser ist |
-| T5 | Referenzwechsel A6 | Prüfen, dass TIC und Temperaturen durch den Wechsel AVCC → 1,1 V nicht gestört werden. Der AREF-Kondensator hat bis zum nächsten PPS ≈ 1 s Zeit. Falls doch: Messung auf die 1,1-V-Referenz umstellen, mit INA180A2 (G = 50, Messbereich 2,2 A) oder Teiler, und `z` anpassen |
+| T5 | Messbereich A6 | Prüfen, dass `I12` in der Warm-up-Spitze nicht übersteuert (Vollausschlag ≈ 2,2 A) und dass die A6-Messung direkt nach dem PPS die TIC nicht beeinflusst (nur Mux-Wechsel, wie bei A1–A3) |
 
 ## 8. Build
 
@@ -164,7 +172,7 @@ Benötigt: USB-C-PD-Leistungsmesser oder Amperemeter im 12-V-Pfad, serielles Ter
 | | Flash (max. 30720 B) | RAM global (max. 2048 B) |
 |---|---|---|
 | V4.2 | 28588 B (93 %) | 1569 B |
-| V5.0 | 30384 B (98,9 %, Rest 336 B) | 1600 B (+31 B, Stack-Reserve 448 B) |
+| V5.0 | 30372 B (98,9 %, Rest 348 B) | 1600 B (+31 B, Stack-Reserve 448 B) |
 
 Der Flash ist damit fast voll. Weitere Funktionen gehen nur, wenn an anderer Stelle gekürzt wird, z. B. bei den Hilfetexten in `f1`.
 Deshalb teilen sich die Befehle v/y/z einen gemeinsamen Code-Block.

@@ -662,7 +662,7 @@ void get_qErr()
 // *** V5: Heizsperre nach N9 / docs/04_v5_integration.md, wird etwa 1x pro Sekunde aufgerufen:
 //   - direkt nach calculation() (PPS vorhanden), dann ist der ADC bis zum naechsten PPS frei, oder
 //   - aus loop(), wenn > 1,5 s kein PPS kam (Warm-up ohne GPS-Fix, keine 12 V usw.).
-//     Kommt der PPS genau waehrend/kurz nach der Messung zurueck, kann ein einzelner TIC-Wert gestoert sein
+//     Kommt der PPS genau waehrend der Messung (~0,3 ms) zurueck, kann ein einzelner TIC-Wert gestoert sein
 //     (nur beim Wiederkehren des PPS; die Regelung ist dann ohnehin nicht eingerastet).
 // Ablauf: nach Power-On gesperrt -> Freigabe, wenn I12 < iRel fuer >= 30 s, oder nach 20 min Sperre per Timeout
 // (mit Warnung) -> Wiedersperre, wenn I12 > iLock fuer >= 1 s (2 aufeinanderfolgende Messungen).
