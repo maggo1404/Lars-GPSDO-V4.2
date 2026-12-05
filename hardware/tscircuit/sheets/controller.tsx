@@ -103,6 +103,9 @@ const NETS_V5: Record<string, string[]> = {
   I12_SENSE: ["A1.pin25"], // A6 ← INA180 + RC (power/usbpd, N9)
   I2C_SDA: ["A1.pin23"], // A4 → J205
   I2C_SCL: ["A1.pin24"], // A5 → J205
+  // +5V des Nano (A1.27). V4.2: unbeschaltet, IPC-Einpin-Netz '+5C' (v4_2_netlist_jlc.json). V5: speist den
+  // HTR_INH-Pull-up R260 (heater.tsx) → Heizung gesperrt nur, wenn ein Nano steckt und läuft (N9, C-PWR).
+  NANO_5V: ["A1.pin27"],
 }
 
 /** V5-Grobplatzierung [x, y, Rotation] in Boardkoordinaten (Ursprung vorne links), alles Oberseite. */

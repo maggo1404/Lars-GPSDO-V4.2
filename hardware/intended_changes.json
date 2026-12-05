@@ -365,6 +365,327 @@
       "type": "add_part",
       "ref": "TP222",
       "reason": "Testpunkt RF_SMA (SMA-Buchse setzt C-IO)"
+    },
+    {
+      "id": "CHG-PWR-01",
+      "type": "remove_part",
+      "ref": "J3",
+      "reason": "12-V-Klemme entfällt, Versorgung über USB-C PD (R5.1, AP-23)"
+    },
+    {
+      "id": "CHG-PWR-02",
+      "type": "remove_part",
+      "ref": "FB2",
+      "reason": "Eingangsferrit entfällt (ARCH 2, AP-23)"
+    },
+    {
+      "id": "CHG-PWR-03",
+      "type": "remove_part",
+      "ref": "D2",
+      "reason": "Kein Verpolschutz bei USB-C PD (N2)"
+    },
+    {
+      "id": "CHG-PWR-04",
+      "type": "remove_part",
+      "ref": "J11",
+      "reason": "U6/5-V-OCXO-Regler entfällt, MV89A 12 V (R2.1, ARCH 2)"
+    },
+    {
+      "id": "CHG-PWR-05",
+      "type": "remove_part",
+      "ref": "D3",
+      "reason": "5-V-OCXO-Schiene/5-V-Counter entfällt (ARCH 2)"
+    },
+    {
+      "id": "CHG-PWR-06",
+      "type": "remove_part",
+      "ref": "D5",
+      "reason": "5-V-OCXO-Schiene/5-V-Counter entfällt (ARCH 2)"
+    },
+    {
+      "id": "CHG-PWR-07",
+      "type": "remove_part",
+      "ref": "R76",
+      "reason": "5-V-OCXO-Schiene/5-V-Counter entfällt (ARCH 2)"
+    },
+    {
+      "id": "CHG-PWR-08",
+      "type": "remove_part",
+      "ref": "R78",
+      "reason": "5-V-OCXO-Schiene/5-V-Counter entfällt (ARCH 2)"
+    },
+    {
+      "id": "CHG-PWR-09",
+      "type": "remove_part",
+      "ref": "C23",
+      "reason": "5-V-OCXO-Schiene/5-V-Counter entfällt (ARCH 2)"
+    },
+    {
+      "id": "CHG-PWR-10",
+      "type": "remove_part",
+      "ref": "C25",
+      "reason": "5-V-OCXO-Schiene/5-V-Counter entfällt (ARCH 2)"
+    },
+    {
+      "id": "CHG-PWR-11",
+      "type": "remove_part",
+      "ref": "FB3",
+      "reason": "5-V-OCXO-Schiene/5-V-Counter entfällt (ARCH 2)"
+    },
+    {
+      "id": "CHG-PWR-12",
+      "type": "remove_part",
+      "ref": "C27",
+      "reason": "5-V-OCXO-Schiene/5-V-Counter entfällt (ARCH 2)"
+    },
+    {
+      "id": "CHG-PWR-13",
+      "type": "remove_part",
+      "ref": "J4",
+      "reason": "5-V-OCXO-Schiene/5-V-Counter entfällt (ARCH 2)"
+    },
+    {
+      "id": "CHG-PWR-14",
+      "type": "remove_part",
+      "ref": "D9",
+      "reason": "D8/D9 Bestückungsalternativen, nur D8 (04_v5_integration, K5)"
+    },
+    {
+      "id": "CHG-PWR-15",
+      "type": "move_pin",
+      "pin": "D8.1",
+      "from_net": "pin:R21.1",
+      "to_net": "pin:R15.2",
+      "reason": "D8 jetzt BZX84C7V5 SOT-23 (1=A, 2=NC, 3=K) statt 1206 (1=K, 2=A), D9 entfällt (04_v5_integration, K5): Pin 1 = Anode an HTR_SENSE"
+    },
+    {
+      "id": "CHG-PWR-15b",
+      "type": "add_net",
+      "net": "D8_K_NEU",
+      "pins": [
+        "D8.3"
+      ],
+      "reason": "D8 jetzt BZX84C7V5 SOT-23 (1=A, 2=NC, 3=K) statt 1206 (1=K, 2=A), D9 entfällt (04_v5_integration, K5): neuer Pin 3 = Kathode (SOT-23)"
+    },
+    {
+      "id": "CHG-PWR-15d",
+      "type": "merge_nets",
+      "nets": [
+        "D8_K_NEU",
+        "pin:R21.1"
+      ],
+      "reason": "D8 jetzt BZX84C7V5 SOT-23 (1=A, 2=NC, 3=K) statt 1206 (1=K, 2=A), D9 entfällt (04_v5_integration, K5): Kathode D8.3 an HTR_OUT"
+    },
+    {
+      "id": "CHG-PWR-15c",
+      "type": "add_net",
+      "net": "unconnected-(D8-Pad2)",
+      "pins": [
+        "D8.2"
+      ],
+      "reason": "D8 jetzt BZX84C7V5 SOT-23 (1=A, 2=NC, 3=K) statt 1206 (1=K, 2=A), D9 entfällt (04_v5_integration, K5): Pin 2 = NC"
+    },
+    {
+      "id": "CHG-PWR-16",
+      "type": "add_part",
+      "ref": "J260",
+      "reason": "USB-C Power (R5.1/R5.2, AP-23)"
+    },
+    {
+      "id": "CHG-PWR-17",
+      "type": "add_part",
+      "ref": "U260",
+      "reason": "CH224A PD-Trigger 12 V (N4)"
+    },
+    {
+      "id": "CHG-PWR-18",
+      "type": "add_part",
+      "ref": "R262",
+      "reason": "CH224A CFG1 24k (12 V)"
+    },
+    {
+      "id": "CHG-PWR-19",
+      "type": "add_part",
+      "ref": "C260",
+      "reason": "CH224A VHV-Abblockung"
+    },
+    {
+      "id": "CHG-PWR-20",
+      "type": "add_part",
+      "ref": "D260",
+      "reason": "TVS SMBJ15A an VBUS (ARCH 3b)"
+    },
+    {
+      "id": "CHG-PWR-21",
+      "type": "add_part",
+      "ref": "C262",
+      "reason": "VBUS-Puffer 10 µF"
+    },
+    {
+      "id": "CHG-PWR-22",
+      "type": "add_part",
+      "ref": "C263",
+      "reason": "VBUS-Abblockung 100 nF"
+    },
+    {
+      "id": "CHG-PWR-23",
+      "type": "add_part",
+      "ref": "U261",
+      "reason": "eFuse TPS259470A (ARCH 3b)"
+    },
+    {
+      "id": "CHG-PWR-24",
+      "type": "add_part",
+      "ref": "R263",
+      "reason": "eFuse UVLO-Teiler oben"
+    },
+    {
+      "id": "CHG-PWR-25",
+      "type": "add_part",
+      "ref": "R264",
+      "reason": "eFuse UVLO-Teiler unten"
+    },
+    {
+      "id": "CHG-PWR-26",
+      "type": "add_part",
+      "ref": "R265",
+      "reason": "eFuse OVLO-Teiler oben 1"
+    },
+    {
+      "id": "CHG-PWR-27",
+      "type": "add_part",
+      "ref": "R266",
+      "reason": "eFuse OVLO-Teiler oben 2"
+    },
+    {
+      "id": "CHG-PWR-28",
+      "type": "add_part",
+      "ref": "R267",
+      "reason": "eFuse OVLO-Teiler unten"
+    },
+    {
+      "id": "CHG-PWR-29",
+      "type": "add_part",
+      "ref": "R268",
+      "reason": "eFuse ILM 3k (2,5 A)"
+    },
+    {
+      "id": "CHG-PWR-30",
+      "type": "add_part",
+      "ref": "C264",
+      "reason": "eFuse ITIMER"
+    },
+    {
+      "id": "CHG-PWR-31",
+      "type": "add_part",
+      "ref": "C265",
+      "reason": "eFuse DVDT (Soft-Start)"
+    },
+    {
+      "id": "CHG-PWR-32",
+      "type": "add_part",
+      "ref": "R271",
+      "reason": "eFuse Pin 4 (FLT#/PGTH) Pull-down"
+    },
+    {
+      "id": "CHG-PWR-33",
+      "type": "add_part",
+      "ref": "C266",
+      "reason": "eFuse-Ausgangskondensator"
+    },
+    {
+      "id": "CHG-PWR-34",
+      "type": "add_part",
+      "ref": "R272",
+      "reason": "PWR-LED grün Vorwiderstand (ARCH 3b)"
+    },
+    {
+      "id": "CHG-PWR-35",
+      "type": "add_part",
+      "ref": "R273",
+      "reason": "PWR-LED rot Vorwiderstand aus VBUS (ARCH 3b)"
+    },
+    {
+      "id": "CHG-PWR-36",
+      "type": "add_part",
+      "ref": "Q261",
+      "reason": "PWR-LED rot Kurzschluss-FET bei V12 (ARCH 3b)"
+    },
+    {
+      "id": "CHG-PWR-37",
+      "type": "add_part",
+      "ref": "R274",
+      "reason": "V12_OK-Teiler 100k (Nano D2)"
+    },
+    {
+      "id": "CHG-PWR-38",
+      "type": "add_part",
+      "ref": "R275",
+      "reason": "V12_OK-Teiler 68k"
+    },
+    {
+      "id": "CHG-PWR-39",
+      "type": "add_part",
+      "ref": "R276",
+      "reason": "0-Ω-Brücke LED_PWR_R_K -> GND (Bicolor-LED gemeinsame Kathode, J204)"
+    },
+    {
+      "id": "CHG-PWR-40",
+      "type": "add_part",
+      "ref": "R269",
+      "reason": "Shunt 10 mOhm im 12-V-Pfad (N9)"
+    },
+    {
+      "id": "CHG-PWR-41",
+      "type": "add_part",
+      "ref": "U262",
+      "reason": "INA180A2 Strommessung G=50 (N9)"
+    },
+    {
+      "id": "CHG-PWR-42",
+      "type": "add_part",
+      "ref": "C270",
+      "reason": "INA180 Versorgungsabblockung"
+    },
+    {
+      "id": "CHG-PWR-43",
+      "type": "add_part",
+      "ref": "R270",
+      "reason": "RC-Filter I12_SENSE 1k"
+    },
+    {
+      "id": "CHG-PWR-44",
+      "type": "add_part",
+      "ref": "C271",
+      "reason": "RC-Filter I12_SENSE 100 nF"
+    },
+    {
+      "id": "CHG-PWR-45",
+      "type": "add_part",
+      "ref": "Q260",
+      "reason": "Q_INH Heizsperre (N9, ARCH 3b)"
+    },
+    {
+      "id": "CHG-PWR-46",
+      "type": "add_part",
+      "ref": "R260",
+      "reason": "HTR_INH Pull-up nach NANO_5V (N9: Heizung startet gesperrt)"
+    },
+    {
+      "id": "CHG-PWR-47",
+      "type": "add_part",
+      "ref": "R261",
+      "reason": "HTR_INH Pull-down 1M (ohne Nano Heizung frei)"
+    },
+    {
+      "id": "CHG-PWR-48",
+      "type": "add_net",
+      "net": "NANO_5V",
+      "pins": [
+        "A1.27",
+        "R260.1"
+      ],
+      "reason": "Nano +5V (V4.2 Einpin-Netz +5C) speist HTR_INH-Pull-up (N9, C-PWR)"
     }
   ],
   "_examples": [

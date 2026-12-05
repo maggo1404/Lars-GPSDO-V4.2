@@ -115,7 +115,7 @@ const ARRAY_SCH_QY = 2.8
 const V5_SHIFT = { x: 17.5, y: 37.5 } as const
 /** Heizsperre (v5): globales Netz HTR_INH (Nano D4) und 5-V-Pin des Nano (NANO_5V, neu – siehe Kopfkommentar). */
 const HTR_INH = net.HTR_INH
-const NANO_5V = "net.NANO_5V"
+const NANO_5V = net.NANO_5V
 /** Montagelöcher v5 (ARCH 3e, Ecken). H1 bleibt auf GND. */
 const MOUNTING_HOLES_V5 = [
   { name: "H1", x: 4, y: 4, conn: net.GND },
