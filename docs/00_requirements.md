@@ -17,7 +17,12 @@ Quelle: Nutzerinterview 2026-12-05. Basis-Design: Lars Walenius & Paul Versteeg,
 
 ## R2 – OCXO
 - R2.1 Morion **MV89A** (12 V, eigener Ofen) ersetzt CTI OC5SC25 / Bliley NV47M1008.
-- R2.2 Pinbelegung/Footprint/EFC-Bereich/Vref aus Datenblatt, das der Nutzer in `docs/datasheets/` liefert. Bis dahin: als BLOCKER/TBD markieren, Morion-Standarddaten als Annahme kennzeichnen.
+- R2.2 Kein offizielles Datenblatt vorhanden. Quellen: `docs/datasheets/Basteltagebuch-MORION-MV89A_v03.pdf`
+  (DK7JB/DL3OP, Schaltplan S. 22: Anschlüsse UE=+12V, GND, 1Out (RF), Uat (EFC), Ref +5V (Referenzausgang);
+  intern L4940V10-Regler, Außenofen ~80 °C, Innenofen ~83 °C, stationär nach ~8 min).
+  **Nutzervorgabe: EFC (Regelpin) 0–5 V.** Gehäusemaße/Pinraster: die üblichen, im Internet veröffentlichten
+  MV89A-Maße verwenden (Quelle im Design dokumentieren); Pin-Zuordnung vor Fertigung per Messschieber/Durchgangsprüfung
+  am realen Bauteil bestätigen lassen (Checkliste für Nutzer).
 - R2.3 EFC-Ansteuerung (DAC8531 + REF5040 = 0–4,096 V) an den EFC-Bereich des MV89A anpassen (Skalierung/Offset prüfen), Sinusausgang → Logikpegel für 74HC390/74HC4046 und 10-MHz-Ausgang sicherstellen.
 - R2.4 Versorgung: MV89A Warm-up-Strom bei 12 V berücksichtigen.
 
