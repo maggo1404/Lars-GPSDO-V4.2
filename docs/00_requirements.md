@@ -1,0 +1,48 @@
+# GPSDO V4.2 → V5 (tscircuit / MV89A) – Anforderungen
+
+Quelle: Nutzerinterview 2026-12-05. Basis-Design: Lars Walenius & Paul Versteeg, GPSDO V4.2
+(Blog: https://www.paulvdiyblogs.net/2023/06/gpsdo-version-4.html). Lizenz siehe LICENSE.
+
+## Ausgangsmaterial im Repo (keine KiCad-Quellen vorhanden!)
+- `GPSDO V4_2.GERBER.zip` (Gerber, Drill, PCBWay_netlist.ipc, PCBWay_positions.csv)
+- `JLCPCB_production.zip` (bom.csv, positions.csv, netlist.ipc, Gerber)
+- `GPSDO V4_2-BOM.csv`, `GPSDO V4_2-top.pos`, `GPSDO V4_2-bottom.pos`, `ibom.html`
+- Schaltplanbilder: `OCXO.png`, `Heater.png`, `DAC.png`, `Controller.png`, `Power.png`
+- Firmware: `gpsdo_V4_2.ino` (Arduino Nano, DAC8531 über SPI SS=D12, MISO=D9, CLK=D7)
+- QA-PDFs zur BOM
+
+## R1 – Konvertierung
+- R1.1 Design in **tscircuit** (TypeScript/TSX) neu erstellen, rekonstruiert aus IPC-Netzliste + Schaltplan-PNGs + Positionsdaten. Gerber selbst sind nur Referenz für Outline/Platzierung.
+- R1.2 Netzliste des neuen Designs muss gegen die Original-IPC-Netzliste nachvollziehbar abgeglichen werden (Abweichungen nur durch beabsichtigte Änderungen unten).
+
+## R2 – OCXO
+- R2.1 Morion **MV89A** (12 V, eigener Ofen) ersetzt CTI OC5SC25 / Bliley NV47M1008.
+- R2.2 Pinbelegung/Footprint/EFC-Bereich/Vref aus Datenblatt, das der Nutzer in `docs/datasheets/` liefert. Bis dahin: als BLOCKER/TBD markieren, Morion-Standarddaten als Annahme kennzeichnen.
+- R2.3 EFC-Ansteuerung (DAC8531 + REF5040 = 0–4,096 V) an den EFC-Bereich des MV89A anpassen (Skalierung/Offset prüfen), Sinusausgang → Logikpegel für 74HC390/74HC4046 und 10-MHz-Ausgang sicherstellen.
+- R2.4 Versorgung: MV89A Warm-up-Strom bei 12 V berücksichtigen.
+
+## R3 – Heizung (thermische Stabilisierung der Regelelektronik)
+- R3.1 Die PCB-Heizung (68R-2512-Array, AO3400, OPA1641-Regler, LM45) **bleibt** – Zweck: Stabilisierung der gesamten Regelung (DAC, Referenz, TIC) außerhalb des MV89A, siehe Blog.
+- R3.2 Heizelemente (68R 2512 + AO3400) auf die **Rückseite**, werden **von Hand bestückt**.
+- R3.3 Sollwert ggf. an MV89A/Gehäuse anpassen (bisher 51 °C), Grenze PETG (Glasübergang ~75–80 °C) beachten.
+
+## R4 – Fertigung JLCPCB
+- R4.1 **Economic PCBA, nur Oberseite**; alle SMD außer Heizung oben. Basic Parts bevorzugen, Extended minimieren (LCSC-Teilenummern angeben).
+- R4.2 Liefern: Gerber, BOM (JLC-Format mit LCSC#), CPL/Positions (JLC-Format), Liste Handbestückung.
+- R4.3 Arduino Nano und NEO-GPS bleiben **steckbare Module** (Buchsenleisten). GPS-Modul hat eigene SMA-Buchse auf seiner Platine.
+
+## R5 – Anschlüsse / Power
+- R5.1 Versorgung über **USB-C PD** (12-V-Trigger, z. B. CH224K/HUSB238), Leistungsbudget inkl. Warm-up MV89A + Heizung prüfen; ggf. Fallback.
+- R5.2 **Zwei Buchsen**: USB-C nur Power (PD); Nano-USB separat über Panel-Kabel nach außen (Serial-Log).
+- R5.3 10 MHz auf **SMA/BNC** (Board-Buchse, durch Gehäuse).
+- R5.4 **1PPS-Ausgang** + **Status-LEDs** (Power, GPS/PPS, Lock) in der Frontplatte.
+- R5.5 GPS-Antenne: SMA vom GPS-Modul durch Gehäuse zugänglich machen.
+
+## R6 – Gehäuse
+- R6.1 3D-gedruckt, **PETG**, Drucker **Anycubic S1, 250×250 mm** Bauraum.
+- R6.2 Thermische Isolierung: **Doppelwand mit ~5 mm stehendem Luftspalt** (Innengehäuse um Board/OCXO + Außengehäuse), rein gedruckt.
+- R6.3 Parametrisches CAD (CadQuery/Python im Repo, STL/STEP-Export), Bohrungen für alle Anschlüsse aus R5.
+
+## R7 – Prozess
+- Subagenten: Projektplaner, Systemarchitekt, unabhängiger V&V-Planer; Ausführung durch unabhängige Subagenten; Verifikation durch Agenten, die nicht selbst implementiert haben.
+- Tools verfügbar: Node 22 + npm (`tscircuit`, `@tscircuit/cli`), Python 3 + pip (`cadquery`), Pcbparts-MCP (JLC-Suche) im Hauptagenten.
