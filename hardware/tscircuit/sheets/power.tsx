@@ -16,8 +16,7 @@
  * Lage: SMD-Teile über .pos-Mittelpunkt + Rotation. THT-Teile (J3, J4, J11, C21) haben in KiCad den Ursprung an
  * Pin 1, der tscircuit-Footprint in der Mitte → Mittelpunkt aus den IPC-Pinkoordinaten, Rotation so, dass Pin 1
  * wie im Original liegt (Pinreihe senkrecht, Pin 1 hinten = −90°).
- * Unterseite: tscircuit spiegelt die Pads an der lokalen y-Achse; .pos-Rotation bottom wird deshalb so umgerechnet,
- * dass die Padlagen den IPC-Koordinaten entsprechen (siehe bot()).
+ * Unterseite: .pos-Rotation bottom wird so umgerechnet, dass die Padlagen den IPC-Koordinaten entsprechen (bot()).
  *
  * Dioden: KiCad-Pad 1 = Kathode, Pad 2 = Anode (IPC). tscircuit <diode>: pin1 = Anode, pin2 = Kathode.
  * Deshalb sind die Dioden als <chip> mit pinLabels K/A angelegt, damit Ref.Pin 1:1 der IPC entspricht.
@@ -43,13 +42,15 @@ const J4_PIN2 = "net.POWER_J4_PIN2" // NET-(J4-PIN_2): FB3.2, C27.1, J4.2
 /** Oberseite: .pos-Koordinaten → Boardkoordinaten. */
 const top = (x: number, y: number, rot: number) => ({ ...fromKicadPos(x, y), pcbRotation: rot })
 /**
- * Unterseite: x_mm aus v4_2_parts.json (= Platinenkoordinate). tscircuit spiegelt die Pads bei layer="bottom"
- * (x → −x lokal) und dreht danach; KiCad-.pos-Rotation unten ist ebenfalls „von oben gesehen“ angegeben,
- * aber mit gespiegeltem Drehsinn → pcbRotation = 180° − rot (geprüft gegen IPC-Padkoordinaten, siehe check/ap10.tsx).
+ * Unterseite: x_mm aus v4_2_parts.json (= Platinenkoordinate, .pos-PosX gespiegelt). tscircuit spiegelt die Pads bei
+ * layer="bottom" anders als KiCad; empirisch ergibt pcbRotation = .pos-Rotation + 180° für alle 15 Unterseiten-Teile
+ * dieses Sheets Padlagen = IPC-Koordinaten (57 von 60 Pads < 0,6 mm; U7: Pads um 0,8/1,3 mm versetzt, da der
+ * Footprinter "to252" kleiner ist als KiCad TO-252-2-large_tab – Pinzuordnung/Drehung stimmen; geprüft mit
+ * dist/check/ap10/circuit.json).
  */
 const bot = (x: number, y: number, rot: number) => ({
   ...fromKicadPos(x, y),
-  pcbRotation: ((((180 - rot) % 360) + 360) % 360),
+  pcbRotation: (((rot + 180) % 360) + 360) % 360,
   layer: "bottom" as const,
 })
 
@@ -64,8 +65,8 @@ const sch = (x: number, y: number, rot = 0) => ({
 const DIODE = { pin1: "K", pin2: "A" } as const
 const FERRITE = { pin1: "pin1", pin2: "pin2" } as const
 /** Schaltplan senkrecht (Versorgungspin oben), da <chip> kein schRotation für 2-Pin-Teile nutzt. */
-const VERT_K = { topSide: { pins: ["K"], direction: "left-to-right" }, bottomSide: { pins: ["A"], direction: "left-to-right" } } as const
-const VERT_FB = { topSide: { pins: ["pin1"], direction: "left-to-right" }, bottomSide: { pins: ["pin2"], direction: "left-to-right" } } as const
+const VERT_K = { topSide: { pins: ["K"], direction: "left-to-right" as const }, bottomSide: { pins: ["A"], direction: "left-to-right" as const } }
+const VERT_FB = { topSide: { pins: ["pin1"], direction: "left-to-right" as const }, bottomSide: { pins: ["pin2"], direction: "left-to-right" as const } }
 
 const PowerV42 = () => (
   <>

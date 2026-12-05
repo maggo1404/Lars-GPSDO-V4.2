@@ -25,7 +25,10 @@ export const BOARD_SIZE: Record<Variant, { width: number; height: number }> = {
  * Globale Schienen (ARCH 4, Netznamen-Konvention: [A-Z][A-Z0-9_]*).
  * Verwendung in Sheets: connections={{ pin1: net.V12 }} bzw. "net.V12".
  */
-export const GLOBAL_NETS = ["GND", "V12", "V8", "VCC_LOGIC", "VCC_NEO", "V_REF", "VBUS", "V12_RF"] as const
+export const GLOBAL_NETS = [
+  "GND", "V12", "V8", "V8_ADJ", "VCC_LOGIC", "VCC_NEO", "V_REF", "VBUS", "V12_RF",
+  "V5_OCXO", "CLK10M", "F_ADJUST", "DAC_DIN", "DAC_SCLK", "DAC_SYNC",
+] as const
 export type GlobalNet = (typeof GLOBAL_NETS)[number]
 export const net = Object.fromEntries(GLOBAL_NETS.map((n) => [n, `net.${n}`])) as Record<GlobalNet, string>
 
@@ -37,10 +40,15 @@ export const isValidNetName = (name: string) => /^[A-Z][A-Z0-9_]*$/.test(name)
  * V4.2 Edge_Cuts: X 59,5…159,854, Y 84,9…164,9 (KiCad, Y nach unten) [V4.2].
  * .pos-PosY und IPC-Y tragen bereits das umgekehrte Vorzeichen (Y nach oben); die Vorderkante (KiCad Y 164,9)
  * liegt also bei PosY −164,9 → pcbY 0.
- * Rotation: beide CCW in Grad; Unterseiten-Rotation und Footprint-Nulllagen je Bauteil prüfen (RK10).
+ * Rotation: beide CCW in Grad. UNTERSEITE (layer="bottom"): tscircuit vertauscht Pin 1/2 gegenüber KiCad →
+ * pcbRotation = .pos-Rotation + 180° (empirisch in AP-10 und AP-13 nachgemessen), siehe botRot().
+ * Dioden: tscircuit-<diode> hat pin1 = Anode, KiCad/IPC Pad 1 = Kathode → als <chip> mit pinLabels K/A abbilden.
  */
 export const V42_ORIGIN_POS = { x: 59.5, y: -164.9 } as const
 export const fromKicadPos = (x: number, y: number) => ({
   pcbX: Math.round((x - V42_ORIGIN_POS.x) * 1e4) / 1e4,
   pcbY: Math.round((y - V42_ORIGIN_POS.y) * 1e4) / 1e4,
 })
+
+/** Unterseiten-Rotation: KiCad-.pos-Rotation → tscircuit pcbRotation (siehe Kommentar oben). */
+export const botRot = (posRot: number) => (((posRot + 180) % 360) + 360) % 360
