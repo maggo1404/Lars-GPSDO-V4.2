@@ -1,0 +1,297 @@
+# AP-27 Prüfbericht – Schaltplan V5 (Meilenstein M2, Gate G2)
+
+| | |
+|---|---|
+| Datum | 2026-12-05 |
+| Prüfer | unabhängiger Prüf-Agent AP-27 (an keinem Paket C-RF/C-PWR/C-IO/C-FW beteiligt) |
+| Ersteller | Pakete C-RF (AP-20/22), C-PWR (AP-23 + N9), C-IO (AP-24), C-FW (AP-25), Hauptagent (index.tsx, config.ts, intended_changes.json) |
+| Geprüfter Stand | HEAD `43207f7` (Arbeitsbaum sauber, nur zusätzlich `hardware/tscircuit/check/ap27.tsx` vom Prüfer) |
+| Werkzeuge | Node v22.23.5, tscircuit 0.0.3313, @tscircuit/cli 0.1.2497, Python 3 (nur Standardbibliothek). arduino-cli nicht installiert |
+| Grundlage | 00_requirements (R1–R7, N1–N11), 03_verification_plan (VV-01/06/08, G2), 04_v5_integration, 02_system_architecture Rev. B, Morion MV89 Rev. 1/2012 [DS], parts_selection.md |
+
+Vom Prüfer angelegt: nur `hardware/tscircuit/check/ap27.tsx` (Gesamtboard wie `index.tsx`, Variante per Prop, `routeRemaining={false}`)
+und dieser Bericht. Keine Design-Datei geändert. Hilfsskripte (unabhängiger Diff, Rechenblatt) liegen im Anhang B/C im Wortlaut.
+
+**Hinweis zur Quellenlage:** Die Datenblätter von CH224A und TPS25947 lagen weder im Repo noch waren sie abrufbar. Aussagen dazu
+beruhen auf den im Code genannten Annahmen (1,20-V-Schwellen, I_LIM = 7500 A·Ω / R_ILM) und sind als [A] markiert.
+Die MV89A-Werte stammen aus [DS].
+
+## Ergebnis je Prüfpunkt
+
+| # | Prüfpunkt | Ergebnis |
+|---|---|---|
+| 1a | `npx tsci check netlist index.tsx` (v5 Default) | **PASS**: 0 Errors, 0 Warnings |
+| 1b | `npm run typecheck` | **PASS**: Exit 0, keine Meldung |
+| 1c | `tsci build check/ap27.tsx` v5 / v42 (`--ignore-errors`, ohne Autorouting) | **PASS**: Exit 0. v5: 243 Bauteile, 0 `source_*_error`. Nur Layoutfehler (31 Footprint- und 19 Courtyard-Überlappungen, 600 offene Ports), die erwartungsgemäß erst in Phase D relevant sind |
+| 2 | Netzlisten-Diff v5 gegen `v4_2_netlist_jlc.json` + `intended_changes.json` | **PASS**: 0 unerklärte Abweichungen, 106/106 Einträge angewendet, 0 ohne Wirkung. Unabhängig nachgeprüft (eigenes Paarvergleichsskript, Anhang B): 418 gemeinsame Pins, 0 Split/Merge. Fachliche Durchsicht der Änderungsliste: alle Einträge begründet, 4 Anmerkungen (A-01 bis A-04) |
+| 3 | v42-Regression (`--changes none`) | **PASS**: 0 Abweichungen (161 Netze, 476 Pins, 189 Bauteile). Gegenprobe Anhang B: 476 Pins, 0 Split/Merge |
+| 4a | EFC gegen MV89A 0–5 V | **PASS** (mit Minor F-07, F-08) |
+| 4b | 10 MHz: Last, Squarer, SMA, OPA690 | **PASS** (Info F-14, F-15) |
+| 4c | Power: CH224A, eFuse, Budget, Regler | **FAIL**: Major F-01 (UVLO falsch berechnet), Major F-02 (Einschaltstrom gegen 12 V/2 A), Minor F-03, F-04, F-05 |
+| 4d | Heizsperre, V_GS, INA180A2 | **PASS** (Minor F-09, Info F-16, F-17) |
+| 4e | PWR-LED-Logik | **PASS** (Minor F-10) |
+| 4f | Pegelkonflikte 5 V / 3,3 V, I²C | **PASS mit Auflage**: Minor F-11 (I²C-Pegel), Info F-18 (DAC-Eingänge, Altlast V4.2) |
+| 5 | Firmware gegen Hardware (VV-08, Inspektion) | **PASS**: Pins und Umrechnung stimmen, Logik entspricht 04_v5_integration. Minor F-09 (Kommentar), Kompilierung nicht geprüft (F-19) |
+| 6 | TBD-VERIFY-Stellen | 9 Fundstellen an 7 Themen, davon 6 Fertigungsblocker (Tabelle unten) |
+
+**Gesamturteil M2/G2: bedingt, derzeit FAIL wegen F-01 und F-02.** Die Netzliste ist vollständig und nachvollziehbar
+(VV-01 PASS, Regression PASS). Zwei Auslegungsfehler im Versorgungseingang (UVLO-Teiler, Soft-Start gegen ein 12-V/2-A-Netzteil)
+müssen vor Phase D behoben oder per Rechnung mit Datenblatt widerlegt werden. Beide Korrekturen ändern nur Bauteilwerte,
+keine Netze.
+
+## Befundliste
+
+| ID | Schwere | Punkt | Befund | Korrekturvorschlag |
+|---|---|---|---|---|
+| **F-01** | **Major** | 4c | **eFuse-UVLO ist falsch berechnet.** `usbpd.tsx` gibt an: 1,20 V · (1 + 33k/4k7) = 10,8 V. Tatsächlich ergibt das **9,63 V**. Damit liegt die Schwelle nur 0,2 V über einer 9-V-PDO-Quelle an ihrer +5-%-Grenze (9,45 V). Mit 1-%-Widerständen und Schwellentoleranz ist ein Einschalten an 9 V möglich. Das verletzt N4 („fehlt 12 V → keine Versorgung“). Bei 9 V fiele zudem V8 aus der Regelung (LM317 braucht ≈ 10 V), und der MV89A läge außerhalb von 12 V ±5 %. Ob der CH224A ohne 12-V-PDO auf 9 V ausweicht, ist nicht belegt (Datenblatt fehlt). | R264 4,7k → **4,12 kΩ (E96) → 10,81 V** oder 4,3 kΩ → 10,41 V. Schwelle und Hysterese gegen das TPS25947-Datenblatt prüfen. Bedingung: UVLO_fallend > 9,45 V und UVLO_steigend < 11,4 V − Spannungsabfall. Kommentar korrigieren |
+| **F-02** | **Major** | 4c | **Einschaltstrom unvereinbar mit 12 V/2 A (N9) und eventuell mit ILIM.** Hinter der eFuse hängen ≈ 0,56 mF direkt an V12/VCC_OCXO (C21 330 µ, C19 100 µ, C34 100 µ, C220/C266/C20 je 10 µ). Hinter U7/U8/U9 kommen ≈ 0,2 mF dazu. Der MV89A zieht beim Kaltstart sofort bis 1,5 A [DS]. Mit dem Soft-Start-Ziel des Codes (5–10 ms) wird das: I = C·dV/dt ≈ 1,34 A (5 ms) bzw. 0,67 A (10 ms), plus 1,5 A plus ≈ 0,2 A Logik, zusammen **≈ 2,4–3,0 A**. Das liegt über 2 A Netzteilnennstrom (PD-Quelle: OCP/Hard-Reset, Neustartschleife möglich) und bei 5 ms über ILIM 2,5 A (eFuse begrenzt und schaltet nach ITIMER ab). C265 = 22 nF ist nicht gegen eine Datenblattformel belegt. | Rampe **≥ 25–30 ms** auslegen (0,56 mF · 12 V / 25 ms = 0,27 A → Summe ≈ 2,0 A). C265 nach der TPS25947-dVdt-Formel neu bestimmen. Zusätzlich C21 von 330 µF auf 100 µF reduzieren (Option K7 der parts_selection) und den Abfall an Us bei 1,5 A neu nachweisen. Messung M1/M2 mit einem echten 12-V/2-A-PD-Netzteil verbindlich machen |
+| F-03 | Minor | 4c | **Leistungsbudget B1 knapp verletzt.** Die Kaltstartspitze mit Heizsperre beträgt nach Arch. 1,66 A = 83 % von 2 A. Nach Prüferschätzung des V8-Zweigs (Nano 40, VCC_LOGIC 90 inkl. Squarer-Querstrom, 74ACT244 an 50 Ω und PPS-LED, NEO 70, OPA690 13 mA, zusammen ≈ 215 mA) sind es 1,72 A = 86 %. VV-06 B1 verlangt ≤ 80 %. Ohne Nano (Heizung frei) wären es ≈ 1,98 A. | Akzeptanz durch den Nutzer dokumentieren (N9 legt 2 A fest), da der Wert < 1,5 A [DS] ein Maximalwert ist. Alternativ Netzteil ≥ 2,5 A empfehlen (Gehäuseaufdruck). M1 misst die Ist-Spitze |
+| F-04 | Minor | 4c | **VBUS-Kapazität vor der eFuse = 11,1 µF** (C260 1 µ + C262 10 µ + C263 100 n). Das liegt über dem VV-06-Kriterium B2 (≤ 10 µF, USB-C cSnkBulk). Effektiv ist es wegen DC-Bias etwas weniger, nominell aber über der Grenze. | C262 auf 4,7 µF (1206, 50 V) reduzieren. Summe dann ≈ 5,8 µF |
+| F-05 | Minor | 4c | **U7 (LM317, TO-252) Sperrschichttemperatur hängt am Layout.** P = (12,6 − 8,07 V) · 0,215 A = 0,97 W worst case (typ. 0,63 W). Bei T_Board 50 °C (Zone P, Außengehäuse) ergibt θJA 50 K/W 99 °C (PASS). Mit Mindestkupfer (θJA ≈ 80 K/W) sind es 128 °C (FAIL gegen 110 °C). U8 (0,28 W, 75 °C) und U9 (0,21 W, 69 °C) sind unkritisch. | Auflage Phase D: Kupferfläche am Tab von U7 ≥ 1 in² (≈ 6,5 cm², beidseitig mit Vias), damit θJA ≤ 50 K/W. Nachweis in VV-06 mit Datenblattwert |
+| F-06 | Minor | 2 | **Netzlisten-Export ignoriert `source_component_internal_connection`.** Die SOT-223-Laschen von U8/U9 (`pin2_internal_1`) erscheinen als unbeschaltete Einpin-Netze, ebenso die zweiten Schirmpads von J260. Mit `--strict-nc` meldet der Diff deshalb 2 Abweichungen (v42 und v5). Elektrisch sind die Pads intern verbunden, das Werkzeug zeigt das aber nicht. Ob der Autorouter das Laschenpad anschließt, ist ungeprüft. | `scripts/circuit_to_netlist.mjs` um interne Verbindungen erweitern (Union über `source_port_ids`). In Phase D prüfen, ob das Laschenpad Kupfer zu VO hat (Wärmeableitung U8/U9) |
+| F-07 | Minor | 4a | **Hohe Quellimpedanz am EFC.** F_ADJUST hat ≈ 24 kΩ Thevenin (V4.2: ≈ 4 kΩ). Der Eingangswiderstand des MV89A-Uin ist nicht spezifiziert ([A] ≥ 100 kΩ). Bei 100 kΩ sinkt V_EFC um den Faktor 0,805 (Mitte 2,48 → 2,00 V), bei 47 kΩ um 0,66. Das ergibt Offset und Hubverlust, und dessen Temperaturgang geht direkt in die Frequenz ein. | Uin-Eingangswiderstand bei O3 messen. Liegt er unter ≈ 1 MΩ: Teiler und R102 um Faktor 3–5 niederohmiger dimensionieren (Last auf Uref dann ≈ 0,2 mA, noch ≤ 1 mA [A]) oder einen Puffer vorsehen |
+| F-08 | Minor | 4a | **Schmaler Abgleichbereich.** RV2 verschiebt die EFC-Mitte nur zwischen 2,33 und 2,63 V. Erreichbar sind insgesamt 1,83–3,12 V, mit Code 10–90 % (E1) 1,93–3,02 V. Liegt der Sweet-Spot des Exemplars ([A] 2,0–3,0 V, nicht im [DS]) außerhalb, müssen die von JLC bestückten R103/R104 von Hand getauscht werden. | O3 (Sweet-Spot messen) vor der Bestellung abschließen und R103/R104 danach festlegen, oder RV2 auf 20–50 kΩ mit angepassten Festwiderständen vergrößern |
+| F-09 | Minor | 4d/5 | **Firmware-Kommentar widerspricht der Hardware.** `gpsdo_v5.ino` Z. 123 sagt: „ohne Firmware/Reset: Pin hochohmig, Pull-down an Q_INH → Heizung frei“. Die Hardware (R260 100k nach NANO_5V, R261 1M) **sperrt** die Heizung aber bei Reset und Bootloader, solange ein versorgter Nano steckt. Frei ist sie nur ohne Nano. Auch Arch. 3b („ohne Firmware ist die Heizung freigegeben, Pull-down“) beschreibt den alten Stand. Die Funktion ist richtig und N9-konform, nur die Doku ist inkonsistent. | Kommentar Z. 123 und Arch. 3b an die Lösung R260/R261 (CHG-PWR-46/47/48) anpassen |
+| F-10 | Minor | 4e | **Rote PWR-LED bei 5 V sehr dunkel.** (5 − 1,9 V)/4,7 kΩ = 0,66 mA, grün bei 12 V = 2,1 mA. Der Fehlerfall „USB-C ohne 12 V“ ist damit schlecht erkennbar. | R273 4,7k → 2,2 kΩ (1,4 mA bei 5 V; bei 12 V 5,5 mA über Q261, 65 mW in R273, unkritisch) |
+| F-11 | Minor | 4f | **I²C-Pegel 5 V gegen 3,3 V.** `Wire.begin()` aktiviert die internen AVR-Pull-ups (≈ 30–50 kΩ nach 5 V) an A4/A5. J205 führt diese Leitungen und VCC_LOGIC = 5 V zum qErr-Modul (NEO, 3,3-V-Logik). Der AVR verlangt V_IH ≥ 0,7·VCC = 3,5 V. Ein auf 3,3 V hochgezogener Bus liegt also außerhalb der Spezifikation (Lesefehler), und die 5-V-Pull-ups speisen in die 3,3-V-Seite ein. Bisher war das eine Altlast ohne Wirkung, weil A4/A5 in V4.2 unbeschaltet waren. Mit J205 ist es neu wirksam. | Pegelwandler auf der Platine (2× BSS138 + 4k7 nach 3,3 V/5 V oder PCA9306) oder Spezifikation „Modul mit 5-V-tolerantem I²C und eigenem Regler“ an J205 dokumentieren. Interne Pull-ups in der Firmware nach `Wire.begin()` abschalten |
+| F-12 | Info | 2 | Widersprüchliche Quellen: parts_selection.md (D03: „D9 BZX84C7V5, D8 entfällt“) gegen 04_v5_integration (D8 bleibt als BZX84C7V5, D9 entfällt). Umgesetzt ist die 04-Variante, die laut 04 Vorrang hat (CHG-PWR-14/15). | parts_selection.md nachziehen |
+| F-13 | Info | 2 | Bewusste Abweichungen von Arch. Rev. B, alle durch 04_v5_integration gedeckt: OPA690 aus V8 mit V8/2-Bias statt `V12_RF`/6 V. Squarer als LVC2GU04 (zwei ungepufferte Stufen) statt LVC1GU04 + LVC1G04. L1 10 µH 0805 statt 47 µH. INA180A2 (G = 50) statt A3. | Architektur nachziehen (Rev. C) |
+| F-14 | Info | 4b | Squarer: Kriterium P2 (≥ 2 Vss am Logikeingang) ist formal nicht erfüllt (1,12–1,78 Vss). Die Stufe arbeitet aber als selbstvorgespannter Linearverstärker (R222 1 MΩ, Arbeitspunkt ≈ V_CC/2) und braucht keine Logikschwellen. 2,5 V ± 0,56…0,89 V entspricht 1,61–3,39 V und liegt innerhalb der Rails. Funktional ist das gleichwertig zu einer Komparatorstufe. Der Querstrom eines LVCU04 im Linearbetrieb bei 5 V (geschätzt 5–15 mA) ist in keinem Budget enthalten. | Bei M5 Tastverhältnis und Pegel an CLK10M (U12.1) messen. In Phase D einen Serien-R (33–47 Ω) an U203.4 vorsehen, weil die Leitung zur Kammer (U12) ≈ 70 mm lang ist |
+| F-15 | Info | 4b | Gesamtlast am RF-Pin des MV89A: 49,9 Ω ∥ 4,7 kΩ ∥ (100 Ω + C_in Squarer 5–25 pF) ergibt **48,6–49,3 Ω** (−1,3 … −2,8 %), also innerhalb 50 Ω ±5 % [DS]. Die Rückwirkung vom SMA ist durch den OPA690 entkoppelt. | – |
+| F-16 | Info | 4d | Integrator-Windup: Während der Sperre läuft der PI-Regler (C17 22 µF, R20 10 MΩ, τ = 220 s) bis zur D8-Klemme (≈ 8 V) hoch. Nach der Freigabe liegt sofort volle Heizleistung an (3,18 W), und der Regler baut den Windup erst über Minuten ab. Ein Überschwingen der Kammer über 51 °C ist möglich. | Bei M3 das Überschwingen nach der Freigabe protokollieren. Bei Bedarf in der Firmware stufenweise freigeben (Pulspaket) |
+| F-17 | Info | 4d | Beim Einschalten steigen V12 und damit der OPA1641 vor NANO_5V (LM317 → Nano-Regler). Die Heizung kann einige ms ungesperrt sein. Bei 0,27 A ist das unkritisch. | – |
+| F-18 | Info | 4f | Altlast V4.2, unverändert: Der Nano treibt D7/D9/D12 im Push-Pull-Betrieb mit 5 V. Der DAC8531 wird aber aus V_REF = 4,096 V versorgt (Abs.-Max. Digitaleingang V_DD + 0,3 V = 4,4 V). Über die ESD-Dioden fließt Strom in V_REF (REF5040 muss ihn aufnehmen), besonders an SYNC, das im Ruhezustand high ist. Nicht Gegenstand der V5-Änderung, aber Risiko für V_REF und damit für Heizungssollwert und EFC. | Optional Serienwiderstände 1–2,2 kΩ in DAC_DIN/SCLK/SYNC nahe U15 (Zone H) oder Open-Drain-Ansteuerung in der Firmware (die Pull-ups R95/R96 sind schon vorhanden; für SYNC fehlt einer) |
+| F-19 | Info | 5 | VV-08 Kompilierung: arduino-cli ist nicht installiert, die Kompilierung wurde deshalb nicht geprüft (nur Inspektion). Die Konstruktorreihenfolge `DAC8531 mydac(12, 9, 7)` hängt von der Bibliotheksversion ab (DAC8551 ≥ 0.3.0: select, data, clock). | Kompiliertest in VV-08 nachholen. Versionsprüfung per `#if`/`static_assert` auf die Bibliotheksversion einbauen |
+| F-20 | Info | 4c | Bei einer Fehlkonfiguration des CH224A, die 15/20 V anfordert, schützt die eFuse per OVLO (13,76 V). Die TVS SMBJ15A (V_BR ≥ 16,7 V) leitet an 20 V aber dauerhaft und wird überlastet. Das unterstreicht, wie wichtig der Datenblattnachweis für CFG1 ist (TBD-Tabelle Nr. 5). | Siehe TBD-Tabelle. Alternativ TVS SMBJ20A (V_WM 20 V), weil die eFuse-OVLO den 12-V-Pfad ohnehin schützt. Die Abs.-Max. von IN der eFuse muss dann über der Klemmspannung liegen |
+
+## 2. Durchsicht der Änderungsliste (106 Einträge)
+
+Jeder Eintrag wurde im Ziel-Netz nachgeprüft (siehe Netzauszug in Anhang A) und einer Anforderung oder Architekturstelle zugeordnet.
+
+| Gruppe | Einträge | Deckung | Bewertung |
+|---|---|---|---|
+| IO: J9 → J204, J202–J205, U205 + R240–R245, C240/C241, Q240 + R246–R248, Nano D2/D4/A6/A4/A5 | CHG-IO-01…23 | R5.3, R5.4, N9, Arch. 3c, 04 | OK. 74ACT244: 1OE/2OE auf GND, 2A-Eingänge auf GND, 2Y offen. 4 × 200 Ω ∥ = 50 Ω, 2,5 V an 50 Ω (≥ 2,4 V Hi-Z erfüllt). Die PPS-Last durch zusätzliche 100k/1k-Zweige ist unkritisch |
+| RF: U10/U11/C35/R81/R82 → U200 MV89A, R80 an V12 (10 mΩ), JP220/EFC_DIV_TOP, FB220, C220, TP220/221, Squarer, OPA690-Puffer | CHG-RF-01…32 | R2.1, R2.3, N6, N8, Arch. 3a, 04 (OPA690 an V8) | OK. Anmerkung **A-01**: R80 (10 mΩ, nur MV89A) und R269 (10 mΩ, gesamt) messen beide. R80 ist damit nur noch ein Messpunkt; er ist zulässig, aber eigentlich verzichtbar (Arch.: „0 Ω zulässig“) |
+| PWR: J3/FB2/D2/J11/D3/D5/R76/R78/C23/C25/FB3/C27/J4 entfallen; D9 entfällt, D8 als SOT-23 neu verdrahtet; USB-C/CH224A/TVS/eFuse/LED-Logik/V12_OK/Shunt/INA180/Q_INH | CHG-PWR-01…48 | N2, N4, N9, R5.1, R5.2, Arch. 3b, 04 | OK in der Topologie. **A-02**: C262 → F-04. **A-03**: R260 an NANO_5V (CHG-PWR-46/48) weicht vom Wortlaut der Arch. 3b ab. Die Lösung ist fachlich besser (N9: gesperrt ab Power-On), erfordert aber Doku-Nachzug (F-09). **A-04**: R264-Wert falsch (F-01). Das ist eine Wert-, keine Netzänderung |
+
+Nicht in der Liste, aber zulässig, weil ohne Netzwirkung: Wertänderungen R83 10k → 1k5, R103/RV2/R104 (56k/10k/62k), L1 10 µH,
+FB4/FB6/FB7 600 Ω, D4/D6 als SOD-123, Seitenwechsel (C15 u. a. nach oben). R5.2 ist erfüllt: CC1/CC2 gehen nur an U260, und
+D+/D− des USB-C sind nicht vorhanden (6-Pin-Buchse).
+
+## 4. Elektrische Analyse (eigene Rechnung, Anhang C)
+
+### a) EFC (DAC8531 + REF5040, Hybridteiler, R102 100k, R103 56k / RV2 10k / R104 62k)
+`V_EFC = V_th·R102/(R102+R_th) + V_DAC·k`, `k = R_th/(R102+R_th)`
+
+| REFSEL | RV2 | V_th | R_th | k | EFC-Bereich (Code 0…FFFF) | Mitte 0x7FFF |
+|---|---|---|---|---|---|---|
+| 1-2 Uref 5,0 V (Default) | unten | 2,420 V | 32,0k | 0,2424 | 1,833–2,826 V | 2,330 V |
+| 1-2 | Mitte | 2,615 V | 32,0k | 0,2422 | 1,982–2,974 V | 2,478 V |
+| 1-2 | oben | 2,810 V | 31,5k | 0,2397 | 2,137–3,119 V | 2,628 V |
+| 2-3 V_REF 4,096 V | unten/Mitte/oben | 1,984/2,144/2,304 V | ≈ 32k | ≈ 0,242 | 1,503–2,733 V gesamt | 2,000/2,121/2,243 V |
+
+- Hub 0,98–0,99 V. LSB = 62,5 µV · 0,242 = **15,1 µV ≙ 1,5·10⁻¹²** bei 1·10⁻⁷/V (Minimum aus [DS]) bzw. 3,0·10⁻¹² bei 2·10⁻⁷/V.
+  E2 (≤ 1·10⁻¹¹, Ziel ≤ 5·10⁻¹²): **PASS**. Ziehbereich über den DAC ±50 ppb (bei Min.-Steilheit).
+- Lage in 0–5 V: Mit Toleranzen (Uref ±2 % [A], R 1 %, RV2 ±10 %) bleibt sie in ≈ 1,8–3,2 V, also weit innerhalb 0–5 V: **PASS**.
+- E3 Uref-Last 39 µA (≤ 1 mA [A]): **PASS**. E4 Last am DAC ≥ 100 kΩ (≥ 2 kΩ): **PASS**. Filter τ = 24,2 kΩ · 4,7 µF = 0,11 s.
+- Offen: F-07 (Quellimpedanz gegen unbekanntes R_in) und F-08 (Abgleichbereich gegen unbekannten Sweet-Spot).
+
+### b) 10 MHz
+- Pegel [DS] +7 ±2 dBm an 50 Ω entspricht **1,12 / 1,42 / 1,78 Vss**.
+- Last am RF-Pin: **48,6–49,3 Ω** (F-15): **PASS**.
+- Squarer U203 (LVC2GU04 an 5 V, R222 1 MΩ, Arbeitspunkt ≈ 2,5 V):
+  - Am Eingang liegen 99–100 % der OCXO-Amplitude (100 Ω gegen C_in), also 1,61–3,39 V.
+  - Die statischen Schwellen (V_IL ≈ 0,2–0,3·V_CC, V_IH ≈ 0,7–0,8·V_CC) werden nicht erreicht. Das ist für einen linear vorgespannten ungepufferten Inverter auch nicht nötig.
+  - Zwei Stufen ergeben ein Rail-to-Rail-Signal an CLK10M für den 74HC390.
+  - Ergebnis **PASS** (Info F-14).
+- SMA-Puffer U206 OPA690 aus V8 = 1,25·(1 + 1200/220) = **8,07 V**, Bias 4,03 V, G = 2 (DC 1), 49,9 Ω Rückwärtsterminierung:
+  - Ausgang 2,24–3,56 Vss → 2,25…5,81 V. Headroom zu den Ausgangsgrenzen (≈ 1,1 V von den Rails) ≥ 1,1 V. Eingang 3,14…4,92 V im Gleichtaktbereich (≈ 1,5…6,5 V).
+  - I_peak 20 mA (≪ 190 mA). Benötigte Slewrate 112 V/µs (≪ 1800 V/µs). Bandbreite bei G = 2 ≈ 220 MHz (≫ 10 MHz).
+  - DIS an V+ heißt dauerhaft aktiv. Rf 390 Ω (DB-Empfehlung ≈ 402 Ω).
+  - Am SMA liegt der OCXO-Pegel 1:1: **+5…+9 dBm an 50 Ω (Ziel +7 ±2 dBm): PASS**.
+  - Die Versorgung aus V8 statt V12 ist **sinnvoll**, weil 12,6 V das Versorgungsmaximum des OPA690 überschreiten würden (04_v5).
+
+### c) Power
+- **CH224A:** CFG1 = 24 kΩ → 12 V (Tabelle vom CH224K übernommen), VHV direkt an VBUS, CFG2/CFG3/DP/DM/PG offen. **Ohne Datenblattbeleg nicht prüfbar** (TBD-Tabelle Nr. 5, Fertigungsblocker).
+- **eFuse TPS259470A** (Annahme 1,20 V / 7500 A·Ω):
+  - UVLO = **9,63 V** statt der dokumentierten 10,8 V (**F-01**).
+  - OVLO = 1,2·(1 + 104,7k/10k) = **13,76 V**: Bezogen auf 12,6 V max bleiben 1,16 V Abstand, und der Wert liegt unter V_WM 15 V der TVS. PASS.
+  - ILIM = 7500/3000 = **2,5 A**: gegen die Spitze 1,66–1,93 A sind das +30–50 % Reserve. PASS, aber beim Einschalten F-02.
+  - Gegen 12 V ±5 %: Kein Fehlauslösen zwischen 11,4 und 12,6 V. PASS.
+- **Budget 12 V/2 A mit Heizsperre:** 1,66 A (Arch.) bzw. 1,72 A (Prüfer) entsprechen 83–86 % (B1 ≤ 80 %: **F-03**). Stationär ≈ 0,6–0,9 A. Einschaltvorgang **F-02**.
+- **Regler bei 12 V (12,6 V):**
+
+| Regler | Last (worst) | P | T_j bei T_Board 50 °C | Bewertung |
+|---|---|---|---|---|
+| U7 LM317 TO-252, 12 → 8,07 V | 215 mA | 0,85 W (0,97 W) | 92 °C (99 °C) @ 50 K/W; 128 °C @ 80 K/W | PASS nur mit Kupferfläche (F-05) |
+| U8 AMS1117-5.0, 8,07 → 5 V | 90 mA | 0,28 W | 75 °C @ 90 K/W | PASS |
+| U9 AMS1117-5.0, 8,07 → 5 V | 70 mA | 0,21 W | 69 °C @ 90 K/W | PASS |
+
+  Die Mindestlast von U7 ist durch R79 sichergestellt (1,25 V / 220 Ω = 5,7 mA). Die Dropout-Reserve von U8/U9 beträgt 3 V.
+
+### d) Heizsperre
+- **Logik** (Q260 AO3400A zieht HTR_GATE auf GND, wenn HTR_INH high ist):
+
+| Zustand | HTR_INH | Heizung |
+|---|---|---|
+| Power-On, Reset, Bootloader mit versorgtem Nano | 5 V · 1M/1,1M = **4,55 V** (R260/R261) | gesperrt |
+| Firmware aktiv | D4 = HIGH (gesperrt) / LOW (frei) | wie Firmware |
+| Kein Nano | 0 V (R261) | frei, wie V4.2 |
+| Nano nur über USB, ohne 12 V | high | gesperrt; ohne V12 ohnehin aus |
+
+  Das ist **N9-konform**. Gegenüber der Arch. ist es eine Verbesserung, die Doku ist nachzuziehen (F-09).
+- **V_GS:**
+  - Q260: 4,55–5,0 V (V_th ≤ 1,45 V, Abs.-Max. ±12 V). PASS.
+  - Q1–Q9: Das Gate ist durch D8 BZX84C7V5 auf HTR_SENSE + 7,0…7,9 V geklemmt, also ≤ **8,4 V**; gesperrt 0 V. PASS (H3: < 12 V).
+  - Q261: 4,61–5,10 V. PASS.
+- **INA180A2** (G = 50, R269 10 mΩ, VS = VCC_LOGIC):
+  - 0,5 V/A. 1,8 A → 0,90 V.
+  - Vollausschlag bei interner Referenz 1,0/1,1/1,2 V: 2,0/2,2/2,4 A. I_LOCK 1,8 A bleibt auch im ungünstigsten Fall auflösbar.
+  - LSB 2,15 mA. Gleichtakt 12 V im Bereich −0,2…26 V (unabhängig von VS). VS 5 V im Bereich 2,7–5,5 V.
+  - Shunt 37 mW bei 1,93 A.
+  - RC 1k/100 nF = 0,1 ms. Die ADC-Quellimpedanz von 1 kΩ ist für den AVR geeignet.
+  - Ergebnis **PASS**.
+
+### e) PWR-LED (Bicolor, gemeinsame Kathode über R276 an GND)
+
+| Zustand | VBUS | V12 | grün | rot | Q261 |
+|---|---|---|---|---|---|
+| kein USB-C (auch Nano-USB allein) | 0 | 0 | aus | aus | aus |
+| USB-C ohne 12-V-PDO (5 V) | 5 V | 0 (eFuse aus, UVLO) | aus | **an, 0,66 mA** (F-10) | aus |
+| USB-C 12 V | 12 V | 12 V | **an, 2,1 mA** | aus (kurzgeschlossen, 2,6 mA in Q261) | an (V_GS 4,86 V) |
+| 12 V, eFuse ausgelöst (OVLO/ILIM) | 12 V | 0 | aus | an (2,1 mA) | aus |
+
+Die Logik ist vollständig und erfüllt N4. Die Schwelle von V12_OK an D2 liegt bei ≈ 7,4 V V12. Bei 12,6 V liegen an D2 5,10 V; das
+ist ≤ VCC + 0,5 V und damit zulässig. **PASS**.
+
+### f) Pegel
+- PPS ist 3,3 V vom NEO. An den Eingängen ergibt sich:
+  - 74ACT244: V_IH 2,0 V. PASS.
+  - Q240: V_GS 3,3 V. PASS.
+  - Nano D8 (V_IH 3,0 V) und 74HC4046 SIG_IN: knapp bzw. selbstvorgespannt, unverändert aus V4.2.
+- D2: 4,86 V. PASS.
+- I²C an J205: **F-11**.
+- DAC8531-Eingänge: Altlast **F-18**.
+- Die NEO-UART geht wie in V4.2 nur an J7, nicht an den Nano.
+
+## 5. Firmware (`firmware/gpsdo_v5/gpsdo_v5.ino`, Inspektion)
+
+| Funktion | Firmware | Hardware (Netz, A1-Pin) | Ergebnis |
+|---|---|---|---|
+| V12_OK | `v12OkPin = 2`, INPUT ohne Pull-up | V12_OK, A1.5 (D2), Teiler 100k/68k | PASS |
+| Heizsperre | `htrInhPin = 4`: erst `digitalWrite HIGH`, dann `OUTPUT` (kein Glitch) | HTR_INH, A1.7 (D4) → Q260.G | PASS |
+| Strom | `analogRead(A6)` mit Dummy-Lesung, `analogReference(INTERNAL)` | I12_SENSE, A1.25 (A6) | PASS |
+| Lock-LED | `ppsLockedLED = 13` | LOCK_DRV, A1.16 (D13) → R83 1k5 → J204.6 | PASS |
+| DAC Soft-SPI | `DAC8531 mydac(12, 9, 7)` = SYNC D12, DIN D9, SCLK D7 (Lib ≥ 0.3.0) | DAC_SYNC A1.15→U15.5, DAC_DIN A1.12→U15.7, DAC_SCLK A1.10→U15.6 | PASS (F-19) |
+| TIC/Capture/Teiler | A0, D10, D8 (ICP1), D5 (T1) | unverändert gegenüber V4.2 (VV-01) | PASS |
+| I²C | `Wire` an A4/A5 | J205 | PASS (Pegel F-11) |
+
+- Pinkonflikte: keine. D2, D4 und A6 waren in V4.2 frei; D3, D6, D11 und A7 bleiben frei.
+- Umrechnung: `i12Cal = 2200` mA bei 1024 LSB entspricht 1,1 V / (10 mΩ · 50) = 2,2 A, also 2,15 mA/LSB. Das stimmt mit der Hardware überein. Ein Kalibrierbefehl `z` ist vorhanden.
+- Logik gegen 04_v5_integration (alles PASS):
+  - Sperre nach Power-On;
+  - Freigabe bei I12 < I_REL (650 mA) für ≥ 30 s, nur mit V12_OK;
+  - Wiedersperre bei > I_LOCK (1800 mA) oder ADC ≥ 1020 für ≥ 0,9 s;
+  - Timeout-Freigabe nach 20 min mit Warnung;
+  - ohne 12 V Zustand „gesperrt“;
+  - EEPROM 980–985;
+  - Aufruf auch ohne PPS (> 1,5 s).
+- Hinweis: I_REL 650 mA gegenüber stationär ohne Heizung 0,51–0,61 A bei 15 °C (Arch. 0,41 A MV89A + 0,13–0,2 A V8) lässt nur 40–140 mA Reserve. Notfalls greift die Timeout-Freigabe. Das ist als TODO V5 im Code vermerkt.
+
+## 6. Rest-Annahmen: TBD-VERIFY im Code (`grep -rn "TBD-VERIFY" hardware/tscircuit/{sheets,lib} firmware`)
+
+| Nr | Fundstelle | Inhalt | Fertigungsblocker? |
+|---|---|---|---|
+| 1 | `lib/mv89a_params.ts:61`, `lib/footprints/mv89a.tsx:6` | MV89A-Drehsinn/Pinlage (BLOCKER O2, N11) | **Ja**: Bei falscher Wahl liegt Us auf RF |
+| 2 | `lib/footprints/cpwr_footprints.tsx:7` | Footprints USB-C 6P, ESSOP-10 (CH224A), QFN-10 (TPS25947) aus EasyEDA, nicht gegen Herstellerzeichnung geprüft | **Ja** |
+| 3 | `lib/footprints/cpwr_footprints.tsx:78` | QFN-10-Eckpads als 0,6 × 0,6-Rechteck angenähert (Original L-Form) | **Ja** (Land Pattern prüfen, Lötbarkeit/Kurzschluss) |
+| 4 | `lib/footprints/cpwr_footprints.tsx:106`, `sheets/ocxo.tsx:172` | SMD-Elko 6,3 mm: Pad 1 = Plus (C19, C21, C34) | **Ja**: Ein verpolter Elko an 12 V fällt aus. In der JLC-Vorschau prüfen |
+| 5 | `sheets/usbpd.tsx:23/81` | CH224A: VHV direkt an VBUS, CFG1 24 kΩ = 12 V, CFG2/3 offen | **Ja**: Eine falsche Spannung zerstört die TVS (F-20) |
+| 6 | `sheets/usbpd.tsx:114` | TPS25947: 1,20-V-Schwellen, ILIM-Formel, dVdt/ITIMER | **Ja**: hängt mit F-01/F-02 zusammen |
+| 7 | `sheets/usbpd.tsx:120` | Pin 4 FLT#/PGTH an 100k nach GND | Nein: für beide Lesarten unkritisch |
+
+Weitere offene Annahmen ohne TBD-VERIFY-Marke:
+- `MV89A_CASE_IS_GND`, `MV89A_STANDOFF_MM` = "TBD": Fertigungsblocker für Phase D, weil U14 unter dem Gehäuse liegt.
+- `slopePolarity` [A]: Firmware, kein Blocker.
+- C42 THT (TBD SMD): kein Blocker.
+- Sweet-Spot und R_in der EFC (O3, F-07/F-08): Blocker für die Wertfestlegung von R103/R104.
+- Firmware `TODO V5` (I_REL, i12Cal, warmUptime, tempCoeff, tempRef, Gain): Inbetriebnahme, kein Fertigungsblocker.
+
+## Reproduktion
+
+```bash
+cd hardware/tscircuit
+npx tsci check netlist index.tsx                      # 0 Errors / 0 Warnings (≈ 2,5 min)
+npm run typecheck                                     # Exit 0
+npx tsci build check/ap27.tsx --disable-parts-engine --ignore-errors            # v5
+cp dist/check/ap27/circuit.json /tmp/ap27_v5.json
+npx tsci build check/ap27.tsx --disable-parts-engine --ignore-errors --inject-props '{"variant":"v42"}'
+cp dist/check/ap27/circuit.json /tmp/ap27_v42.json
+node scripts/circuit_to_netlist.mjs /tmp/ap27_v5.json  --simple -o /tmp/ap27_v5_net.json
+node scripts/circuit_to_netlist.mjs /tmp/ap27_v42.json --simple -o /tmp/ap27_v42_net.json
+cd ../..
+python3 -I tools/netlist_diff.py /tmp/ap27_v5_net.json  --ref hardware/reference/v4_2_netlist_jlc.json --changes hardware/intended_changes.json   # PASS
+python3 -I tools/netlist_diff.py /tmp/ap27_v42_net.json --ref hardware/reference/v4_2_netlist_jlc.json --changes none                           # PASS
+python3 -I tools/netlist_diff.py /tmp/ap27_v42_net.json --ref hardware/reference/v4_2_netlist_jlc.json --changes none --strict-nc               # 2× *_internal_1 (F-06)
+python3 -I indep_diff.py hardware/reference/v4_2_netlist_jlc.json /tmp/ap27_v5_net.json hardware/intended_changes.json   # Anhang B
+python3 -I ap27_calc.py                                                                                                 # Anhang C
+grep -rn "TBD-VERIFY" hardware/tscircuit/sheets hardware/tscircuit/lib firmware
+```
+
+## Anhang A – v5-Netze mit neuen/geänderten Bauteilen (Auszug aus der Export-Netzliste)
+
+```
+V12        C15.1 C18.2 C19.1 C20.2 C21.1 C22.1 D4.1 R22/28/34/40/46/52/58/64/70.1 R80.1 R269.2 R272.1 R274.1 TP220.1 U5.7 U7.3 U262.4
+EFUSE_OUT  C266.1 R269.1 U261.6 U262.3          VBUS  C260.1 C262.1 C263.1 D260.1 J260.3/4 R263.1 R265.1 R273.1 U260.1/8 U261.5
+EFUSE_UVLO R263.2 R264.1 U261.1    EFUSE_OVLO R266.2 R267.1 U261.2    EFUSE_ILM R268.1 U261.9    PD_CFG1 R262.1 U260.9
+V8         A1.30 C26.1 C28.1 C29.1 C42.1 C227.1 C228.1 D4.2 D6.1 R79.1 R93.1 R227.1 U7.2 U8.3 U9.3 U206.5 U206.6
+VCC_OCXO   C33.1 C34.1 C220.1 FB5.2 FB220.2 U200.1      OCXO_FILT FB5.1 FB220.1 R80.2 TP221.1
+EFC        C32.1 L1.2 TP1.1 U200.4      F_ADJUST L1.1 R102.2 RV2.2      OCXO_REF5V JP220.1 U200.5   EFC_DIV_TOP JP220.2 R103.1
+OCXO_RF    C223.1 R91.1 R221.2 U200.3   RF_SQ_IN C221.1 R222.1 U203.1   SQ_MID R222.2 U203.3 U203.6   CLK10M J2.2 U12.1 U203.4
+RF_TAP_BUF C223.2 R223.1 U206.3   BUF_FB R224.1 R225.1 U206.4   BUF_OUT R224.2 R226.1 U206.1   RF_SMA C225.2 J202.5 TP222.1
+HTR_GATE   Q1–Q9.1 Q260.3 R21.2 TP3.1   HTR_INH A1.7 Q260.1 R260.2 R261.1   NANO_5V A1.27 R260.1
+I12_SENSE  A1.25 C271.1 R270.2   PWR_I12_RAW R270.1 U262.1   V12_OK A1.5 Q261.1 R274.2 R275.1
+LED_PWR_R_A J204.8 Q261.3 R273.2   LED_PWR_G_A J204.1 R272.2   LED_PWR_R_K J204.3 R276.1
+PPS        J2.1 J6.5 R85.2 R240.1 R246.1 U13.14   PPS_BUF R240.2 R245.1 U205.2/4/6/8   PPS_OUT J203.5 R241–R244.2
+```
+
+## Anhang B – unabhängiger Paarvergleich (`indep_diff.py`)
+
+```python
+"""Unabhängige Gegenprobe AP-27: Paarweiser Konnektivitätsvergleich Referenz vs. Ziel, ohne netlist_diff.py."""
+import json, sys
+from collections import defaultdict
+ref = json.load(open(sys.argv[1])); tgt = json.load(open(sys.argv[2]))
+chg = json.load(open(sys.argv[3]))['changes'] if len(sys.argv) > 3 else []
+def norm(p): r, q = p.split('.', 1); return (r, q.replace('pin', ''))
+R = {(p['ref'], str(p['pin'])): n for n, v in ref['nets'].items() for p in v['pins']}
+T = {norm(p): n for n, pins in tgt['nets'].items() for p in pins if '_internal_' not in p}
+excl_parts = {c['ref'] for c in chg if c['type'] in ('remove_part', 'add_part')}
+excl_pins = {norm(c['pin']) for c in chg if c['type'] == 'move_pin'}
+excl_pins |= {norm(p) for c in chg if c['type'] == 'add_net' for p in c['pins']}
+common = [p for p in R if p in T and p[0] not in excl_parts and p not in excl_pins]
+missing = [p for p in R if p not in T and p[0] not in excl_parts]
+gR, gT = defaultdict(set), defaultdict(set)
+for p in common: gR[R[p]].add(p); gT[T[p]].add(p)
+bad = sum(len({T[p] for p in s}) > 1 for s in gR.values()) + sum(len({R[p] for p in s}) > 1 for s in gT.values())
+print('Pins gemeinsam:', len(common), '| fehlend:', missing, '| Split/Merge:', bad)
+```
+Ergebnis: v5 418 Pins, fehlend [], Split/Merge 0. v42 476 Pins, fehlend [], Split/Merge 0.
+
+## Anhang C – Rechenblatt (`ap27_calc.py`, Kernformeln)
+
+```python
+par = lambda *r: 1 / sum(1 / x for x in r)
+# EFC: Schleifer w (0 = an R104, 1 = an R103); Uref-Quelle 100 Ω [Q-BT]
+rt = 100 + 56e3 + (1 - w) * 10e3; rb = 62e3 + w * 10e3
+vth = 5.0 * rb / (rt + rb); rth = par(rt, rb); k = rth / (100e3 + rth); efc = vth * 100e3 / (100e3 + rth) + vdac * k
+lsb = 4.096 / 65536 * k                          # 15,1 µV
+# RF-Last: 49,9 ∥ (100 + 1/(jωC_in)) ∥ (4,7k ∥ 1/(jω·3 pF)),  ω = 2π·10 MHz
+# V8 = 1,25·(1 + 1200/220) = 8,068 V;  Puffer-Ausgang = 4,03 V ± Vss_OCXO
+uvlo = 1.2 * (1 + 33e3 / 4.7e3)                   # 9,63 V (!)
+ovlo = 1.2 * (1 + 104.7e3 / 10e3)                 # 13,76 V
+i_inrush = 560e-6 * 12 / t_ramp                   # 5 ms: 1,34 A; 10 ms: 0,67 A; 25 ms: 0,27 A
+p_u7 = (12.6 - 8.068) * 0.215                     # 0,97 W
+i12_full = 1.1 / (0.01 * 50)                      # 2,2 A, LSB 2,15 mA
+```
+(Das vollständige Skript mit allen Ausgaben lag beim Prüfer unter dem Scratchpad und ist mit diesen Formeln nachvollziehbar.)
