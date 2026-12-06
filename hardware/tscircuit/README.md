@@ -2,13 +2,14 @@
 
 Versionen (gepinnt in `package.json`): **tscircuit 0.0.3313**, **@tscircuit/cli 0.1.2497** (`tsci`),
 intern @tscircuit/core 0.0.2499, @tscircuit/footprinter 0.0.451, circuit-json-to-gerber 0.0.123.
-Node ≥ 20 (getestet mit Node 22.23.5, npm 10.9.9). Stand 2026-12-06 (C-7).
+Node ≥ 20 (getestet mit Node 22.23.5, npm 10.9.9). Stand 2026-12-06 (C-8).
 
 ```
 index.tsx                 Top-Level: <board>, bindet je Sheet eine <group> ein, Variante v42|v5
 sheets/*.tsx              power, usbpd, controller, dac, ocxo, heater, panel_io (Stubs aus AP-04)
 lib/config.ts             Variant, Boardmaße, globale Netze, fromKicadPos() für V4.2-Koordinaten
 lib/mv89a_params.ts       alle MV89A-Daten (Arch. Rev. B), jeder Wert mit [DS]/[Q-BT]/[A]/[M]/[ARCH]
+lib/mechanics.ts          Gehäuse-Bohrungen/Schlitze auf der Platine (Spiegel von enclosure/params.py, C-8)
 lib/footprints/           eigene Footprints (folgt in AP-10…AP-20)
 examples/features.tsx     getestetes Minimalbeispiel: Footprints, Unterseite, MV89A, pcbPath, Vias, Pour
 examples/anchor_cutout.tsx  getestet: Ursprung vorne links, Frässchlitz (cutout), keepout
@@ -162,6 +163,20 @@ Nahbeschaltung vorläufig (Phase D): RF-Kette R91/R221/C221/U203/R222/C222/C223 
 Teiler JP220/R103/RV2/R104 + R102 an der hinteren rechten Kammerecke (bleibt in Zone H), Us-Versorgung R80/FB5/FB220/C33/C34/
 C220/TP220/TP221 und Q280 + R280/C280/C281/D281/R281 vorn rechts am Us-Pin. `MV89A_VERIFIED` bleibt false (Bodenauflage,
 Gehäuse-GND, Gewicht, Stiftmaß).
+
+## Mechanik, RF-Puffer, BOM (C-8, AP-27 F-46–F-52)
+
+- `lib/mechanics.ts` spiegelt `enclosure/params.py`: Kammerklemmlöcher (NPTH Ø 3,4 bei (10,5/28,5), (89,5/28,5), (10,5/99,5),
+  (89,5/99,5), `<keepout shape="circle">` r 3,7 beidseitig, heater.tsx), H4 (181,3/86,2), Schirmschlitze (`<cutout>` 1,4 × 5,4
+  bei x 163,2 / y 70 und 84,5 + Keepout, controller.tsx). Abgleich: `python enclosure/check_enclosure.py` (G-5 „Bohrbild
+  Platine“) liest das jüngste v5-`circuit.json` aus `dist/index` bzw. `dist/check/ap27` → vorher bauen.
+- Ein `<keepout>` über Pads/Courtyards eines Bauteils meldet tscircuit als `pcb_placement_error` („Copper … overlaps a PCB keepout“,
+  getestet an H4) und zählt dann zu den Platzierungsfehlern → Keepouts nur auf freien Flächen (Scheibenfreiraum an H4 nur
+  nachgemessen, nicht als Keepout).
+- SMA-Puffer U206 am MV89A-RF-Pin (ocxo.tsx, Streifen x 101,3–109,3 / y 64–81), `RF_SMA` als CPWG 50 Ω 1,2/0,2 mm zum J202
+  (Layout-Vorgabe Phase D, Korridor im Kommentar). D260 senkrecht rechts neben J260 (usbpd.tsx).
+- BOM: `python3 -I tools/bom_check.py dist/index/circuit.json --csv ../../production/jlcpcb/parts_selection.csv --md ../../production/jlcpcb/parts_selection.md`
+  (alle `supplierPartNumbers.jlcpcb` des Builds ↔ CSV, Typenzählung in der md).
 
 ## SOIC-8 (AP-27 F-37)
 

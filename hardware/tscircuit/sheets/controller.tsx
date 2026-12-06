@@ -36,6 +36,7 @@ import { Fragment } from "react"
 import { fromKicadPos, type SheetProps } from "../lib/config"
 import { NanoSocketFootprint } from "../lib/footprints/controller_nano"
 import { ELT0068_MOUNT_HOLE_D, ELT0068_MOUNT_HOLES, Elt0068SocketFootprint } from "../lib/footprints/neo_elt0068"
+import { NEO_SHIELD_SLOT, NEO_SHIELD_SLOT_KEEPOUT, NEO_SHIELD_SLOTS_Y, NEO_SHIELD_X } from "../lib/mechanics"
 
 type Side = { bottom?: boolean }
 /** KiCad/IPC-Koordinate (x, y wie .pos/IPC: y negativ) → Board-Props */
@@ -157,7 +158,9 @@ const V5_PLACE: Record<string, [number, number, number]> = {
   // SMA-Achse x ≈ 174,7 durch die Rückwand; Pegelwandler unter dem Modul. J7 bleibt in Zone P.
   J6: [175.9, 73.9, 0], J7: [140, 104, 0],
   Q250: [170, 80.5, 0], Q251: [170, 85, 0], R250: [174, 80.5, 90], R251: [174, 85, 90],
-  R252: [177, 80.5, 90], R253: [177, 85, 90], C250: [180.5, 80.5, 90],
+  // C-8 (AP-27 F-50): R253 (177/85) → (166,5/85) links neben Q251 (I2C_SCL läuft ohnehin nach links zu A1/J205),
+  // damit H4 (181,3/86,2) eine M3-Scheibe Ø 7 + 0,5 mm bekommt; Abstand zum Schirmschlitz x 163,2 ≥ 1,6 mm
+  R252: [177, 80.5, 90], R253: [166.5, 85, 90], C250: [180.5, 80.5, 90],
   // C-6 (AP-27 F-40): eigene 3,3-V-Referenz NEO_3V3 aus VCC_NEO, unter dem Modul hinter den Pegelwandlern
   U250: [170, 88.5, 0], C251: [174, 88.6, 90], C252: [176.5, 88.6, 90],
 }
@@ -319,6 +322,16 @@ export const ControllerSheet = ({ variant }: SheetProps) => {
       {ELT0068_MOUNT_HOLES.map((h) => (
         <Fragment key={`neoh${h.x}`}>
           <hole pcbX={V5_PLACE.J6[0] + h.x} pcbY={V5_PLACE.J6[1] + h.y} diameter={`${ELT0068_MOUNT_HOLE_D}mm`} />
+        </Fragment>
+      ))}
+      {/* C-8 (AP-27 F-48): Option Alu-Schirm MV89A ↔ NEO unten in zwei Platinenschlitzen geführt (Laschen), oben im
+          Deckelschlitz → Pendeln ≤ ±0,45 mm statt ±4,2 mm. Lage = enclosure/params.py NEO_SHIELD_X/NEO_SHIELD_SLOTS_Y
+          (lib/mechanics.ts, Abgleich in check_enclosure.py G-5). Kupfer-Keepout beidseitig, Blech potentialfrei. */}
+      {NEO_SHIELD_SLOTS_Y.map((y) => (
+        <Fragment key={`shs${y}`}>
+          <cutout shape="rect" pcbX={NEO_SHIELD_X} pcbY={y} width={NEO_SHIELD_SLOT.w} height={NEO_SHIELD_SLOT.l} />
+          <keepout shape="rect" pcbX={NEO_SHIELD_X} pcbY={y} width={NEO_SHIELD_SLOT.w + 2 * NEO_SHIELD_SLOT_KEEPOUT}
+            height={NEO_SHIELD_SLOT.l + 2 * NEO_SHIELD_SLOT_KEEPOUT} layers={["top", "bottom"]} />
         </Fragment>
       ))}
     </>}

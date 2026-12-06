@@ -19,7 +19,7 @@ Parametrisches CadQuery-Modell für das Gehäuse des GPSDO V5 mit Zwei-Zonen-The
 | `params.py` | alle Maße zentral, kommentiert, mit Quelle ([ARCH 3x], [REQ], [VV-07], [A] Annahme, [V] vorläufig) |
 | `enclosure.py` | CadQuery-Geometrie aller Teile, Druckorientierung, Bauteil-Hüllkörper |
 | `build.py` | Export `out/<teil>.step` (Einbaulage), `out/<teil>.stl` (Druckorientierung), `out/assembly.step`, Vorschau `preview/*.png` |
-| `check_enclosure.py` | automatische Prüfung G-1…G-6 + Zusatzprüfungen, Exit 0 = grün |
+| `check_enclosure.py` | automatische Prüfung G-1…G-6 + Zusatzprüfungen, Exit 0 = grün; seit C-8 auch Bohrbild Platine (`circuit.json`) ↔ `params.py`, Schirmführung, Netzteil-Aufdruck |
 | `preview/` | Vorschau-PNGs (im Repo); `out/` ist in `.gitignore` |
 
 ```bash
@@ -27,6 +27,12 @@ pip install cadquery          # getestet: cadquery 2.8.0, OCP 7.9.3, Python 3.13
 python enclosure/build.py     # ≈ 10 s
 python enclosure/check_enclosure.py   # ≈ 20 s, braucht out/*.stl für die Dichtheitsprüfung
 ```
+
+`check_enclosure.py` braucht seit C-8 (AP-27 F-46) zusätzlich ein gebautes v5-`circuit.json`
+(`cd hardware/tscircuit && npm run build` oder `npx tsci build check/ap27.tsx --disable-parts-engine --ignore-errors`). Es nimmt das
+jüngste v5-JSON aus `dist/index` bzw. `dist/check/ap27` (Pfad überschreibbar mit `GPSDO_CIRCUIT_JSON=…`) und vergleicht alle
+Löcher und Schlitze der Platine (Montagelöcher H1–H4, MV89A-Halter, Kammerklemmung, M2-Bolzen NEO, Schirmschlitze) mit
+`params.py` (Lage ± 0,3 mm, Ø ± 0,05 mm, in beide Richtungen). Ohne Build ist die Prüfung ROT.
 
 **Koordinaten:** Alle Teile liegen im Board-Koordinatensystem (Ursprung vordere linke Platinenecke, x nach
 rechts, y nach hinten, z = 0 an der Platinen-**Unterseite**). Die Board→Gehäuse-Transformation ist also die
@@ -39,7 +45,7 @@ Identität. Die STEP-Dateien taugen direkt für die 3D-Kollisionsprüfung gegen 
 | `unterteil` | 207 × 124 × 82,6 | Boden auf dem Bett | Boden, Seitenwände, 4 Deckelsäulen, Nuten für Panels, Zuluftschlitze Zone O (Seitenwand 12 × 3,5 × 16 mm, Boden 3 × 20,7 × 4 mm), 6 Bohrungen für Metall-Abstandshalter |
 | `deckel` | 207 × 124 × 54 | Oberseite auf dem Bett | Deckel, Trennrippe Zone O ↔ H/D (x 97–99), 7 Abluftschlitze 4 × 48 mm über dem MV89A (x 113–157 seit C-6), Schlitz für den optionalen Alu-Schirm (2 Rippen x 161–165,4, y 66–88,5, ab z 50) |
 | `frontplatte` | 203 × 81,2 × 3 | Innenseite auf dem Bett, Gravur oben | 3 LEDs (PWR, PPS, LOCK), SMA 1PPS, SMA 10 MHz |
-| `rueckplatte` | 203 × 81,2 × 3 | Innenseite auf dem Bett, Gravur oben | USB-C PD, Nano-USB-Panelbuchse, GPS-Schott-SMA, LM35-Kabel (optional), Aufdruck Netzteil |
+| `rueckplatte` | 203 × 81,2 × 3 | Innenseite auf dem Bett, Gravur oben | USB-C PD, Nano-USB-Panelbuchse, GPS-Schott-SMA, LM35-Kabel (optional), Aufdruck „USB-C PD 12 V / 3 A“ auf Achshöhe direkt neben der USB-C-Buchse (Lage aus `PANEL_IO["USB_C"]`, C-8/F-47) |
 | `kammer_oben_aussen` | 89 × 81 × 31 | Deckfläche auf dem Bett | Außenschale der Haube, Senkungen für die Klemmschrauben, 4 Abstandsnoppen im Spalt |
 | `kammer_oben_innen` | 83,4 × 75,4 × 24 | Deckfläche auf dem Bett | Innenschale (Innenraum 70 × 62 × 22 mm), Folienfelder, 8 Zentrierrippen |
 | `kammer_unten_aussen` | 89 × 81 × 21 | Bodenfläche auf dem Bett | Außenschale der Bodenschale, 4 Mutternester, 4 Abstandsnoppen |
@@ -74,7 +80,7 @@ muss in der V&V gemessen werden (O10).
 
 ## Montage
 
-1. **Abstandshalter:** 6 × M3 × 25 Messing (SW 5) von oben an die Platine schrauben: 4 Ecken (H4 seit C-6 bei 181/87,
+1. **Abstandshalter:** 6 × M3 × 25 Messing (SW 5) von oben an die Platine schrauben: 4 Ecken (H4 seit C-8 bei 181,3/86,2, Scheibe Ø 7 passt (≥ 0,5 mm zu allen Pads, F-50); H4 vor dem NEO-Modul montieren,
    unter dem NEO-Modul) + 2 MV89A-Löcher (103/60, 167/60; C-6/F-39: MV89A −5 mm in x). NEO-Modul: 2 × M2-Bolzen 11 mm
    (Innen/Innen, rund Ø 4 oder SW 4, Schlüsselfläche zur Seitenwand) an (167,95/104,63) und (182,95/104,63), M2 × 4 von unten
    und durch die Modulbohrungen (AP-27 F-44). An Loch **(4/106) ohne Unterlegscheibe** (Freischnitt Kammerecke).
@@ -86,7 +92,7 @@ muss in der V&V gemessen werden (O10).
    versetzt (Labyrinth) und sind z. B. für ein Thermoelement (VV-06). Die Randkerben (0,5 mm) liegen über den
    Platinenstegen der geschlitzten Kammergrenze.
    4 × **ISO 4762 M3 × 50** von oben durch die Kammerklemm-Löcher (10,5/28,5), (89,5/28,5), (10,5/99,5),
-   (89,5/99,5), Muttern **DIN 934 M3** unten in die Sechskantnester. Handfest anziehen (PETG kriecht warm).
+   (89,5/99,5) (seit C-8 als NPTH Ø 3,4 auf der Platine, F-46), Muttern **DIN 934 M3** unten in die Sechskantnester. Handfest anziehen (PETG kriecht warm).
    Die Schrauben laufen frei durch den Spalt; der Kraftfluss geht über die Außenschalen auf die Platine.
 4. **Panels:** SMA-, USB-C- und LED-Teile durch Front- und Rückplatte stecken und verschrauben
    (Board-SMA mit Mutter, Nano-USB-Panelbuchse mit 2 × M3 × 8 + Mutter, GPS-Schott-SMA mit Mutter,
@@ -96,9 +102,11 @@ muss in der V&V gemessen werden (O10).
    6 × M3 × 6 von unten durch den Boden.
 6. **MV89A:** Gewicht ≈ 100–150 g. Haltebügel aus Metall oder Kabelbinder über die Löcher (103/60) und
    (167/60). **Kein PETG am MV89A** (Oberfläche 60–70 °C [A]).
-   **Option Strahlungsschirm** (AP-27 F-39, `NEO_SHIELD`): Alublech 0,5–1 mm, 22,5 × ≈ 49 mm (y 66–88,5, z 5,6–54,1),
-   vor dem Deckelaufsetzen in den Schlitz der zwei Deckelrippen bei x 163,2 stecken (hängt senkrecht im 5,45-mm-Spalt
-   MV89A ↔ NEO-Modul, 2,2 mm Luft zu beiden). Nicht mit Modul-GND verbinden. Nur nötig, wenn M3 > 45 °C am Modul ergibt.
+   **Option Strahlungsschirm** (AP-27 F-39/F-48, `NEO_SHIELD`): Alublech 0,5–1 mm, 22,5 × 52 mm (y 66–88,5, z 2,1–54,1)
+   mit zwei Laschen 5 × 2,1 mm an der Unterkante (Mitte y 70 und 84,5, Laschenecken R ≥ 0,7). Vor dem Deckelaufsetzen mit den
+   Laschen in die zwei Platinenschlitze 1,4 × 5,4 mm bei x 163,2 stecken; der Deckel fasst die Oberkante mit seinem Rippenschlitz.
+   Unten geführt pendelt das Blech höchstens ±0,45 mm (C-8, vorher ±4,2 mm), Luft je Seite ≥ 1,75 mm zu MV89A und Modul.
+   Nicht mit Modul-GND verbinden (Schlitze ohne Kupfer). Nur nötig, wenn M3 > 45 °C am Modul ergibt.
 7. **Deckel** aufsetzen (Nuten fassen die Panel-Oberkanten, Trennrippe zwischen Kammer und MV89A) und mit
    4 × M3 × 8 ISO 7380 in die Gewindeeinsätze schrauben.
 8. 4 Gummifüße Ø 12 mm auf die Markierungsringe am Boden kleben.

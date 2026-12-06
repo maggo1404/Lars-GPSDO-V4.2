@@ -26,8 +26,9 @@ Entfallen gegenüber V4.2: J3, FB2, FB3, D2 (SS54), D3, D5, U6/J11, R76, R78, R8
 | C03 | C26 C30 C31 | 22 µF 25 V X5R | C45783 | basic | 4,4 M | 0,093 | jlc (DigiKey: obsolete) |
 | C04–C07 | 1 µF / 10 nF / 1 nF / 100 pF | | C28323 / C1710 / C46653 / C1790 | basic | | | jlc |
 | C08 | **C17** | 22 µF (s. 3.) | C45783 | basic | | | jlc, kritisch |
-| C09 | **C32** | 4,7 µF X5R | C1779 | basic | 2,1 M | 0,020 | jlc, kritisch |
-| C14 | C280 (Q280 Gate-Source) | 4,7 µF 25 V X5R 0805 | C1779 | basic | 2,1 M | 0,020 | jlc (Typ wie C32) |
+| C09 | **C32** + C262 | 4,7 µF 50 V **X7R 1206** | C29823 | basic | 969 k | 0,056 | jlc, kritisch (C-8/O8: vorher X5R 0805 C1779, s. 3.) |
+| C14 | C280 (Q280 Gate-Source) | 4,7 µF 25 V X5R 0805 | C1779 | basic | 2,1 M | 0,020 | jlc (seit C-8 allein) |
+| R25–R29 | R263 33k, R264 4k3, R273 1k8, R276 0R, R224/R225 390R | 0805 1 % | C17633 / C17667 / C17398 / C17477 / C17655 | basic / pref / pref / basic / basic | 157 k–4,3 M | 0,002–0,003 | jlc (C-8, AP-27 F-52: im Design, fehlten in der CSV) |
 | C15 | C281 (Q280 Miller-C) | 47 nF 50 V X7R 0805 | C53134 | basic | 101 k | 0,025 | jlc (C-PWR-4; 68 nF nur ext) |
 | R24 | R283 (OCXO_EN-Teiler) | **43k** 1 % 0805 | C17695 | pref | 67 k | 0,003 | jlc (C-5, F-38c: vorher 47k C17713); R280/R282 100k (R02), R281 68k (R20), C282 10 µF (C01) |
 | C13 | C265 (eFuse dVdt) | 3,3 nF X7R 50 V **0603** | C1613 | basic | 347 k | 0,0088 | jlc (TPS25947 Gl. 4: 19,8 ms typ.; 0805 nur ext) |
@@ -106,19 +107,23 @@ Kritische Teile (REF5040, DAC8531, OPA1641, 74HC390, 74HC4046, LM45, C17, C32, E
 
 | Option | LCSC | Typ | Kommentar |
 |---|---|---|---|
-| a) 4,7 µF 25 V X5R 0805 (**Default**, Status quo) | C1779 | basic | Piezo-/Mikrofonie-Effekt und DC-Bias bei X5R. Wie V4.2. |
+| a0) 4,7 µF 50 V **X7R 1206** (**Default seit C-8**) | C29823 | basic | Typ schon in der BOM (C262), keine Rüstgebühr. X7R ±15 % über −55…125 °C statt X5R; bei 0–5 V praktisch kein DC-Bias-Verlust (50-V-Typ). Mikrofonie bleibt (Klasse II), C32 liegt seit C-7 außerhalb der Kammer am Uin-Pin. τ = 24 kΩ · 4,7 µF ≈ 0,11 s unverändert. |
+| a) 4,7 µF 25 V X5R 0805 (Status quo bis C-7) | C1779 | basic | Piezo-/Mikrofonie-Effekt und DC-Bias bei X5R. Wie V4.2. |
 | b) 220 nF C0G 1206 | C464977 Murata | ext (+3 USD) | Ohne Mikrofonie, aber τ wird ca. 21× kleiner. R103/R104 bzw. die Filterauslegung müssten angepasst werden. |
+| b2) 2 × 330 nF C0G 1206 parallel (0,66 µF) + Serien-R ≈ 150 kΩ statt L1 | C3837965 Murata (4,7 k Lager) | ext (+3 USD) | C-8-Prüfung (Pcbparts 2026-12-06): **C0G ≥ 1 µF gibt es bei JLC nicht** (größter: 660 nF 2220 C3833598, 16 Stk., 11 USD), SMD-Folie gar nicht. τ = 0,11 s nur mit ≈ 170 kΩ Quellwiderstand → EFC-Teiler mit dem unbekannten Uin-Eingangswiderstand (O3, F-07): erst nach dessen Messung. |
 | c) Folien-THT (z. B. WIMA MKS2 4,7 µF) von Hand | – | Hand | Bestes Dielektrikum, braucht THT-Pads und ist nicht bei JLC. |
 
 ## 4. Kostenschätzung (5 Boards, Economic, Oberseite)
 
-Gezählt sind eindeutige LCSC-Typen, die JLC bestückt. Laut CSV sind das **63** (36 basic / 11 preferred / 16 extended; C-6: +XC6206P332MR C5446 (basic), 1 µF C28323 schon vorhanden; F-45: Szenario „R80 als 0 Ω“ korrigiert; C-5: +BSS138 C7420339 (pref), R283 47k C17713 (basic) → 43k C17695 (pref); C-PWR-4: +AO4407C C469397 (ext), +47 nF C53134, +47k C17713 (basic), +BAT54W C7502705 (pref); Stand C-PWR-3: −2k4 C17526 (R268 jetzt 1k C17513, vorhandener Typ), −330 µF C7471878 (K7 umgesetzt, F-26)).
+Gezählt sind eindeutige LCSC-Typen, die JLC bestückt (`assembly = jlc`). Laut CSV sind das **67** (38 basic / 13 preferred / 16 extended; C-8: Zählung aus der CSV mit `tools/bom_check.py` erzeugt und gegen das Design geprüft – AP-27 F-52: +C17633, C17655, C17477, C29823 (basic), +C17667, C17398 (pref), C1779 bleibt für C280; Stand vorher: C-6: +XC6206P332MR C5446 (basic), 1 µF C28323 schon vorhanden; F-45: Szenario „R80 als 0 Ω“ korrigiert; C-5: +BSS138 C7420339 (pref), R283 47k C17713 (basic) → 43k C17695 (pref); C-PWR-4: +AO4407C C469397 (ext), +47 nF C53134, +47k C17713 (basic), +BAT54W C7502705 (pref); Stand C-PWR-3: −2k4 C17526 (R268 jetzt 1k C17513, vorhandener Typ), −330 µF C7471878 (K7 umgesetzt, F-26)).
+
+Prüfung (C-8, F-52): `python3 -I tools/bom_check.py hardware/tscircuit/dist/index/circuit.json --md production/jlcpcb/parts_selection.md` – sammelt alle LCSC-Nummern (`jlc(...)`/`supplierPartNumbers`) aus dem Build, vergleicht sie in beide Richtungen mit der CSV und prüft die Zählung oben (Exit 0 = PASS).
 
 | Szenario | Basic | Preferred | Extended | Rüstgebühr (≈3 USD/Ext.) |
 |---|---|---|---|---|
-| **CSV wie bestückt** (R80-Shunt 10 mΩ, C21 = 100 µF, Q280 AO4407C, U250 XC6206) | 36 | 11 | **16** | ≈ 48 USD |
-| R80 als 0 Ω (C17477, schon als R276 vorhanden) | 36 | 11 | **15** | ≈ 45 USD |
-| Q280 als AO3401A C15127 (basic, nicht empfohlen, F-28) | 37 | 11 | 15 | ≈ 45 USD |
+| **CSV wie bestückt** (R80-Shunt 10 mΩ, C21 = 100 µF, Q280 AO4407C, U250 XC6206) | 38 | 13 | **16** | ≈ 48 USD |
+| R80 als 0 Ω (C17477, schon als R276 vorhanden) | 38 | 13 | **15** | ≈ 45 USD |
+| Q280 als AO3401A C15127 (basic, nicht empfohlen, F-28) | 39 | 13 | 15 | ≈ 45 USD |
 | Ohne Konsolidierung (2× LVC, 330 µF, 47 µH) | 35 | 8 | 18 | ≈ 54 USD |
 
 Die 15 Extended-Typen mit R80 = 0 Ω (mit 10-mΩ-Shunt zusätzlich C5375464): RV2, Elko 100 µF, LM45, OPA1641, 74HC390, 74HC4046, DAC8531, REF5040, CH224A, TPS259470, LVC2GU04, 74ACT244, OPA690, USB-C, AO4407C.

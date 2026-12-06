@@ -39,11 +39,21 @@ BOARD_TOP = BOARD_T      # z der Bestückseite
 
 # Montagelöcher M3, Ø 3,2 mm  [ARCH 3e]
 # C-6 (AP-27 F-44): H4 (181/106) → (181/87) – Ecke hinten rechts belegen M2-Bolzen NEO und J260 (sheets/heater.tsx)
-HOLES_CORNER = [(4.0, 4.0), (181.0, 4.0), (4.0, 106.0), (181.0, 87.0)]
+# C-8 (AP-27 F-50): H4 (181/87) → (181,3/86,2), R253 → (166,5/85): M3-Scheibe Ø 7 + 0,5 mm frei (lib/mechanics.ts H4_POS)
+HOLES_CORNER = [(4.0, 4.0), (181.0, 4.0), (4.0, 106.0), (181.3, 86.2)]
 # C-6 (AP-27 F-39): MV89A + Halter 5 mm nach −x (vorher 108/60, 172/60), lib/mv89a_params.ts MV89A_PLACEMENT_V5
 HOLES_MV89A = [(103.0, 60.0), (167.0, 60.0)]      # Haltebügel MV89A
+# C-8 (AP-27 F-46): jetzt auch als NPTH Ø CH_SCREW_HOLE_D auf der Platine (sheets/heater.tsx, lib/mechanics.ts)
 HOLES_CHAMBER = [(10.5, 28.5), (89.5, 28.5), (10.5, 99.5), (89.5, 99.5)]
 HOLE_D_BOARD = 3.2
+# Abgleich Platine ↔ Gehäuse (G-5 „Bohrbild Platine“, C-8): gebautes circuit.json (v5) aus hardware/tscircuit/dist.
+# Es wird das jüngste v5-Circuit-JSON der Kandidaten genommen (Variante an der Boardgröße erkannt); Umgebungsvariable
+# GPSDO_CIRCUIT_JSON überschreibt. Fehlt eins → FAIL mit Hinweis „npm run build“.
+BOARD_CIRCUIT_JSON = ["../hardware/tscircuit/dist/index/circuit.json",
+                      "../hardware/tscircuit/dist/check/ap27/circuit.json"]
+BOARD_HOLE_TOL = 0.3       # Lage ± mm
+BOARD_HOLE_D_TOL = 0.05    # Durchmesser ± mm
+NEO_HOLE_D_BOARD = 3.0     # NPTH für die M2-Bolzen (lib/footprints/neo_elt0068.tsx ELT0068_MOUNT_HOLE_D)
 
 # ---------------------------------------------------------------------------
 # Außengehäuse  [ARCH 3e "Außengehäuse"], Abweichungen begründet
@@ -214,6 +224,10 @@ LABEL_FONT = "DejaVu Sans"
 LABEL_SIZE = 4.0
 # N12 (ersetzt N9): Netzteil USB-C PD 12 V / 3 A, keine Heizsperre (ARCH Rev. C 3b, O1 geschlossen)
 LABEL_BACK_TEXT = "USB-C PD 12 V / 3 A"
+# C-8 (AP-27 F-47): Aufdruck neben der USB-C-Buchse, Lage aus PANEL_IO["USB_C"] und USBC_CUT abgeleitet: auf Achshöhe,
+# beginnt LABEL_BACK_GAP neben der Ausschnittkante und läuft von der Buchse weg (von hinten gesehen rechts der Buchse).
+LABEL_BACK_ANCHOR = "USB_C"
+LABEL_BACK_GAP = 2.0
 LABEL_FRONT_TEXT = "GPSDO V5"
 
 # ---------------------------------------------------------------------------
@@ -247,6 +261,8 @@ ENVELOPES = {
     # C-7 (N13, Us-Pin vorn rechts): Us-Versorgung mit Elko C34 (6,3 × 7,7 mm, Mitte 143,5/30,5) und Q280 jetzt vor dem
     # MV89A → zone_io bis y 34,4 (MV89A ab 34,5) verlängert; RF/EFC-Pins hinten berühren keine Durchführung.
     "zone_io": (101.0, 6.0, BOARD_TOP, 185.0, 34.4, BOARD_TOP + 10.0),
+    # C-8: SMA-Puffer U206 + Beschaltung am RF-Pin, Streifen links neben dem MV89A (SOT-23-6/0805, ≤ 1,5 mm)
+    "rf_buf": (101.3, 64.0, BOARD_TOP, 109.4, 81.4, BOARD_TOP + 1.5),
     # Steckverbinder auf der Platine (Körper, ohne Gewinde)
     "sma_pps_body": (121.8, 0.0, BOARD_TOP, 128.2, 8.0, BOARD_TOP + 6.4),
     "sma_10m_body": (156.8, 0.0, BOARD_TOP, 163.2, 8.0, BOARD_TOP + 6.4),
@@ -264,12 +280,21 @@ NEO_STANDOFF_H = 11.0      # = Modulunterseite über Bestückseite (J6 H8,5 + St
 # (x ≥ 165,95), hängt in einem Schlitz aus zwei Rippen an der Deckelunterseite (kein PETG am MV89A: Rippen erst ab
 # z ≥ MV89A-Oberkante + 10 mm). Blech nicht auf Modul-GND klemmen, Unterkante 4 mm über der Bestückseite (Teile ≤ 1,6 mm).
 # NEO_SHIELD = False: Schlitz entfällt (Modul nur im Zuluftstrom). Prüfung: Hüllkörper "neo_shield" in G-5.
+# C-8 (AP-27 F-48): Der Deckelschlitz allein (4,6 mm tief) ließ die Blechunterkante ±4,2 mm (1-mm-Blech) bzw. ±9,5 mm
+# (0,5 mm) pendeln. Tiefere Rippen gehen nicht (Rippe x 160,9 liegt 0,4 mm neben dem MV89A, PETG ≥ 10 mm). Deshalb wird
+# das Blech unten geführt: 2 Laschen 5 × 2,1 mm in zwei Platinenschlitzen 1,4 × 5,4 mm (NEO_SHIELD_SLOTS_Y), Blechkante
+# 0,5 mm über der Bestückseite. Pendeln dann ≤ (Schlitzbreite − Blech)/2 = 0,45 mm (Prüfung ZUS „Schirmführung“).
 NEO_SHIELD = True
 NEO_SHIELD_X = 163.2       # Blechmitte (Mitte des 5,45-mm-Spalts)
 NEO_SHIELD_T = 1.0         # maximale Blechdicke (0,5 mm passt mit Alu-Klebeband als Beilage)
 NEO_SHIELD_CLEAR = 0.2     # Spiel je Seite im Schlitz
 NEO_SHIELD_Y = (66.0, 88.5)          # deckt die Modulflanke y 70,6–85,5 (MV89A-Seite) + Rand; vor zone_p (y 90)
-NEO_SHIELD_Z0 = BOARD_TOP + 4.0      # Blechunterkante
+NEO_SHIELD_Z0 = BOARD_TOP + 0.5      # Blechunterkante (C-8, vorher + 4,0), Laschen reichen durch die Platine bis z 0
+NEO_SHIELD_T_MIN = 0.5               # dünnstes zulässiges Blech
+NEO_SHIELD_SLOTS_Y = (70.0, 84.5)    # Platinenschlitze (Mitte y), x = NEO_SHIELD_X – lib/mechanics.ts
+NEO_SHIELD_SLOT = (1.4, 5.4)         # Schlitz Breite (x) × Länge (y) in der Platine
+NEO_SHIELD_TAB_W = 5.0               # Laschenbreite (y), Ecken R ≥ 0,7 frei (Fräser)
+NEO_SHIELD_MAX_SWING = 1.0           # zulässige seitliche Auslenkung (F-48: ≤ ±1 mm bei 2,2 mm Luft)
 NEO_SHIELD_RIB_T = 1.6               # Rippenstärke (= MIN_WALL)
 NEO_SHIELD_RIB_Z0 = BOARD_TOP + MV89A_SIZE[2] + 10.4   # Rippen-Unterkante ≥ 10 mm über MV89A-Oberkante (Nutzer ≥ 10 mm)
 # Schraubenköpfe DIN 912 M3 (Ø 5,5 × 3) auf den Board-Ecklöchern, ohne Scheibe

@@ -48,11 +48,21 @@ PPS-LED wird hardwareseitig vom PPS-Signal getrieben (Arch.).
   Uref (135/80,3), Uin (155,3/80,3); Front GND (114,7/39,7), Us (155,3/39,7). Gegenüber C-6 („as_drawn“) um 180° gedreht.
   `lib/mv89a_params.ts`: feste Tabelle `MV89A_PIN_POS`, kein Drehsinn-Schalter; `MV89A_VERIFIED` = false (offen: Bodenauflage/
   Noppen → U14, Gehäuse-GND, Gewicht, Stiftmaß). Pinnummern/Netzliste unverändert.
-- Vorläufige Platzierung (Phase D fein): RF-Kette + C223 hinten links am RF-Pin; L1/C32/TP1 hinten rechts am Uin-Pin (EFC ≈ 8 mm);
+- Vorläufige Platzierung (Phase D fein; Puffer seit C-8 am RF-Pin, s. unten): RF-Kette + C223 hinten links am RF-Pin; L1/C32/TP1 hinten rechts am Uin-Pin (EFC ≈ 8 mm);
   Teiler JP220/R103/RV2/R104 + R102 in der Kammer an deren hinterer rechter Ecke (Thermik); Us-Versorgung (R80, FB5, FB220,
   C33, C34, C220, TP220, TP221) und Q280 + R280/C280/C281/D281/R281 vorn rechts am Us-Pin; OCXO_EN-Glied (R282, R283, C282,
   D280, Q281) bleibt hinten an U261. Puffer U206 bleibt am SMA 10 MHz (Abgriff RF_TAP_BUF ≈ 81 mm, Option Phase D: Puffer an
   den RF-Pin, RF_SMA als CPWG). Guard für `F_ADJUST` (≈ 82 mm) und `OCXO_REF5V` (≈ 53 mm).
+
+## Mechanik und RF-Puffer (C-8, AP-27 F-46–F-52, O8; Arch. Rev. C.6)
+- **Puffer am Quellpin:** U206 + R223–R228, C223–C228, TP222 im Streifen links neben dem MV89A (x 101,3–109,3 / y 64–81);
+  RF-Pin → C223 6,2 mm, `RF_TAP_BUF` ≈ 5,7 mm (vorher ≈ 81 mm), V8 lokal 100 nF + 10 µF. `RF_SMA` als CPWG 50 Ω
+  (1,2 mm / Spalt 0,2 mm, GND-Gegenlage, Via-Zaun) zum J202, Korridor Streifen → y 36 (Unterseite) → x 165 → J202, ≈ 120 mm.
+- **Platinenbohrungen aus `lib/mechanics.ts` = `enclosure/params.py`:** Kammerklemmlöcher NPTH Ø 3,4 + Keepout r 3,7 (F-46),
+  H4 (181,3/86,2) mit R253 → (166,5/85) (F-50), Schirmschlitze 2 × 1,4 × 5,4 bei x 163,2 / y 70 und 84,5 (F-48).
+  `enclosure/check_enclosure.py` prüft alle Löcher/Schlitze des gebauten `circuit.json` gegen `params.py`.
+- D260 senkrecht rechts neben J260 (182,6/97,6, rot. 270, K oben) – Fanout-Streifen vor J260 frei (F-49).
+- BOM: `tools/bom_check.py` (Design ↔ CSV, Typenzählung, F-52). C32 = 4,7 µF X7R 50 V 1206 C29823 (O8).
 
 ## Teile (aus AP-30a, sofern nicht anders vermerkt)
 - PD-Trigger: **CH224A** (C42459160) statt CH224K (nicht lieferbar) – Pinbelegung/CFG aus Datenblatt, 12-V-Einstellung belegen.

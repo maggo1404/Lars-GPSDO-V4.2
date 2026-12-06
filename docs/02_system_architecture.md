@@ -1,6 +1,6 @@
 # GPSDO V4.2 → V5: Systemarchitektur
 
-Stand 2026-12-06, **Rev. C.5** (Änderungshistorie am Ende) · Rolle: Systemarchitekt · Grundlage: `docs/00_requirements.md` inkl. N1–N13.
+Stand 2026-12-06, **Rev. C.6** (Änderungshistorie am Ende) · Rolle: Systemarchitekt · Grundlage: `docs/00_requirements.md` inkl. N1–N13.
 
 **Quellen**
 - Schaltplan-PNGs (OCXO, Heater, DAC, Controller, Power).
@@ -215,7 +215,10 @@ Endabgleich:
 2. Uin mit dem Labornetzteil so einstellen, dass 10 MHz ±1·10⁻⁹ anliegen.
 3. R103/R104 mit der Formel berechnen.
 
-L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt **oben** (O8: Folie oder X7R). τ ≈ 0,1 s.
+L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt **oben**. τ ≈ 0,1 s. **O8 (C-8):** C32 ist jetzt X7R 50 V 1206 (C29823,
+Typ schon in der BOM) statt X5R 25 V 0805 (C1779). C0G ≥ 1 µF und SMD-Folie gibt es bei JLC nicht (größte C0G: 330 nF 1206
+C3837965 / 220 nF C464977); eine C0G-Lösung (≈ 0,66 µF + Serien-R ≈ 150 kΩ für gleiches τ) hängt am unbekannten
+Uin-Eingangswiderstand (O3) und bleibt Option (parts_selection.md §3).
 **Lage seit C-7 (N13, Uin hinten rechts):** L1/C32/TP1 sitzen hinter dem Gehäuse direkt am Uin-Pin (L1 152,5/88,2, C32 156/88,2, TP1 159,5/88,2; EFC ≈ 8 mm Luftlinie). Der Mittenteiler (JP220, R103, RV2, R104) und R102 bleiben **in der Kammer**, rücken aber an deren hintere rechte Ecke (y ≈ 85–90, x 64–84), damit `OCXO_REF5V` zu Uref und `F_ADJUST` zu L1 an der Rückseite austreten. Grund: Teiler-Gleichlauf 2 × 100 ppm/K wirkt mit ≈ 2·10⁻⁴ V/K auf EFC, also ≈ 2·10⁻¹¹/K bei 1·10⁻⁷/V; außerhalb der Kammer wäre das ein Vielfaches des LSB-Ziels. Die lange Leitung ist jetzt `F_ADJUST` (Quellimpedanz ≈ 24 kΩ, ≈ 82 mm, Guard), die erst am Uin-Pin durch L1/C32 gefiltert wird; C32 liegt damit außerhalb der Kammer (Leckstrom-Temperaturgang, O8).
 
 **RF-Pfad (neu gerechnet, N6: SMA führt Sinus)**
@@ -235,6 +238,11 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt **oben** (O8: Folie oder X7R).
   - Anforderungen: GBW ≥ 200 MHz, Ausgang ≥ ±40 mA, Klirr ≤ −40 dBc bei 10 MHz und 2,8 Vss.
   - Kandidaten: AD8055, OPA691, THS4031 oder gleichwertig (JLC-Verfügbarkeit O9).
   - Die Rückwirkung SMA → OCXO beträgt > 40 dB und erfüllt die Lastvorgabe.
+  - **Lage (C-8, Rev. C.6): Puffer am Quellpin.** U206 mit Bias (R223/R227/R228/C226), Entkopplung (C227/C228 an V8),
+    Rückkopplung (R224/R225/C224), Serien-R R226 und C225 sitzt im Streifen links neben dem MV89A-Gehäuse (x 101,3–109,3,
+    y 64–81), C223 auf Höhe des RF-Pins: RF-Pin → C223 6,2 mm, hochohmiger Abgriff `RF_TAP_BUF` ≈ 5,7 mm (vorher ≈ 81 mm).
+    Der niederohmige, rückwärtsterminierte Ausgang `RF_SMA` läuft als 50-Ω-CPWG zum SMA (3e). V8 kommt von U7 (LM317, C24/C26)
+    hinten links (≈ 25 mm), lokal 100 nF + 10 µF.
 - Entfallen: C35, R81, R82, Sternteiler, Rechteckoption und ACT244-Hälfte für 10 MHz (N6). J2 bleibt als DNP-Footprint.
 
 ### 3b) USB-C PD (N4: nur 12 V)
@@ -339,7 +347,7 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt **oben** (O8: Folie oder X7R).
    - Eine Trennrippe vom Deckel bis knapp über die Platine trennt Zone O von Zone H/D.
    - Abschätzung [A]: Lufterwärmung ≤ 8 K, MV89A-Umgebung ≤ 35 + 8 = **43 °C**. Das liegt in Variante A (≤ 55 °C, Reserve 12 K) und B (≤ 60 °C, Reserve 17 K).
    - Die Gehäuseoberfläche des MV89A wird auf 60–70 °C geschätzt [A, M]. Abstand zu PETG-Wänden ≥ 15 mm, damit die Wand ≤ 60 °C bleibt (Messung in der V&V; Rückfall: Alu-Strahlungsblech an der Wand).
-   - **GNSS-Modul neben dem MV89A (C-6, AP-27 F-39):** ELT0068 nur 0…+50 °C (CR621-Batterie, TCXO). Spalt Modul ↔ MV89A-Gehäuse 5,45 mm (MV89A −5 mm in x), Modul im Zuluftstrom der rechten Seitenwand. **Option Strahlungsschirm:** Alublech 0,5–1 mm senkrecht in der Spaltmitte (x 163,2, y 66–88,5, ab 4 mm über der Platine), steckt in einem Schlitz aus zwei Deckelrippen (Rippen erst ≥ 10 mm über der MV89A-Oberkante, kein PETG am MV89A); nicht auf Modul-GND klemmen. Abnahme M3: NEO-Schirmblech und Batterie ≤ 45 °C bei 35 °C Raum, Deckel zu, nach 2 h; sonst Schirm einsetzen bzw. Rückfall Pigtail/Schott-SMA mit Modul in Zone P/D.
+   - **GNSS-Modul neben dem MV89A (C-6, AP-27 F-39):** ELT0068 nur 0…+50 °C (CR621-Batterie, TCXO). Spalt Modul ↔ MV89A-Gehäuse 5,45 mm (MV89A −5 mm in x), Modul im Zuluftstrom der rechten Seitenwand. **Option Strahlungsschirm:** Alublech 0,5–1 mm senkrecht in der Spaltmitte (x 163,2, y 66–88,5), oben in einem Schlitz aus zwei Deckelrippen (Rippen erst ≥ 10 mm über der MV89A-Oberkante, kein PETG am MV89A), **unten (C-8, AP-27 F-48) mit zwei Laschen 5 mm in Platinenschlitzen 1,4 × 5,4 mm bei y 70 und 84,5** (Blechkante 0,5 mm über der Platine, Kupfer-Keepout 0,5 mm) → Pendeln ≤ ±0,45 mm statt ±4,2 mm, Luft je Seite ≥ 1,75 mm; nicht auf Modul-GND klemmen (Schlitze potentialfrei). Abnahme M3: NEO-Schirmblech und Batterie ≤ 45 °C bei 35 °C Raum, Deckel zu, nach 2 h; sonst Schirm einsetzen bzw. Rückfall Pigtail/Schott-SMA mit Modul in Zone P/D.
 2. **Zone H (Regelkern) – gedämmte Doppelwandkammer** (R6.2 gilt jetzt nur für diese Kammer, Nutzerbestätigung O14).
    - Inhalt: REF5040, DAC8531, Teiler/RV2 (hintere rechte Ecke seit C-7), OPA1641-Heizregler, U4, 74HC390, 74HC4046, TIC (D7, R86, C43, R87), FB6/FB7 + Abblockung. Auf der Rückseite das Heizarray.
    - P_int ≈ 0,1 W (OPA 22 mW, HC390/4046 ≈ 30 mW, REF/DAC ≈ 10 mW, Rest).
@@ -377,15 +385,15 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt **oben** (O8: Folie oder X7R).
 | H – Kammer | Footprint x 6–94 / y 24–104, innen x 15–85 / y 33–95 | wie 3d; Heizarray unten zentriert (≈ 45 × 40) |
 | D – Module | x 4–95 / y 2–21 (vor der Kammer) | Nano liegend, USB zur linken Kante → Panel-Kabel nach hinten; J8, J10, J_I2C, R84/R85/R83 |
 | Trennung | x 95–101 | frei von Bauteilen (Trennrippe) |
-| O – MV89A | Gehäuse x 109,5–160,5 / y 34,5–85,5, Mitte (135/60) (C-6/F-39: −5 mm in x; Trennrippe x 99 → 10,5 mm) | Pinlage N13 (C-7): RF/Uref/Uin-Reihe hinten (RF links), GND/Us vorne (Us rechts). Hinten links am RF-Pin: R91-Abschluss, Squarer (R221, C221, U203, R222, C222) und Puffer-Abgriff C223 (≤ 10 mm). Hinten rechts am Uin-Pin: L1/C32/TP1. Vorne rechts am Us-Pin: R80, FB5/FB220, C33/C34/C220, TP220/TP221, Q280 mit Gate-Netz (R280, C280, C281, D281, R281). U14 unter dem Gehäuse |
+| O – MV89A | Gehäuse x 109,5–160,5 / y 34,5–85,5, Mitte (135/60) (C-6/F-39: −5 mm in x; Trennrippe x 99 → 10,5 mm) | Pinlage N13 (C-7): RF/Uref/Uin-Reihe hinten (RF links), GND/Us vorne (Us rechts). Hinten links am RF-Pin: R91-Abschluss, Squarer (R221, C221, U203, R222, C222). Links neben dem Gehäuse (x 101,3–109,3 / y 64–81, C-8): SMA-Puffer komplett (C223, U206, R223–R228, C224–C228, TP222). Hinten rechts am Uin-Pin: L1/C32/TP1. Vorne rechts am Us-Pin: R80, FB5/FB220, C33/C34/C220, TP220/TP221, Q280 mit Gate-Netz (R280, C280, C281, D281, R281). U14 unter dem Gehäuse |
 | IO – Front | x 101–185 / y 0–28 | SMA 10 MHz, SMA 1PPS, 74ACT244, J_LED, J5 |
-| P – Power | x 101–185 / y 90–110 | USB-C J260 (Rückkante, x 175,45 seit C-6), TVS D260, eFuse, CH224A, C21, U7 (TO-252 + ≥ 300 mm² Cu), U8, U9, J7, OCXO_EN-Glied (R282, R283, C282, D280, Q281) an U261. C-7: R80/FB5/C34 und Q280 nach vorn an den Us-Pin (Zone O/IO) |
+| P – Power | x 101–185 / y 90–110 | USB-C J260 (Rückkante, x 175,45 seit C-6), TVS D260 (C-8/F-49: senkrecht rechts neben J260 bei 182,6/97,6, Fanout-Streifen y 98–102,4 vor der Padreihe frei), eFuse, CH224A, C21, U7 (TO-252 + ≥ 300 mm² Cu), U8, U9, J7, OCXO_EN-Glied (R282, R283, C282, D280, Q281) an U261. C-7: R80/FB5/C34 und Q280 nach vorn an den Us-Pin (Zone O/IO) |
 | N – NEO (C-5) | J6-Mitte (175,9/73,9); Modul liegend x 166,0–185,0 / y 70,6–106,6, Unterkante ≈ 11 mm über der Platine | J6 2×6, Pegelwandler Q250/Q251/R250–R253/C250 und LDO U250/C251/C252 unter dem Modul; darunter nur flache SMD (≤ 3,5 mm, H4-Schraubenkopf 3 mm). Modul 0…+50 °C: Spalt zum MV89A-Gehäuse **5,45 mm** nominal (C-6/F-39, vorher ≈ 0,15–0,45 mm; ≥ 4,5 mm auch bei −0,8 mm Modulversatz), optional Alu-Strahlungsschirm im Spalt (3d); rechts begrenzt die Deckelsäule x ≥ 186 (≥ 1 mm). SMA-Ende mit 2 × M2-Abstandsbolzen 11 mm an den Modullöchern (167,95/104,63), (182,95/104,63), Platine NPTH Ø 3,0 (F-44, Lage TBD-VERIFY am Modul). Temperatur am Modul in M3 (≤ 45 °C bei 35 °C Raum) |
 
-- **Montagelöcher (M3, Ø 3,2 mm, Pad):** Ecken (4/4), (181/4), (4/106), H4 (181/87) (C-6: vorher 181/106, Ecke belegen jetzt NEO-Bolzen und J260); MV89A-Halter (103/60), (167/60) (C-6, NPTH Ø 3,2, vorher 108/60 und 172/60); NEO-Modul 2 × M2 (NPTH Ø 3,0, s. Zone N); Kammerklemmung (10,5/28,5), (89,5/28,5), (10,5/99,5), (89,5/99,5).
+- **Montagelöcher (M3, Ø 3,2 mm, Pad):** Ecken (4/4), (181/4), (4/106), H4 (181,3/86,2) (C-6: vorher 181/106; C-8/F-50: 181/87 → 181,3/86,2 und R253 → 166,5/85, M3-Scheibe Ø 7 + 0,5 mm frei); MV89A-Halter (103/60), (167/60) (C-6, NPTH Ø 3,2, vorher 108/60 und 172/60); NEO-Modul 2 × M2 (NPTH Ø 3,0, s. Zone N); Kammerklemmung (10,5/28,5), (89,5/28,5), (10,5/99,5), (89,5/99,5) – **seit C-8 (F-46) als NPTH Ø 3,4 auf der Platine** mit Keepout r 3,7 beidseitig (`lib/mechanics.ts`); Schirmschlitze 2 × 1,4 × 5,4 bei x 163,2. `enclosure/check_enclosure.py` gleicht alle Löcher/Schlitze aus dem gebauten `circuit.json` gegen `params.py` ab (± 0,3 mm).
 - **HF/Analog:**
   - RF-Pin → R91 → Abgriffe ≤ 10 mm (C-7: R91 6,8 mm, R221 8,1 mm, C223 8,2 mm, U203 12,5 mm Luftlinie Pin–Pad).
-  - Puffer → SMA ≤ 30 mm, CPWG 50 Ω (Leiterbreite und Spalt per Rechner für 1,6 mm FR4). C-7: Der Abgriff `RF_TAP_BUF` läuft jetzt von hinten links (C223) zum Puffer U206 vorn rechts (≈ 81 mm Luftlinie); Alternative für Phase D: Puffer an den RF-Pin und `RF_SMA` als CPWG nach vorn.
+  - **Puffer am Quellpin, 50-Ω-Leitung zum SMA** (C-8, ersetzt „Puffer → SMA ≤ 30 mm“): Der hochohmige Abgriff (`RF_TAP_BUF`) bleibt ≤ 10 mm (≈ 5,7 mm), die Pufferstufe sitzt am RF-Pin. `RF_SMA` (nach R226 49,9 Ω, rückwärtsterminiert) als **CPWG 50 Ω**: JLC 2 Lagen 1,6 mm (Kern ≈ 1,51 mm, εr ≈ 4,5) → **Leiter 1,2 mm, Spalt 0,2 mm** zur Koplanar-GND, durchgehende GND-Fläche auf der Gegenlage, Via-Zaun beidseitig ≤ 5 mm (Alternative 1,5/0,3 mm; 50 ± 2 Ω für εr 4,3–4,6). Korridor: C225 (108,5/69,7) oben im Streifen nach vorn bis y 36, Via, Unterseite entlang y 36 unter der Gehäusevorderkante bis x 165, nach vorn zum THT-Signalstift J202 (165/6); ≈ 120 mm, 1 Via. Bei 10 MHz elektrisch kurz (λ/10 in FR4 ≈ 1,4 m), die Länge ist unkritisch; die CPWG schirmt.
   - `CLK10M` geht über die Kammergrenze zu U12.
   - `EFC` von L1/C32 zu Uin ≤ 30 mm mit GND-Guard (C-7: L1/C32 direkt am Uin-Pin, ≈ 8 mm). `F_ADJUST` (RV2/R102 in der Kammer → L1, ≈ 82 mm) und `OCXO_REF5V` (Uref → JP220, ≈ 53 mm) mit GND-Guard führen.
   - Us-Pfad: C33 ≤ 10 mm am Us-Pin (C-7: 7,0 mm), V12 → Q280 vorn rechts ≥ 1,5 mm (z. B. Unterseite unter dem MV89A).
@@ -446,7 +454,7 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt **oben** (O8: Folie oder X7R).
 | O5 | Heizleistung, falls gemessenes R_th < 12 K/W | 5 × 68 Ω je Strang (3,8 W) |
 | O6 | Galvanische Trennung SMA, Masseschleife Nano-USB | DNP-Übertrager-Footprint im SMA-Pfad |
 | O7 | Durchführungen (SMA, USB-C, GPS, LEDs) | mit R6/CAD |
-| O8 | C32 X7R (mikrofonisch) | Folie/C0G, falls bei JLC verfügbar |
+| O8 | C32 Klasse-II-Keramik (mikrofonisch) | **C-8:** X5R 0805 → X7R 50 V 1206 (C29823). C0G ≥ 1 µF / SMD-Folie bei JLC nicht verfügbar → C0G-Option (≈ 0,66 µF + Serien-R) erst nach Messung Uin-R_in (O3); Rest: Mikrofonie in M3 prüfen (Klopftest, Phase gegen GPS) |
 | O9 | Teileauswahl/LCSC: CH224A, eFuse, Puffer-OPV, ACT244, LVC1GU04/1G04, SMA, USB-C | Hauptagent (Pcbparts) |
 | O10 | Wandtemperatur Zone O und Kaminwirkung (Annahme ≤ 8 K) | Messung V&V; Rückfall Alu-Strahlungsblech |
 | O11 | T_u der Kammer (Annahme Raum + 5 K) | Messung; R_th-Fenster 11,8–27,5 K/W gibt Reserve |
@@ -468,5 +476,6 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt **oben** (O8: Folie oder X7R).
 | C.3 | 2026-12-06 | **C-5, AP-27 F-11/F-35–F-38, O13:** J6 → 2×6-Buchse für ELT0068 (C541855), Modul liegend rechts neben dem MV89A, SMA direkt durch die Rückwand; I²C-Pegelwandler 2 × BSS138 (C7420339) mit Nano-3V3 als Referenz (`NEO_SDA/SCL`, `NANO_3V3`), J_I2C bleibt 5-V-Erweiterung mit 4k7. Q280 AO4407C gegen Datenblatt belegt (SOA, R_DS(on) ≤ 16 mΩ warm, V_GS(th) −1,3…−2,3 V; F-36), Teil-Einbruch dokumentiert + Test M2a (F-35), R283 47k → 43k (C17695, OCXO_EN ≤ 3,79 V / 4,6 V an OVLO; F-38c), C15 = 10 nF, Zitat Note 3 unter Abb. 7-10 (F-38a/e). SOIC-8 Q280/U5/U16 mit IPC-Land-Pattern (F-37). O13 geschlossen |
 | C.4 | 2026-12-06 | **C-6, AP-27 F-39–F-45:** MV89A samt Halterlöchern, U14/R90/C46/C47, TP1, Abschluss-/Squarer-Reihe (R91, R221, C221, U203, R222, C222) und C223 um 5 mm nach −x (Mitte 135/60, Gehäuse x 109,5–160,5; Spalt zum NEO 5,45 mm, Trennrippe 10,5 mm; F-39), Option Alu-Strahlungsschirm im Deckelschlitz, M3-Abnahme NEO ≤ 45 °C. Eigene 3,3-V-Referenz `NEO_3V3` = U250 XC6206P332MR (C5446) + C251/C252 1 µF aus `VCC_NEO`, Nano-3V3 wieder frei (F-40). SEL-Brücke in M2b (F-41). Z_th AO4407C 2,4/2,8/3,2 K/W → ΔT_j ≈ 67 K, T_j ≤ 117 °C (F-42). Gehäuse: USB-C auf J260-Lage, `zone_p` geteilt (F-43). NEO-Modul am SMA-Ende mit 2 × M2-Bolzen 11 mm (NPTH Ø 3,0), dafür J260 → x 175,45, D260 quer (176,3/100,5), H4 → (181/87) (F-44). Doku-Reste (F-45) |
 | C.5 | 2026-12-06 | **C-7, N13 – MV89A-Pinlage festgelegt (O2 Pinlage geschlossen):** Nutzer bestätigt Draufsicht Bestückseite mit RF/Uref/Uin an der Rückkante (RF links), GND/Us an der Front (Us rechts), Quadrat 40,6 mm zentriert, Freigabebild `docs/review/mv89a_pinlage_freigabe.png`. Gegenüber Rev. C.4 um 180° gedreht. `lib/mv89a_params.ts`: feste Tabelle statt Drehsinn-Schalter, [A]/[M] für Pin- und Uref-Lage entfernt, `MV89A_VERIFIED` bleibt false (Bodenauflage, Gehäuse-GND, Gewicht, Stiftmaß offen). Netzliste unverändert. Nahbeschaltung vorläufig umplatziert (Feinlayout Phase D): RF-Kette (R91, R221, C221, U203, R222, C222, C223) hinten links am RF-Pin; L1/C32/TP1 hinten rechts am Uin-Pin (EFC ≈ 8 mm); Teiler JP220/R103/RV2/R104 und R102 bleiben in der Kammer (hintere rechte Ecke, Thermik 3d); Us-Versorgung (R80, FB5, FB220, C33, C34, C220, TP220, TP221) und Q280 mit R280/C280/C281/D281/R281 vorn rechts am Us-Pin (C33 7,0 mm). Mermaid-Beschriftung angepasst |
+| C.6 | 2026-12-06 | **C-8, AP-27 F-46–F-52, O8:** SMA-Puffer U206 samt Bias/Entkopplung/Rückkopplung an den MV89A-RF-Pin (Streifen links neben dem Gehäuse, `RF_TAP_BUF` 81 → ≈ 5,7 mm), Regel 3e „Puffer → SMA ≤ 30 mm“ ersetzt durch „Puffer am Quellpin, 50-Ω-CPWG (1,2/0,2 mm) zum SMA“ (≈ 120 mm). Kammerklemmlöcher als NPTH Ø 3,4 + Keepout auf der Platine (F-46) und Abgleich Platine ↔ `params.py` in `check_enclosure.py`. Netzteil-Aufdruck an der USB-C-Buchse aus `PANEL_IO` (F-47). Alu-Schirm unten in 2 Platinenschlitzen geführt, Pendeln ≤ ±0,45 mm (F-48). D260 senkrecht rechts neben J260 (F-49). H4 → (181,3/86,2), R253 → (166,5/85) (F-50). BOM-Abgleich `tools/bom_check.py`, CSV +6 Typen, Zählung 67 = 38/13/16 (F-52). C32 X7R 1206 (O8). Netzliste unverändert |
 
 > Nachtrag Phase B (Integration): Heizstränge haben 6 Widerstände je Strang → Netze `HTR_S{1..9}_{A..F}` (54). Offener Punkt O15: C17 steht in der Original-BOM als „22uF NPO“ – in 0805 als C0G unrealistisch, vermutlich 22 nF NPO; vor der BOM-Optimierung (AP-30) klären.

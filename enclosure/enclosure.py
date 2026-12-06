@@ -76,12 +76,12 @@ def cut(base: cq.Shape, *tools) -> cq.Shape:
     return base.cut(*tools).clean()
 
 
-def text_cut(txt, origin, xdir, normal, size, depth):
+def text_cut(txt, origin, xdir, normal, size, depth, halign="center"):
     """Gravur-Werkzeug: Text auf einer Außenfläche, normal zeigt nach außen."""
     pl = cq.Plane(origin=origin, xDir=xdir, normal=normal)
     try:
         wp = cq.Workplane(pl).text(txt, size, -depth, font=P.LABEL_FONT,
-                                   halign="center", valign="center", combine=False)
+                                   halign=halign, valign="center", combine=False)
         return wp.val()
     except Exception as exc:  # pragma: no cover - Font fehlt
         print(f"  Hinweis: Beschriftung '{txt}' übersprungen ({exc})")
@@ -344,6 +344,19 @@ def neo_shield_sheet():
                P.NEO_SHIELD_X + t, P.NEO_SHIELD_Y[1], D.z_lid_in - 0.5)
 
 
+def back_label_tool():
+    """Netzteil-Aufdruck auf der Rückplatte neben der USB-C-Buchse (AP-27 F-47, C-8).
+
+    Lage aus PANEL_IO[LABEL_BACK_ANCHOR] und USBC_CUT: Achshöhe der Buchse, Textanfang LABEL_BACK_GAP neben der
+    Ausschnittkante auf der −x-Seite. Leserichtung von außen (Blick in −y) ist −x, Text läuft also von der Buchse weg.
+    """
+    _, x, z, _ = P.PANEL_IO[P.LABEL_BACK_ANCHOR]
+    _, y_out, _ = _panel_y("back")
+    x0 = x - P.USBC_CUT[0] / 2 - P.LABEL_BACK_GAP
+    return text_cut(P.LABEL_BACK_TEXT, (x0, y_out, z), (-1, 0, 0), (0, 1, 0),
+                    P.LABEL_SIZE, P.LABEL_DEPTH, halign="left")
+
+
 def build_panel(panel: str, labels: bool = P.LABELS) -> cq.Shape:
     y_in, y_out, sgn = _panel_y(panel)
     body = box(D.panel_x0, min(y_in, y_out), D.panel_z0, D.panel_x1, max(y_in, y_out), D.panel_z1)
@@ -358,8 +371,7 @@ def build_panel(panel: str, labels: bool = P.LABELS) -> cq.Shape:
                                           (s.x, y_out, s.z + 7.5 if s.kind == "led" else s.z + 9.0),
                                           (1, 0, 0), (0, -1, 0), 2.8, P.LABEL_DEPTH))
         else:
-            tools.append(text_cut(P.LABEL_BACK_TEXT, (112.0, y_out, 16.0), (-1, 0, 0), (0, 1, 0),
-                                  P.LABEL_SIZE, P.LABEL_DEPTH))
+            tools.append(back_label_tool())
             for s in io_list():
                 if s.panel == "back" and s.kind != "usbc":
                     tools.append(text_cut(s.name.replace("_", " "), (s.x, y_out, s.z + 9.0),

@@ -127,7 +127,7 @@ export const OcxoSheet = ({ variant }: SheetProps) => (
  * Versorgung MV89A (Us 12 V ±5 % [DS]): V12 → Q280 AO4407C (usbpd.tsx, C-PWR-4: Zuschaltung nach eFuse-Anlauf, AP-27
  *   F-28) → OCXO_SW → R80 10 mΩ 2512 (Messshunt, TP220 an OCXO_SW / TP221) → OCXO_FILT →
  *   FB5 ‖ FB220 (2× 120 Ω/2 A 0603, K3) → VCC_OCXO (C33 10 nF, C34 100 µF Elko SMD, C220 10 µF/50 V 1206).
- * EFC: F_ADJUST (Hybrid-Teiler + R102 im DAC-Sheet) → L1 10 µH (K4) → EFC = MV89A Uin; C32 4,7 µF (C1779), TP1.
+ * EFC: F_ADJUST (Hybrid-Teiler + R102 im DAC-Sheet) → L1 10 µH (K4) → EFC = MV89A Uin; C32 4,7 µF X7R 1206 (C29823, C-8), TP1.
  *   MV89A Uref → OCXO_REF5V (Teiler-Top über JP220/REFSEL im DAC-Sheet).
  * RF: MV89A RF → OCXO_RF, R91 49,9 Ω Abschluss + zwei hochohmige Abgriffe:
  *   (a) Squarer: R221 100 Ω → C221 100 nF → RF_SQ_IN → U203A (LVC2GU04, Rf R222 1 MΩ, Arbeitspunkt VCC/2 = 2,5 V)
@@ -135,7 +135,7 @@ export const OcxoSheet = ({ variant }: SheetProps) => (
  *   (b) SMA-Puffer: C223 100 nF → RF_TAP_BUF (R223 4k7 an BUF_BIAS 4 V = V8/2) → U206 OPA690, G = 1 + R224/R225 = 2
  *       (R225 über C224 an GND: DC-Verstärkung 1) → R226 49,9 Ω (Rückwärtsterminierung) → C225 100 nF → RF_SMA.
  *       Versorgung V8 (K11 / 04_v5_integration: OPA690 max. 12 V) statt V12_RF. SMA-Buchse setzt Paket C-IO,
- *       hier nur Netz RF_SMA mit Testpunkt TP222.
+ *       hier nur Netz RF_SMA mit Testpunkt TP222. C-8: ganze Pufferstufe am RF-Pin, RF_SMA als CPWG zum SMA.
  * Pinbelegungen: U203 SN74LVC2GU04DCKR (C116660) und U206 OPA690IDBVR (C524799) aus mcp jlc_get_pinout
  *   (EasyEDA-Symbol, Pad = Pin), Footprinter sot363 / sot23_6 haben dieselbe Pad-Nummerierung (tsci inspect footprint).
  * Neue Refs (≥ 200, ARCH 4): U200 (MV89A), U203, U206 (wie parts_selection), sonst Bereich 220–229 (Paket C-RF).
@@ -189,8 +189,11 @@ const ElkoSmd6x7Footprint = () => (
  * MV89A-Mitte (ARCH 3e, C-6/F-39: 135/60) → Pinorte nach N13 (C-7, Freigabebild docs/review/mv89a_pinlage_freigabe.png):
  * Rückkante RF (114,7/80,3), Uref (135/80,3), Uin (155,3/80,3); Front GND (114,7/39,7), Us (155,3/39,7).
  * C-7 vorläufige Platzierung (Feinlayout Phase D), Luftlinien ab Pin:
- *  - RF-Kette hinten links: R91 (114,7/87) 6,8 mm, R221 8,1 mm, C223 8,2 mm, U203 12,5 mm (Pin–Pad). Der Abgriff RF_TAP_BUF läuft zum
- *    SMA-Puffer U206 vorn rechts (bleibt am SMA 10 MHz, ARCH 3e „Puffer → SMA ≤ 30 mm“), ≈ 81 mm Luftlinie C223 → U206.
+ *  - RF-Kette hinten links: R91 (114,7/87) 6,8 mm, R221 8,1 mm, U203 12,5 mm (Pin–Pad).
+ *  - C-8: SMA-Puffer am Quellpin (ARCH 3e „Puffer am Quellpin, 50-Ω-Leitung zum SMA“): C223 + U206 mit Bias, Entkopplung und
+ *    Rückkopplung im Streifen links neben dem Gehäuse (x 101,3–109,3 / y 64–81,3, zwischen Trennzone x ≤ 101 und Gehäuse
+ *    x ≥ 109,5). RF-Pin → C223 6,2 mm, RF_TAP_BUF (R223 – C223 – U206 +IN) ≈ 5,7 mm (vorher ≈ 81 mm). Ausgang R226 49,9 Ω →
+ *    C225 → RF_SMA als CPWG 50 Ω zum SMA J202 (165/6), Korridor s. Puffer-Block unten (≈ 120 mm, Layout Phase D).
  *  - EFC hinten rechts: L1 (152,5/88,2), C32 (156/88,2), TP1 (159,5/88,2), Uin → L1/C32 ≈ 8 mm. F_ADJUST kommt aus der Kammer
  *    (RV2/R102 an deren hinterer rechter Ecke, dac.tsx), OCXO_REF5V von Uref zu JP220 (dac.tsx).
  *  - Us-Versorgung vorn rechts: C33 (155,3/32,8) 7,0 mm, C220, FB5/FB220, R80, C34, TP220/TP221; Q280 + Gate-Netz in usbpd.tsx.
@@ -255,7 +258,11 @@ const V5Parts = () => (
     <inductor name="L1" inductance="10uH" footprint="0805" supplierPartNumbers={jlc("C1046")}
       pcbX={152.5} pcbY={88.2} pcbRotation={0} connections={{ pin1: V5N.F_ADJUST, pin2: V5N.EFC }}
       schSectionName="V5_OCXO_OSC" schX={24} schY={0.5} />
-    <capacitor name="C32" capacitance="4.7uF" footprint="0805" supplierPartNumbers={jlc("C1779")}
+    {/* C32 (O8, C-8): X5R 0805 25 V (C1779) → X7R 1206 50 V (C29823, Typ schon in der BOM für C262): engerer TK
+        (±15 % statt X5R), kein DC-Bias-Verlust bei 0–5 V, gleiches τ ≈ 24 kΩ · 4,7 µF ≈ 0,11 s. C0G ≥ 1 µF und SMD-Folie gibt
+        es bei JLC nicht (max. 330 nF C0G 1206 C3837965 / 220 nF C464977, ext.) → C0G-Option nur mit größerem Serien-R und
+        bekanntem Uin-Eingangswiderstand (O3/F-07), dokumentiert in parts_selection.md. */}
+    <capacitor name="C32" capacitance="4.7uF" footprint="1206" supplierPartNumbers={jlc("C29823")}
       pcbX={156} pcbY={88.2} pcbRotation={90} connections={{ pin1: V5N.EFC, pin2: V5N.GND }}
       schSectionName="V5_OCXO_OSC" schX={26} schY={-1.5} schRotation={270} />
     <testpoint name="TP1" doNotPlace footprintVariant="through_hole" holeDiameter="1mm" padDiameter="2mm"
@@ -287,24 +294,33 @@ const V5Parts = () => (
       pcbX={129.2} pcbY={87} pcbRotation={0} connections={{ pin1: V5N.VCC_LOGIC, pin2: V5N.GND }}
       schSectionName="V5_OCXO_SQ" schX={45} schY={-3} schRotation={270} />
 
-    {/* ---------------- SMA-Puffer (vorn rechts am SMA 10 MHz; C223 sitzt seit C-7 am RF-Pin hinten links) ---------------- */}
+    {/* ---------------- SMA-Puffer am RF-Pin (C-8): Streifen links neben dem MV89A, Spalte A x 103 (Bias, Entkopplung, R225/C224),
+        Spalte B x 107,6 (C223, U206, R224, R226, C225), Raster 2,15 mm. U206 rot. 180: rechts OUT/VEE/+IN (y 75,95/76,9/77,85),
+        links −IN/DIS/VCC. Wege: RF-Pin (114,7/80,3) → C223 6,2 mm; RF_TAP_BUF R223 → C223 → +IN ≈ 5,7 mm; OUT → R224 2,0 mm, → R226 4,1 mm;
+        −IN → R225 1,8 mm, → R224 unter dem U206-Körper ≈ 4,8 mm; V8 an VCC/DIS über C227 100 nF (2,9 mm) + C228 10 µF (V8 kommt
+        von U7 LM317 hinten links, C24 bei 118/94,5, ≈ 25 mm). Gehäuse-Courtyard x 109,5 bleibt frei.
+        RF_SMA (Layout-Vorgabe Phase D): CPWG 50 Ω, JLC 2 Lagen 1,6 mm (Kern ≈ 1,51 mm, εr ≈ 4,5): Leiter 1,2 mm, Spalt 0,2 mm,
+        GND-Fläche auf der Gegenlage, Via-Zaun ≤ 5 mm beidseitig (Alternative 1,5/0,3 mm). Korridor: C225 (108,5/69,7) oben
+        nach vorn bis y 36 (Gegenlage frei), Via, Unterseite y 36 unter der Gehäusevorderkante (oben GND-Fläche unter dem
+        MV89A) bis x 165, dann nach vorn zum THT-Signalstift J202 (165/6); ≈ 120 mm, 1 Via. Bei 10 MHz elektrisch kurz
+        (λ/10 in FR4 ≈ 1,4 m), die Rückwärtsterminierung R226 macht die Länge unkritisch; CPWG dient der Schirmung. */}
     <capacitor name="C223" capacitance="100nF" footprint="0805" supplierPartNumbers={jlc("C49678")}
-      pcbX={110.9} pcbY={87} connections={{ pin1: V5N.OCXO_RF, pin2: V5N.RF_TAP_BUF }}
+      pcbX={107.6} pcbY={80.3} pcbRotation={180} connections={{ pin1: V5N.OCXO_RF, pin2: V5N.RF_TAP_BUF }}
       schSectionName="V5_OCXO_BUF" schX={38.5} schY={-12} />
     <resistor name="R223" resistance="4.7k" footprint="0805" supplierPartNumbers={jlc("C17673")}
-      pcbX={168} pcbY={33} pcbRotation={90} connections={{ pin1: V5N.RF_TAP_BUF, pin2: V5N.BUF_BIAS }}
+      pcbX={103} pcbY={80.3} pcbRotation={180} connections={{ pin1: V5N.RF_TAP_BUF, pin2: V5N.BUF_BIAS }}
       schSectionName="V5_OCXO_BUF" schX={41} schY={-14.5} schRotation={270} />
     <resistor name="R227" resistance="10k" footprint="0805" supplierPartNumbers={jlc("C17414")}
-      pcbX={175} pcbY={33} pcbRotation={90} connections={{ pin1: V5N.V8, pin2: V5N.BUF_BIAS }}
+      pcbX={103} pcbY={69.55} pcbRotation={180} connections={{ pin1: V5N.V8, pin2: V5N.BUF_BIAS }}
       schSectionName="V5_OCXO_BUF" schX={38} schY={-16} schRotation={270} />
     <resistor name="R228" resistance="10k" footprint="0805" supplierPartNumbers={jlc("C17414")}
-      pcbX={177.5} pcbY={33} pcbRotation={90} connections={{ pin1: V5N.BUF_BIAS, pin2: V5N.GND }}
+      pcbX={103} pcbY={67.4} pcbRotation={0} connections={{ pin1: V5N.BUF_BIAS, pin2: V5N.GND }}
       schSectionName="V5_OCXO_BUF" schX={38} schY={-19} schRotation={270} />
     <capacitor name="C226" capacitance="10uF" footprint="0805" supplierPartNumbers={jlc("C15850")}
-      pcbX={180} pcbY={33} pcbRotation={90} connections={{ pin1: V5N.BUF_BIAS, pin2: V5N.GND }}
+      pcbX={103} pcbY={65.25} pcbRotation={0} connections={{ pin1: V5N.BUF_BIAS, pin2: V5N.GND }}
       schSectionName="V5_OCXO_BUF" schX={40} schY={-19} schRotation={270} />
     <chip name="U206" manufacturerPartNumber="OPA690IDBVR" footprint="sot23_6" supplierPartNumbers={jlc("C524799")}
-      pcbX={168} pcbY={28} pcbRotation={0}
+      pcbX={107} pcbY={76.9} pcbRotation={180}
       pinLabels={{ pin1: "OUT", pin2: "VEE", pin3: "IN_P", pin4: "IN_N", pin5: "DIS_N", pin6: "VCC" }}
       schPinArrangement={{ leftSide: { pins: ["IN_P", "IN_N"], direction: "top-to-bottom" },
         rightSide: { pins: ["OUT"], direction: "top-to-bottom" },
@@ -313,27 +329,27 @@ const V5Parts = () => (
       connections={{ OUT: V5N.BUF_OUT, VEE: V5N.GND, IN_P: V5N.RF_TAP_BUF, IN_N: V5N.BUF_FB, DIS_N: V5N.V8, VCC: V5N.V8 }}
       schSectionName="V5_OCXO_BUF" schX={45} schY={-13} />
     <capacitor name="C227" capacitance="100nF" footprint="0805" supplierPartNumbers={jlc("C49678")}
-      pcbX={164} pcbY={27} pcbRotation={90} connections={{ pin1: V5N.V8, pin2: V5N.GND }}
+      pcbX={103} pcbY={73.85} pcbRotation={180} connections={{ pin1: V5N.V8, pin2: V5N.GND }}
       schSectionName="V5_OCXO_BUF" schX={49} schY={-9.5} schRotation={270} />
     <capacitor name="C228" capacitance="10uF" footprint="0805" supplierPartNumbers={jlc("C15850")}
-      pcbX={161.5} pcbY={27} pcbRotation={90} connections={{ pin1: V5N.V8, pin2: V5N.GND }}
+      pcbX={103} pcbY={71.7} pcbRotation={180} connections={{ pin1: V5N.V8, pin2: V5N.GND }}
       schSectionName="V5_OCXO_BUF" schX={50.5} schY={-9.5} schRotation={270} />
     <resistor name="R224" resistance="390" footprint="0805" supplierPartNumbers={jlc("C17655")}
-      pcbX={172} pcbY={29} connections={{ pin1: V5N.BUF_FB, pin2: V5N.BUF_OUT }}
+      pcbX={107.6} pcbY={74.0} pcbRotation={0} connections={{ pin1: V5N.BUF_FB, pin2: V5N.BUF_OUT }}
       schSectionName="V5_OCXO_BUF" schX={45} schY={-16.5} />
     <resistor name="R225" resistance="390" footprint="0805" supplierPartNumbers={jlc("C17655")}
-      pcbX={172} pcbY={26} connections={{ pin1: V5N.BUF_FB, pin2: V5N.BUF_RG }}
+      pcbX={103} pcbY={78.15} pcbRotation={180} connections={{ pin1: V5N.BUF_FB, pin2: V5N.BUF_RG }}
       schSectionName="V5_OCXO_BUF" schX={42} schY={-18} schRotation={270} />
     <capacitor name="C224" capacitance="100nF" footprint="0805" supplierPartNumbers={jlc("C49678")}
-      pcbX={175.5} pcbY={26} connections={{ pin1: V5N.BUF_RG, pin2: V5N.GND }}
+      pcbX={103} pcbY={76.0} pcbRotation={0} connections={{ pin1: V5N.BUF_RG, pin2: V5N.GND }}
       schSectionName="V5_OCXO_BUF" schX={42} schY={-20.5} schRotation={270} />
     <resistor name="R226" resistance="49.9" footprint="0805" supplierPartNumbers={jlc("C17720")}
-      pcbX={168} pcbY={24} connections={{ pin1: V5N.BUF_OUT, pin2: V5N.BUF_SER }}
+      pcbX={107.6} pcbY={71.85} pcbRotation={180} connections={{ pin1: V5N.BUF_OUT, pin2: V5N.BUF_SER }}
       schSectionName="V5_OCXO_BUF" schX={49} schY={-13} />
     <capacitor name="C225" capacitance="100nF" footprint="0805" supplierPartNumbers={jlc("C49678")}
-      pcbX={168} pcbY={21} connections={{ pin1: V5N.BUF_SER, pin2: V5N.RF_SMA }}
+      pcbX={107.6} pcbY={69.7} pcbRotation={0} connections={{ pin1: V5N.BUF_SER, pin2: V5N.RF_SMA }}
       schSectionName="V5_OCXO_BUF" schX={51.5} schY={-13} />
-    <testpoint name="TP222" doNotPlace footprintVariant="pad" padShape="circle" padDiameter="1.5mm" pcbX={168} pcbY={17.5}
+    <testpoint name="TP222" doNotPlace footprintVariant="pad" padShape="circle" padDiameter="1.5mm" pcbX={108.5} pcbY={67.6} pcbRotation={0}
       connections={{ pin1: V5N.RF_SMA }} schSectionName="V5_OCXO_BUF" schX={54} schY={-13} />
   </>
 )

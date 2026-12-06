@@ -25,6 +25,12 @@ import { Fragment } from "react"
 import { botRot, fromKicadPos, net, type SheetProps } from "../lib/config"
 import { MountingHoleM3Footprint, TestPointLoopFootprint } from "../lib/footprints/heater_footprints"
 import { ElkoSmdD63Footprint } from "../lib/footprints/cpwr_footprints"
+import {
+  CHAMBER_CLAMP_HOLE_D,
+  CHAMBER_CLAMP_HOLES,
+  CHAMBER_CLAMP_KEEPOUT_R,
+  H4_POS,
+} from "../lib/mechanics"
 
 // botRot() (Unterseite: .pos-Rotation + 180°) kommt aus lib/config.ts.
 
@@ -111,12 +117,14 @@ const V5_SHIFT = { x: 17.5, y: 37.5 } as const
  * Montagelöcher v5 (ARCH 3e, Ecken). H1 bleibt auf GND.
  * C-6 (AP-27 F-44): H4 (181/106) → (181/87): die Ecke hinten rechts belegen jetzt der rechte M2-Bolzen des NEO-Moduls
  * (182,95/104,63) und J260 (x 175,45). H4 liegt unter dem Modul (Schraubenkopf 3 mm ≪ 11 mm Modulhöhe).
+ * C-8 (AP-27 F-50): H4 (181/87) → (181,3/86,2) und R253 nach (166,5/85) (controller.tsx): M3-Scheibe Ø 7 + 0,5 mm
+ * (r 4,0) frei zu allen Pads (knappste: C252 4,2 mm, R262 4,4 mm, C250 4,3 mm), Scheibe ≤ 0,2 mm vor der Kante.
  */
 const MOUNTING_HOLES_V5 = [
   { name: "H1", x: 4, y: 4, conn: net.GND },
   { name: "H2", x: 181, y: 4 },
   { name: "H3", x: 4, y: 106 },
-  { name: "H4", x: 181, y: 87 },
+  { name: "H4", x: H4_POS.x, y: H4_POS.y },
 ] as const
 
 export const HeaterSheet = ({ variant }: SheetProps) => {
@@ -260,6 +268,16 @@ export const HeaterSheet = ({ variant }: SheetProps) => {
           {...sch("HTR_MECH", -4 + 2.5 * i, -9)} />
       </Fragment>
     ))}
+    {v5 && <>
+      {/* C-8 (AP-27 F-46): Kammerklemmlöcher NPTH Ø 3,4 + Keepout beidseitig (Kopf Ø 5,8 oben, Mutter SW 5,5 unten),
+          Lage = enclosure/params.py HOLES_CHAMBER (lib/mechanics.ts, Abgleich in check_enclosure.py G-5) */}
+      {CHAMBER_CLAMP_HOLES.map((h) => (
+        <Fragment key={`chh${h.x}_${h.y}`}>
+          <hole pcbX={h.x} pcbY={h.y} diameter={`${CHAMBER_CLAMP_HOLE_D}mm`} />
+          <keepout shape="circle" pcbX={h.x} pcbY={h.y} radius={CHAMBER_CLAMP_KEEPOUT_R} layers={["top", "bottom"]} />
+        </Fragment>
+      ))}
+    </>}
   </group>
   )
 }

@@ -125,8 +125,13 @@ const UsbPdV5 = () => (
     <capacitor name="C260" capacitance="1uF" footprint="0805" {...at(172, 91.5, 0)} {...jlc("C28323")} {...sch(-3.1, 3, 270)}
       connections={{ pin1: VBUS, pin2: GND }} />
 
-    {/* ── Eingangsschutz ── (C-6/F-44: D260 quer vor J260, vorher 176,5/102 rot. 90 – Platz für J260 und M2-Bolzen) */}
-    <chip name="D260" manufacturerPartNumber="SMBJ15A" footprint="smb" {...at(176.3, 100.5, 0)} {...jlc("C19077569")}
+    {/* ── Eingangsschutz ── C-8 (AP-27 F-49): D260 senkrecht rechts neben J260 (182,6/97,6, rot. 270: K oben bei y 99,75
+        Richtung VBUS_A, A unten), vorher quer 0,74 mm vor der Padreihe (C-6: 176,3/100,5). Vor J260 bleibt so ein Fanout-
+        Streifen y 98,0–102,4 / x 172,4–180,3 (zwischen U260-Oberkante, C262 und der Padreihe y 102,97): alle 6 Pins
+        (Raster 1,1 mm) laufen nach −y aus; VBUS_A/VBUS_B als ≥ 1-mm-Bus quer bei y ≈ 100 zu D260-K und C262/C260,
+        CC1/CC2 nach unten zu U260, GND_B per Via, GND_A direkt an die Schirmlasche (179,75/103,83).
+        Abstände: K-Pad ↔ M2-Bolzen SW 4 (182,95/104,63) 1,3 mm, A-Pad ↔ R262 0,8 mm, Kante 1,25 mm. */}
+    <chip name="D260" manufacturerPartNumber="SMBJ15A" footprint="smb" {...at(182.6, 97.6, 270)} {...jlc("C19077569")}
       pinLabels={{ pin1: "K", pin2: "A" }}
       schPinArrangement={{ topSide: { pins: ["K"], direction: "left-to-right" }, bottomSide: { pins: ["A"], direction: "left-to-right" } }}
       schHeight={0.51} {...sch(-7, 3)} connections={{ K: VBUS, A: GND }} />

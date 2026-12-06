@@ -12,14 +12,17 @@ Prüfungen
     G-4  Panel-Ausschnitte: alle Pflicht-Anschlüsse vorhanden, Steckerkern frei durch das
          Panel (+0,5 mm radial bei Platinenbuchsen), Überwurf/Schlüssel außen ≥ 1 mm frei
     G-5  Kollision: Platine, MV89A, Nano, NEO, Buchsen, Abstandshalter, Panel-Einbauteile
-         ∩ Gehäuse = 0, Abstand ≥ 1 mm (MV89A ≥ 10 mm); Bohrbilder = Board-Löcher ± 0,3 mm
+         ∩ Gehäuse = 0, Abstand ≥ 1 mm (MV89A ≥ 10 mm); Bohrbilder = Board-Löcher ± 0,3 mm;
+         C-8 (AP-27 F-46): Bohrbild Platine – alle Löcher/Schlitze aus dem gebauten circuit.json
+         (hardware/tscircuit/dist) ↔ params.py, Lage ± 0,3 mm, Ø ± 0,05 mm, in beide Richtungen
     G-6  Druckbarkeit: nach unten weisende Flächen > 45° nur ≤ 1 cm² oder Brücke ≤ 10 mm
-    Zusatz: Lüftungsquerschnitte, Kammerschraube, Kammermaße
+    Zusatz: Lüftungsquerschnitte, Kammerschraube, Kammermaße, Schirmführung (F-48), Netzteil-Aufdruck (F-47)
 """
 from __future__ import annotations
 
 import os
 import sys
+import json
 import math
 import struct
 
@@ -330,6 +333,86 @@ def check_g5(parts):
 
 
 # ---------------------------------------------------------------------------
+# G-5 Bohrbild Platine: circuit.json ↔ params.py (AP-27 F-46, C-8)
+# ---------------------------------------------------------------------------
+
+def find_circuit_json():
+    """Jüngstes v5-circuit.json (Board 185 × 110) aus P.BOARD_CIRCUIT_JSON bzw. $GPSDO_CIRCUIT_JSON."""
+    env = os.environ.get("GPSDO_CIRCUIT_JSON")
+    cands = [env] if env else [os.path.normpath(os.path.join(HERE, c)) for c in P.BOARD_CIRCUIT_JSON]
+    found = []
+    for c in cands:
+        if not c or not os.path.exists(c):
+            continue
+        with open(c) as f:
+            cj = json.load(f)
+        board = next((e for e in cj if e.get("type") == "pcb_board"), None)
+        if board and abs(board.get("width", 0) - P.BOARD_W) < 0.01 and abs(board.get("height", 0) - P.BOARD_D) < 0.01:
+            found.append((os.path.getmtime(c), c, cj))
+    if not found:
+        return None, None
+    _, path, cj = max(found, key=lambda t: t[0])
+    return path, cj
+
+
+def board_drill_features(cj):
+    """Löcher und Schlitze der Platine: NPTH (pcb_hole), Montagelöcher H1–H4 (plattiert), Schlitze (pcb_cutout)."""
+    names = {e["source_component_id"]: e.get("name") for e in cj if e["type"] == "source_component"}
+    comp = {e["pcb_component_id"]: names.get(e["source_component_id"]) for e in cj if e["type"] == "pcb_component"}
+    feats = []
+    for e in cj:
+        if e["type"] == "pcb_hole":
+            feats.append(("npth", e["x"], e["y"], e.get("hole_diameter"), None))
+        elif e["type"] == "pcb_plated_hole" and (comp.get(e.get("pcb_component_id")) or "").startswith("H") \
+                and (comp.get(e.get("pcb_component_id")) or "")[1:].isdigit():
+            feats.append(("mount", e["x"], e["y"], e.get("hole_diameter"), comp[e["pcb_component_id"]]))
+        elif e["type"] == "pcb_cutout" and e.get("shape") == "rect":
+            feats.append(("slot", e["center"]["x"], e["center"]["y"], (e["width"], e["height"]), None))
+    return feats
+
+
+def check_board_holes():
+    path, cj = find_circuit_json()
+    if cj is None:
+        report("G-5", "Bohrbild Platine (circuit.json)", False,
+               "kein v5-circuit.json gefunden – zuerst `cd hardware/tscircuit && npm run build` "
+               "(oder GPSDO_CIRCUIT_JSON setzen)")
+        return
+    want = ([("mount", x, y, P.HOLE_D_BOARD, f"HOLES_CORNER{(x, y)}") for x, y in P.HOLES_CORNER]
+            + [("npth", x, y, P.HOLE_D_BOARD, f"HOLES_MV89A{(x, y)}") for x, y in P.HOLES_MV89A]
+            + [("npth", x, y, P.CH_SCREW_HOLE_D, f"HOLES_CHAMBER{(x, y)}") for x, y in P.HOLES_CHAMBER]
+            + [("npth", x, y, P.NEO_HOLE_D_BOARD, f"NEO_HOLES{(x, y)}") for x, y in P.NEO_HOLES])
+    if P.NEO_SHIELD:
+        want += [("slot", P.NEO_SHIELD_X, y, P.NEO_SHIELD_SLOT, f"NEO_SHIELD_SLOTS_Y {y}") for y in P.NEO_SHIELD_SLOTS_Y]
+    have = board_drill_features(cj)
+    used, errs, worst = set(), [], 0.0
+    for kind, x, y, d, label in want:
+        best = None
+        for i, (k, hx, hy, hd, _) in enumerate(have):
+            if k != kind or i in used:
+                continue
+            dist = math.hypot(hx - x, hy - y)
+            if best is None or dist < best[0]:
+                best = (dist, i, hd)
+        if best is None or best[0] > P.BOARD_HOLE_TOL:
+            errs.append(f"{label} fehlt auf der Platine" + (f" (nächstes {best[0]:.2f} mm)" if best else ""))
+            continue
+        dist, i, hd = best
+        used.add(i)
+        worst = max(worst, dist)
+        dd = (max(abs(a - b) for a, b in zip(hd, d)) if isinstance(d, tuple) else abs(hd - d))
+        if dd > P.BOARD_HOLE_D_TOL:
+            errs.append(f"{label}: Maß Platine {hd} ≠ {d}")
+    extra = [h for i, h in enumerate(have) if i not in used]
+    for k, hx, hy, hd, ref in extra:
+        errs.append(f"Platine {k} {ref or ''} ({hx:.2f}/{hy:.2f}, {hd}) nicht in params.py")
+    rel = os.path.relpath(path, os.path.dirname(HERE))
+    report("G-5", "Bohrbild Platine (circuit.json) ↔ params.py", not errs,
+           f"{len(want)} Soll, {len(have)} auf der Platine ({rel}), max Lageabweichung {worst:.3f} mm"
+           + ("; " + "; ".join(errs[:6]) if errs else ""))
+
+
+# ---------------------------------------------------------------------------
 # G-6 Überhänge in Druckorientierung
 # ---------------------------------------------------------------------------
 
@@ -398,6 +481,42 @@ def check_extra():
            f"Wand {P.CH_WALL_IN}+{P.CH_GAP}+{P.CH_WALL_OUT} mm, Hauben {d.ch_H_top:.0f}/{d.ch_H_bot:.0f} mm")
     report("ZUS", "Außenmaße (Info)", True, f"{d.outer[0]:.1f} × {d.outer[1]:.1f} × {d.outer[2]:.1f} mm ohne Füße")
 
+    # Schirmführung (AP-27 F-48, C-8): Blech oben im Deckelschlitz, unten mit Laschen in Platinenschlitzen
+    if P.NEO_SHIELD:
+        slot_w, slot_l = P.NEO_SHIELD_SLOT
+        top_gap = P.NEO_SHIELD_T + 2 * P.NEO_SHIELD_CLEAR            # Schlitzbreite Deckel
+        swing = max((top_gap - P.NEO_SHIELD_T_MIN) / 2, (slot_w - P.NEO_SHIELD_T_MIN) / 2)
+        air_mv = P.NEO_SHIELD_X - P.NEO_SHIELD_T / 2 - (P.MV89A_X0 + P.MV89A_SIZE[0])
+        air_neo = P.ENVELOPES["neo"][0] - (P.NEO_SHIELD_X + P.NEO_SHIELD_T / 2)
+        y0, y1 = P.NEO_SHIELD_Y
+        tabs_in = all(y0 + P.NEO_SHIELD_TAB_W / 2 <= y <= y1 - P.NEO_SHIELD_TAB_W / 2 for y in P.NEO_SHIELD_SLOTS_Y)
+        ok = (len(P.NEO_SHIELD_SLOTS_Y) >= 2 and swing <= P.NEO_SHIELD_MAX_SWING and tabs_in
+              and slot_w >= P.NEO_SHIELD_T + 0.2 and slot_l >= P.NEO_SHIELD_TAB_W + 0.2
+              and P.NEO_SHIELD_Z0 - P.BOARD_TOP <= 1.0
+              and min(air_mv, air_neo) - swing >= P.ENV_MIN_CLEAR)
+        report("ZUS", "Schirmführung NEO (F-48)", ok,
+               f"oben Deckelschlitz {top_gap:.1f} mm, unten {len(P.NEO_SHIELD_SLOTS_Y)} Platinenschlitze "
+               f"{slot_w} × {slot_l} mm bei y {', '.join(f'{v:g}' for v in P.NEO_SHIELD_SLOTS_Y)}; Pendeln ≤ ±{swing:.2f} mm "
+               f"(Blech {P.NEO_SHIELD_T_MIN}–{P.NEO_SHIELD_T} mm, soll ≤ ±{P.NEO_SHIELD_MAX_SWING}); Luft MV89A/NEO "
+               f"{air_mv:.2f}/{air_neo:.2f} mm − Pendeln ≥ {P.ENV_MIN_CLEAR}")
+
+    # Netzteil-Aufdruck an der USB-C-Buchse (AP-27 F-47, C-8)
+    if P.LABELS:
+        tool = E.back_label_tool()
+        if tool is None:
+            report("ZUS", "Aufdruck Netzteil (F-47)", False, "Schrift nicht erzeugt (Font fehlt?)")
+        else:
+            bb = tool.BoundingBox()
+            m = 1.0
+            inside = (bb.xmin >= d.panel_x0 + m and bb.xmax <= d.panel_x1 - m
+                      and bb.zmin >= max(d.panel_z0, d.z_floor_top) + m and bb.zmax <= d.panel_z1 - m)
+            cl = min((tool.distance(E.io_cutter(sio)) for sio in E.io_list() if sio.panel == "back"), default=99)
+            ux = P.PANEL_IO[P.LABEL_BACK_ANCHOR][1]
+            near = min(abs(bb.xmin - ux), abs(bb.xmax - ux)) <= P.USBC_CUT[0] / 2 + P.LABEL_BACK_GAP + 0.5
+            report("ZUS", "Aufdruck Netzteil (F-47)", inside and cl >= m and near,
+                   f"„{P.LABEL_BACK_TEXT}“ x {bb.xmin:.1f}–{bb.xmax:.1f}, z {bb.zmin:.1f}–{bb.zmax:.1f} neben "
+                   f"{P.LABEL_BACK_ANCHOR} (x {ux}); Abstand zu Ausschnitten {cl:.1f} mm (≥ {m}), im Panel {inside}")
+
 
 def main():
     print("Baue Teile …")
@@ -411,6 +530,7 @@ def main():
     check_g3(parts)
     check_g4(parts)
     check_g5(parts_nl)
+    check_board_holes()
     check_g6(parts)
     check_extra()
     n_fail = sum(1 for r in RESULTS if not r[2])
