@@ -3,7 +3,7 @@
  * Paket C-PWR (AP-23 + N12), Phase C. Grundlage: ARCH Rev. C 3b/3c/3e, docs/04_v5_integration.md, N2/N4/N12,
  * production/jlcpcb/parts_selection.csv (LCSC-Nummern).
  *
- * Signalfluss: J260 VBUS → D260 SMBJ15A → U261 TPS259470A (UVLO ≈ 10,4 V, OVLO ≈ 13,8 V, ILIM ≈ 3,0 A, Rampe ≈ 9–18 ms)
+ * Signalfluss: J260 VBUS → D260 SMBJ15A → U261 TPS259470A (UVLO ≈ 10,4 V, OVLO ≈ 13,8 V, ILIM ≈ 3,1 A, Rampe ≈ 10–20 ms)
  *              → V12 (eFuse-Ausgang direkt; Shunt/Strommessung N9 entfallen, N12: Netzteil 12 V / 3 A).
  *              CC1/CC2 direkt an U260 CH224A, CFG1 = 24 kΩ → 12-V-Anforderung (N4: nur 12 V, kein Fallback).
  * Kein Verpolschutz (N2). Liefert die Quelle kein 12-V-PDO, bleibt VBUS bei 5 V → UVLO hält die eFuse aus,
@@ -127,7 +127,7 @@ const UsbPdV5 = () => (
                 Ladung hinter der eFuse: ≈ 0,33 mF an V12 (C21/C19/C34 je 100 µ, C220/C266/C20 je 10 µ) + ≈ 0,25 mF hinter
                 U7/U8/U9 (≈ 8 V) → Q ≈ 0,33 mF·12 V + 0,25 mF·8 V = 5,96 mC (≈ 0,58 mF gesamt).
                 Ladestrom I_C = Q / t_ramp = 0,60 A (9,9 ms) … 0,30 A (19,8 ms).
-                Spitzenstrom am Rampenende (Heizung NICHT gesperrt, N12): MV89A-Kaltstart 1,5 A [DS] + Heizung 0,265 A
+                Spitzenstrom (Heizung NICHT gesperrt, N12; lt. Zeitbereichsrechnung AP-27 F-22 liegt die Spitze in Rampenmitte bei ≈ 2,66 A / 2,26 A): MV89A-Kaltstart 1,5 A [DS] + Heizung 0,265 A
                 + Logik/V8 0,16 A = 1,93 A + I_C → 2,53 A (9,9 ms) … 2,23 A (19,8 ms)  ≤ 2,7 A (Vorgabe).
                 Abstand zu ILIM 3,13 A: 0,60 A (19 %) … 0,90 A; zum 3-A-PDO: 0,47 A … 0,77 A.
                 Energie in U261 während der Rampe (V_OUT linear 0 → 12 V, Abfall 12 V − V_OUT):

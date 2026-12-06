@@ -354,3 +354,123 @@ der Annahme I_dVdt). Freigabe der Fertigung (G4) erst nach Abarbeitung dieser Au
 
 Reproduktion wie oben (Abschnitt „Reproduktion“), Rechnung:
 `I_C = (0,33 mF·12 V + 0,25 mF·8 V)/t_ramp`, `E_eFuse = P̄·t_ramp` mit P̄ = 12 V·1,5 A/6 (ohmsch) bzw. 6 V·1,5 A (Konstantstrom).
+
+---
+
+## Re-Test 2 (N12: Netzteil 12 V / 3 A, Heizsperre und Strommessung entfernt, F-21)
+
+| | |
+|---|---|
+| Datum | 2026-12-06 |
+| Prüfer | unabhängiger Prüf-Agent (V&V), nicht Ersteller der Änderung |
+| Geprüfter Stand | HEAD `437a52d`, Diff gegen `8afcfa5` (17 Dateien) |
+| Änderungsumfang | N12 (00_requirements): Q260/R260/R261, `HTR_INH`, `NANO_5V`, R269, U262 INA180A2, R270, C270, C271, `I12_SENSE`, `EFUSE_OUT`, `PWR_I12_RAW` entfernt; U261.OUT direkt an `V12`; C265 10 nF 0805 → 3,3 nF 0603 (C1613); R268 3k → 2,4k (C17526); Firmware ohne Heizsperrlogik; Doku, CSV, Gehäuseaufdruck |
+| Werkzeuge | wie oben, zusätzlich arduino-cli (Scratchpad, arduino:avr 1.8.6, avr-gcc 7.3.0, DAC8551 0.3.0), pcbparts.dev (`jlc_get_parts`). TPS25947-Datenblatt weiterhin nicht abrufbar (Proxy 403) |
+
+### Wiederholte Prüfungen
+
+| Prüfung | Ergebnis |
+|---|---|
+| `npm run typecheck` | **PASS** (Exit 0) |
+| `npx tsci check netlist index.tsx` | **PASS** (0 Errors, 0 Warnings) |
+| `tsci build check/ap27.tsx` v5 / v42 | **PASS** (Exit 0). v5: 235 Bauteile (−8 gegenüber Re-Test 1), 0 `source_*_error`; Layoutfehler 28 Footprint-/16 Courtyard-Überlappungen (vorher 31/19), Phase D |
+| v5-Diff + `intended_changes.json` (95 Einträge, −11) | **PASS**: 0 unerklärte Abweichungen, 0 fehlerhafte/wirkungslose Einträge. `--strict-nc`: nur die bekannten 2× `*_internal_1` (F-06) |
+| v42-Regression (`--changes none`) | **PASS**: 0 Abweichungen |
+| Verdeckungsprüfung Änderungsliste | Die entfernten Einträge CHG-IO-20/21 (A1.7, A1.25) und CHG-PWR-40…48 decken keine verbliebenen Pins mehr ab: Der Diff würde sonst A1.7/A1.25/A1.27 oder Restteile melden. Weil `add_part` alle Pins eines neuen Bauteils pauschal erklärt, wurden die Netze der eFuse von Hand geprüft (s. u.) – `HTR_GATE` hat keinen Änderungseintrag mehr und ist damit nachweislich **identisch zu V4.2** (`NET-(Q1-G)`: Q1–Q9.1, R21.2, TP3) |
+| Netze von Hand (Export-Netzliste) | U261: IN = VBUS, OUT = **V12** (24 Pins inkl. C266, R272, R274, R80, U7.3, U5.7), EN_UVLO/OVLO/PGTH/DVDT/ILM/ITIMER wie vorher, Pin 3 (PG) offen. `V12_OK` = A1.5, Q261.1, R274.2, R275.1 (erhalten). A1.7 (D4), A1.25 (A6), A1.27 (+5V) unbeschaltet wie V4.2 (`+5C`-Einpin-Netz). Keine Netze `HTR_INH`, `I12_SENSE`, `NANO_5V`, `EFUSE_OUT`, `PWR_I12_RAW`; keine Restbauteile. Die übrigen 52 Einpin-Netze sind V4.2-Bestand bzw. bekannte NC-Pins (CH224A, ACT244, Montagelöcher) |
+| C265-Footprint | 0603-Pads 0,95 × 0,8 mm, Mittenabstand 1,65 mm, Lage (160 / 96,2, 90°) unverändert – plausibel |
+| LCSC (pcbparts.dev, Snapshot 2026-12-05) | **C1613** = CL10B332KB8NNNC, 3,3 nF 50 V X7R ±10 % **0603**, basic, economic, 347 k Lager – passt. **C17526** = 0805W8F2401T5E, 2,4 kΩ 1 % **0805**, basic, economic, 316 k – passt. Im gebauten Circuit-JSON: R268 = 2400 Ω/C17526, C265 = 3,3 nF/C1613 |
+| Firmware Kompilierung (VV-08, F-19) | **PASS**: `arduino:avr:nano`, 29 236 B Flash (95 %), 1 582 B RAM – stimmt mit README überein. 13 Compiler-Warnungen, alle 1:1 auch in `gpsdo_V4_2.ino` vorhanden (keine neue). Damit ist **F-19 erledigt** (für DAC8551 0.3.0) |
+| Firmware-Inspektion | Gegen `gpsdo_V4_2.ino` (CR ignoriert) bleiben nur: Kopfkommentar, Version 5.0, DAC8551-Hinweis, `gain` 655, TODO-Kommentare, `v12Check()` (D2, Warnung alle ≈ 10 s), Report-Feld `V12=`, Kopfzeile `\tV12`, `pinMode(v12OkPin, INPUT)`, Aufruf mit/ohne PPS. **Keine Reste** von D4, A6, `htr*`, `i12*`, `iRel/iLock`, EEPROM 980–985, Befehlen v/y/z (Enum wie V4.2 nur als Kommentar `// v`, `// y`, `// z`). Logik konsistent: ohne PPS > 1,5 s läuft `v12Check()` im 1-s-Raster |
+
+### Unabhängige Nachrechnung Einschaltvorgang (eigene Zählung aus der Export-Netzliste)
+
+Kapazitäten (nominal):
+- An 12 V: `V12` 220,2 µF (C21 100 µ, C19 100 µ, C20 10 µ, C266 10 µ, C15/C18/C22) + `VCC_OCXO` 110,0 µF (C34 100 µ, C220 10 µ, C33; über R80/FB5) = **330 µF**.
+- An 8 V: `V8` 152,1 µF (C42 100 µ, C26 22 µ, C28/C29/C228 je 10 µ, C227) + `V8_ADJ` 10 µF.
+- An ≈ 4–5 V: `VCC_LOGIC` 42,3, `VCC_NEO` 22, `VCC_390`, `VCC_4046`, `VS_U14`, `ROOM_TEMP_VS`, `REF_VIN`, `RESET_C`, `BUF_BIAS` je ≈ 10, `V_REF` 20,1 µF → ≈ 155 µF.
+- Ladung aus dem 12-V-Pfad (Linearregler: I_in = I_out): **Q ≈ 6,0 mC** (Ersteller: 5,96 mC – bestätigt).
+
+Zeitbereichsrechnung (V12 linear 0 → 12 V in t_ramp; V8 = V12 − 2 V bis 8,07 V; V5 = V8 − 1,2 V bis 5 V; MV89A 1,5 A [DS],
+Heizung 0,265 A ohmsch, Logik 0,16 A, SMA-Puffer 0,03 A; „CC“ = MV89A/Logik als Konstantstrom, „ohm“ = alles ∝ Spannung):
+
+| t_ramp | I_Spitze CC | bei V12 | I am Rampenende | E(U261) CC | E(U261) ohm | P_Spitze CC |
+|---|---|---|---|---|---|---|
+| 9,9 ms (I_dVdt 4 µA [A]) | **2,66 A** | ≈ 8,2 V | 2,35 A | **142 mJ** | 75 mJ | 25 W |
+| 19,8 ms (I_dVdt 2 µA [A]) | 2,26 A | ≈ 8,2 V | 2,15 A | **248 mJ** | 113 mJ | 23 W |
+| Empfindlichkeit 5 ms (Faktor 2 schneller) | 3,42 A | | 2,75 A | 90 mJ | 56 mJ | 30 W |
+| Empfindlichkeit 40 ms (Faktor 2 langsamer) | 2,07 A | | 2,05 A | 463 mJ | 191 mJ | 22 W |
+
+- Die Energie stimmt mit dem Ersteller überein (0,074–0,244 J). Gegenüber Rev. B (bis 0,54 J) ist der Worst Case **etwa halbiert**.
+- Der Spitzenstrom liegt nicht am Rampenende, sondern **mitten in der Rampe** (V12 ≈ 8 V), weil dort alle drei Schienen gleichzeitig laden.
+  Mit Konstantstromlast: 2,66 A statt der dokumentierten 2,53 A (F-22).
+- **Leistungsbudget (VV-06 B1) gegen den 3-A-PDO:** Der Warm-up dauert beim MV89A Minuten (nicht nur die Rampe). Mit der Prüferschätzung V8-Zweig 0,215 A
+  (Erstbericht F-03) sind das 1,5 + 0,265 + 0,215 + 0,03 = **2,01 A ≈ 24 W (25 W bei 12,6 V)**. Das sind 67 % von 36 W, also ≤ 0,8 · P_PDO = 28,8 W:
+  **PASS**. Damit ist **F-03 erledigt**.
+- **ILIM ≈ 3,13 A gegen den 3-A-PDO:**
+  - Abstand zur Anlaufspitze 0,47 A (15 %). Das reicht nur, wenn die ILIM-Toleranz der TPS25947 unter ≈ ±13 % liegt (Untergrenze ≥ 2,7 A). TBD-VERIFY.
+  - Bei Kurzschluss begrenzt die eFuse auf ≈ ILIM, nach ITIMER folgt Abschaltung bzw. Auto-Retry. Ob ein Fold-back oder eine Startup-Strombegrenzung
+    wirkt und ob die Variante „…470**A**“ latch oder auto-retry ist, ist nicht belegt (Datenblatt).
+  - Bei Überlast 3,0…≈ 3,4 A greift nicht die eFuse, sondern nur die OCP der PD-Quelle (F-24). Das ist für eine PD-Quelle zulässig, weil sie selbst geschützt ist.
+  - Ist die echte Rampe mindestens doppelt so schnell wie angenommen (G_dVdt, I_dVdt), läuft der Anlauf mit ≈ 3,4 A in die Strombegrenzung.
+    Dann entscheidet ITIMER, ob die eFuse durchstartet. Ist sie doppelt so langsam, steigt E bis ≈ 0,46 J.
+  - Fazit: Die Auslegung ist auf **beiden** Seiten empfindlich gegen die unbelegte dVdt-Formel.
+
+**Neubewertung F-21:** Herabgestuft von **Major (bedingt) auf Minor (bedingt)**.
+- Die Startenergie ist mit 0,08–0,25 J etwa halbiert.
+- Der Fertigungsblocker bleibt bestehen, bis I_dVdt/G_dVdt, die ILIM-Toleranz und die Start-up-SOA/Thermal-Shutdown-Grenze aus dem TPS25947-Datenblatt belegt sind.
+- M1/M2: Einschaltvorgang (VBUS, V12, Eingangsstrom) mit einem echten 12-V/3-A-PD-Netzteil am Oszilloskop aufnehmen.
+
+Durch N12 entfallen bzw. sind erledigt:
+- **F-03** (Budget, s. o.)
+- **F-09** (Kommentar Heizsperre)
+- **F-16** (Windup nach Freigabe)
+- **F-17** (Heizung ungesperrt beim Einschalten)
+- **F-19** (Kompiliertest)
+- 4d INA180 (entfällt)
+- F-13 nur noch ohne den INA180-Teil
+
+### Befundliste Re-Test 2
+
+| ID | Schwere | Befund | Korrekturvorschlag |
+|---|---|---|---|
+| F-22 | Minor | **Spitzenstrom im Kommentar zu optimistisch.** `usbpd.tsx` rechnet 1,93 A + mittlerer Ladestrom = 2,53 A „am Rampenende“. Die eigene Zeitbereichsrechnung ergibt bei 9,9 ms die Spitze in der Rampenmitte (alle Schienen laden): **2,66 A** (Konstantstrommodell). Die selbst gesetzte Vorgabe ≤ 2,7 A wird damit gerade noch eingehalten, der Abstand zu ILIM schrumpft aber auf 0,47 A (15 %). Zusätzlich widerspricht der Kopfkommentar von `usbpd.tsx` (Z. 7: „ILIM ≈ 3,0 A, Rampe ≈ 9–18 ms“) dem Rechenblock (3,13 A, 9,9–19,8 ms) | Kommentar korrigieren. Wenn das Datenblatt I_dVdt ≈ 4 µA ohne Verstärkung bestätigt, 3,9–4,7 nF erwägen (Spitze ≈ 2,4 A, E ≤ 0,35 J). Sonst nach der echten Formel neu bestimmen |
+| F-23 | Minor | **12-V-PDO mit < 3 A wird nicht erkannt.** Der CH224A fordert 12 V an. Ob er dabei einen Mindeststrom prüft, ist nicht belegt (TBD, Datenblatt). Viele 18–30-W-Ladegeräte bieten 12 V nur mit 1,5–2,5 A an. Der Warm-up (≈ 2,0 A über Minuten) überlastet solche Quellen: OCP/Hard-Reset und damit Neustartschleifen ohne klare Anzeige (PWR-LED grün/aus im Wechsel). Die Rev.-B-Heizsperre hatte dieses Risiko für 2-A-Quellen abgefangen. N12 akzeptiert es bewusst. Es fehlt aber ein Hinweis in Anwender- und Inbetriebnahmedoku | In der Inbetriebnahme (Firmware-README Abschnitt 5, Gehäuse-/Bedienhinweis) „12-V-PDO **≥ 3 A** erforderlich, 12 V ist bei PD 3.0 optional“ ergänzen. M1: Verhalten mit einer 12-V/2-A-Quelle einmal dokumentieren. CH224A-Datenblatt (Operating Current im Request) prüfen |
+| F-24 | Info | ILIM 3,13 A (+ Toleranz) liegt über dem 3-A-PDO und über dem Nennstrom der USB-C-Buchse J260/C30167331 („Current Rating-Power 3 A“). Bei 3,0–3,4 A schützt nur die Quell-OCP. Das ist unkritisch, solange die Quelle eine OCP hat (PD-Pflicht) | Phase D: VBUS-/V12-Leiterbahnen und die Ferrite FB5 ∥ FB220 für ≥ 3,5 A auslegen und den Kupferquerschnitt in VV-06 nachweisen |
+| F-25 | Minor (Doku) | Reste nach N12:<br>• `02_system_architecture.md` Z. 117 („Δ + Q_INH (Drain)“ bei `HTR_GATE`, laut Netzliste jetzt „=“ V4.2) und Z. 349 („`sheets/heater.tsx` (inkl. Q_INH)“)<br>• `enclosure/preview/rueckplatte.png` (versioniert) wurde nicht neu erzeugt. `enclosure/out/*.stl` ist unversioniert und muss vor dem Druck neu gebaut werden (Aufdruck 3 A)<br>• Arch. 3b rechnet den V8-Zweig mit 0,13 A, der Prüfer mit ≈ 0,215 A (F-03). Das ist ohne Einfluss auf das Urteil | Zeilen nachziehen, `enclosure/build.py` laufen lassen |
+| F-26 | Info | **Kostenschätzung `parts_selection.md` §4.** Die Zeile „CSV wie geliefert … 16 Extended“ zählt noch C21 330 µF (Gruppe C11, C7471878). Im Schaltplan ist C21 aber seit `c17d557` 100 µF (C2836437, K7 umgesetzt). Tatsächlich bestückt werden 15 Extended-Typen mit 10-mΩ-R80 bzw. 14 mit 0 Ω, also ≈ 45/42 USD Rüstgebühr. Die Gruppen-IDs R24/C13 sind eindeutig. Die 58 Typen (34 basic / 8 pref / 16 ext) sind laut CSV richtig gezählt. −0,85 USD für 5× INA180A2 ist plausibel | Gruppe C11 als „entfällt (K7)“ markieren oder entfernen, Szenarien anpassen |
+| F-27 | Info | `gpsdo_v5.ino` wurde von LF wieder auf CRLF umgestellt (wie `gpsdo_V4_2.ino`). Der Commit-Diff zeigt deshalb 3 624 Zeilen, inhaltlich sind es ≈ 200 (`git diff --ignore-cr-at-eol`). Im README §8 steht für V4.2 „28 588 B“, der Prüfer misst mit derselben Toolchain 28 822 B. Die V5-Zahl 29 236 B stimmt | Zeilenenden per `.gitattributes` festlegen. V4.2-Zahl im README korrigieren |
+
+### Urteil M2/G2 nach Re-Test 2: **PASS mit Auflagen**
+
+- Netzliste PASS, Regression PASS, Typecheck/Netlist-Check PASS, Firmware kompiliert.
+- Die Heizsperre ist vollständig und ohne Reste entfernt. `HTR_GATE`, D4, A6 und +5V entsprechen wieder V4.2, `V12_OK` ist erhalten.
+- Keine neuen Major-Befunde. F-21 ist auf Minor (bedingt) herabgestuft.
+- F-22/F-23 sind Kommentar- bzw. Doku-Auflagen vor G3. Sie ändern keine Netze.
+
+**TBD-VERIFY-Fertigungsblocker (aktualisiert):**
+1. MV89A-Drehsinn/Pinlage (O2/N11) – `lib/mv89a_params.ts`, `lib/footprints/mv89a.tsx`
+2. Footprints USB-C 6P / ESSOP-10 (CH224A) / QFN-10 (TPS25947) gegen Herstellerzeichnung – `cpwr_footprints.tsx`
+3. QFN-10-Eckpads (L-Form) – `cpwr_footprints.tsx`
+4. SMD-Elko-Polarität Pad 1 = Plus (C19, C21, C34) – `cpwr_footprints.tsx`, `ocxo.tsx`
+5. CH224A: VHV an VBUS, CFG1 24 kΩ = 12 V (F-20). Neu dazu: Stromanforderung im Request (F-23, nicht blockierend) – `usbpd.tsx`
+6. TPS25947 (`usbpd.tsx`):
+   - UVLO-/OVLO-Schwelle und Hysterese
+   - **ILIM-Formel und Toleranz (Untergrenze ≥ 2,7 A)**
+   - **I_dVdt/G_dVdt für C265 = 3,3 nF (Rampe 10–20 ms)**
+   - **Start-up-SOA/Thermal-Shutdown bei ≤ 0,25 J / 25 W Spitze (F-21)**
+   - ITIMER sowie Fault-Verhalten der Variante A (latch/auto-retry)
+   - Pin 4 FLT/PGTH
+7. Ohne Marke, aber blockierend: MV89A-Gehäuse/GND und Abstandsnoppen (U14 darunter); EFC-Sweet-Spot und Uin-Eingangswiderstand (O3, F-07/F-08) vor Festlegung R103/R104
+
+**Auflagen Phase D/G3:** F-05, F-06, F-14 (unverändert), F-24 (Strombelastbarkeit ≥ 3,5 A), F-22/F-23/F-25 (Kommentar/Doku).
+
+**Offen, nicht blockierend:** F-07, F-08, F-11, F-18, F-20, F-26, F-27.
+
+Reproduktion wie oben, Ausgaben in `check/ap27.tsx`.
+- Firmware:
+  `arduino-cli compile -b arduino:avr:nano:cpu=atmega328 --warnings all --build-property runtime.tools.ctags.path=<ctags>` (Scratchpad-Konfiguration `acli.yaml`).
+- Zeitbereichsrechnung:
+  - C12 = 330 µF, C8 = 162 µF, C5 = 155 µF.
+  - `I(t) = ΣC·dV/dt + I_Last(V)`.
+  - `E = ∫(12 V − V12)·I dt`.

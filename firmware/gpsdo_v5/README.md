@@ -65,6 +65,10 @@ Ein Nano mit Rev.-B-Firmware hinterlässt in EEPROM 980–985 Werte, die von V5.
 
 ## 5. Inbetriebnahme
 
+**Netzteil:** USB-C PD mit einem 12-V-PDO **≥ 3 A** (36-W-Klasse) ist Pflicht. 12 V ist bei PD 3.0 optional, viele
+18–30-W-Ladegeräte bieten 12 V nur mit 1,5–2,5 A. Solche Quellen überlastet der MV89A-Warm-up (≈ 2 A über Minuten):
+Neustartschleifen, PWR-LED wechselt grün/aus (AP-27 F-23).
+
 0. **Nano aus V4.2 weiterverwenden?** Dann stehen V4.2-Werte im EEPROM, die Vorrang vor den Defaults haben
    (`gain`, `dacValueOut`, `tempRef`/`tempCoeff`, `warmUptime`).
    - `e22` setzt alles zurück. Das löscht auch die 3-h-Historie.

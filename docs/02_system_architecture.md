@@ -114,7 +114,7 @@ Status: **=** bleibt (nur umbenannt), **Δ** geändert, **−** entfällt, **+**
 | `ROOM?TEMP`, `NET-(J5-PIN_1/2)`, `NET-(C1-PAD2)`, `NET-(J5-PIN_2)` | A1.22–R1; J5, C1–C3, R1, R2, R94.2 | `ROOM_TEMP`, … | = |
 | `NET-(U5-+)`, `NET-(R17-PAD1)` | R16.1, R17.2, C14, U5.3; R17.1–R18.2 | `HTR_SET`, `HTR_SET_M` | = (51 °C bleibt, siehe 3d) |
 | `NET-(D8-A)`, `NET-(U5--)`, `NET-(C17-PAD2)`, `NET-(D8-K)` | R15, R19, D8, D9, C16, C17, R20, U5.2/6, R21.1 | `HTR_SENSE`, `HTR_FB`, `HTR_INT`, `HTR_OUT` | = |
-| `NET-(Q1-G)` | Q1–Q9.1, R21.2, TP3 | `HTR_GATE` | Δ + Q_INH (Drain), Via zur Rückseite |
+| `NET-(Q1-G)` | Q1–Q9.1, R21.2, TP3 | `HTR_GATE` | Δ, Via zur Rückseite (Q_INH entfällt seit Rev. C) |
 | `NET-(R22-PAD2)` … `NET-(Q9-S)` (45 Netze) | 9 Heizstränge | `HTR_S{1..9}_{A..F}` | = (Rückseite) |
 | `NANO?TX/RX`, `NEO?TX/RX`, `RESET`, `ET-(J10-PIN_2)` | A1.1/2–J8; J6.3/4–J7; A1.3–J10.1; J10.2–C44 | `NANO_TX/RX`, `NEO_TX/RX`, `NANO_RESET`, `RESET_C` | = |
 | unbeschaltete Nano-Pins | +5C, AREF, 3V3, D2, D3, D4, D6, D11, A4–A7 | – | Δ D2 → `V12_OK`, A4/A5 → `I2C_SDA/SCL` (J_I2C); D4/A6/+5C bleiben frei (N12) |
@@ -346,7 +346,7 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
   - `sheets/ocxo.tsx` (MV89A, R80/FB5, R91, Squarer, Puffer)
   - `sheets/dac.tsx`
   - `sheets/controller.tsx`
-  - `sheets/heater.tsx` (inkl. Q_INH)
+  - `sheets/heater.tsx`
   - `sheets/panel_io.tsx` (ACT244, SMAs, J_LED, J_I2C)
 - MV89A-Konstanten (Pinkoordinaten, Drehsinn-Flag, Bohrung) zentral in `lib/mv89a_params.ts`. Flag `variant: "v42" | "v5"` für das Rekonstruktions-Diff.
 - **Netznamen:** `[A-Z][A-Z0-9_]*` laut Tabelle Abschnitt 2. Globale Netze: GND, V12, V8, VCC_LOGIC, VCC_NEO, V_REF, VBUS, V12_RF.
