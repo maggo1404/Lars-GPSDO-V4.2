@@ -134,24 +134,6 @@
       "reason": "Nano D2 = 12-V-PD vorhanden (04_v5_integration, Arch. §3b)"
     },
     {
-      "id": "CHG-IO-20",
-      "type": "add_net",
-      "net": "HTR_INH",
-      "pins": [
-        "A1.7"
-      ],
-      "reason": "Nano D4 = Heizsperre (N9, 04_v5_integration)"
-    },
-    {
-      "id": "CHG-IO-21",
-      "type": "add_net",
-      "net": "I12_SENSE",
-      "pins": [
-        "A1.25"
-      ],
-      "reason": "Nano A6 = Strom 12-V-Pfad (N9, 04_v5_integration)"
-    },
-    {
       "id": "CHG-IO-22",
       "type": "add_net",
       "net": "I2C_SDA",
@@ -567,7 +549,7 @@
       "id": "CHG-PWR-29",
       "type": "add_part",
       "ref": "R268",
-      "reason": "eFuse ILM 3k (2,5 A)"
+      "reason": "eFuse ILM 2,4k (≈ 3,1 A, N12)"
     },
     {
       "id": "CHG-PWR-30",
@@ -579,7 +561,7 @@
       "id": "CHG-PWR-31",
       "type": "add_part",
       "ref": "C265",
-      "reason": "eFuse DVDT (Soft-Start)"
+      "reason": "eFuse DVDT (Soft-Start 3,3 nF, ≈ 10–20 ms, F-21)"
     },
     {
       "id": "CHG-PWR-32",
@@ -628,64 +610,6 @@
       "type": "add_part",
       "ref": "R276",
       "reason": "0-Ω-Brücke LED_PWR_R_K -> GND (Bicolor-LED gemeinsame Kathode, J204)"
-    },
-    {
-      "id": "CHG-PWR-40",
-      "type": "add_part",
-      "ref": "R269",
-      "reason": "Shunt 10 mOhm im 12-V-Pfad (N9)"
-    },
-    {
-      "id": "CHG-PWR-41",
-      "type": "add_part",
-      "ref": "U262",
-      "reason": "INA180A2 Strommessung G=50 (N9)"
-    },
-    {
-      "id": "CHG-PWR-42",
-      "type": "add_part",
-      "ref": "C270",
-      "reason": "INA180 Versorgungsabblockung"
-    },
-    {
-      "id": "CHG-PWR-43",
-      "type": "add_part",
-      "ref": "R270",
-      "reason": "RC-Filter I12_SENSE 1k"
-    },
-    {
-      "id": "CHG-PWR-44",
-      "type": "add_part",
-      "ref": "C271",
-      "reason": "RC-Filter I12_SENSE 100 nF"
-    },
-    {
-      "id": "CHG-PWR-45",
-      "type": "add_part",
-      "ref": "Q260",
-      "reason": "Q_INH Heizsperre (N9, ARCH 3b)"
-    },
-    {
-      "id": "CHG-PWR-46",
-      "type": "add_part",
-      "ref": "R260",
-      "reason": "HTR_INH Pull-up nach NANO_5V (N9: Heizung startet gesperrt)"
-    },
-    {
-      "id": "CHG-PWR-47",
-      "type": "add_part",
-      "ref": "R261",
-      "reason": "HTR_INH Pull-down 1M (ohne Nano Heizung frei)"
-    },
-    {
-      "id": "CHG-PWR-48",
-      "type": "add_net",
-      "net": "NANO_5V",
-      "pins": [
-        "A1.27",
-        "R260.1"
-      ],
-      "reason": "Nano +5V (V4.2 Einpin-Netz +5C) speist HTR_INH-Pull-up (N9, C-PWR)"
     }
   ],
   "_examples": [

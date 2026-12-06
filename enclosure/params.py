@@ -209,8 +209,8 @@ LABELS = True
 LABEL_DEPTH = 0.6
 LABEL_FONT = "DejaVu Sans"
 LABEL_SIZE = 4.0
-# N9: Netzteil 12 V / 2 A mit Heizsperre (ARCH 3b nennt noch ≥ 3 A → offen)
-LABEL_BACK_TEXT = "USB-C PD 12 V / 2 A"
+# N12 (ersetzt N9): Netzteil USB-C PD 12 V / 3 A, keine Heizsperre (ARCH Rev. C 3b, O1 geschlossen)
+LABEL_BACK_TEXT = "USB-C PD 12 V / 3 A"
 LABEL_FRONT_TEXT = "GPSDO V5"
 
 # ---------------------------------------------------------------------------

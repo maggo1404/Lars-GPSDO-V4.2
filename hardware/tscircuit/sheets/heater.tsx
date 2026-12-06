@@ -9,18 +9,11 @@
  *
  * Variante "v42": exakte Rekonstruktion; Bauteile, Refs, Werte, Footprints, Position/Rotation/Seite aus
  * hardware/reference/v4_2_parts.json bzw. IPC-356 (JLC), Netze lt. docs/02_system_architecture.md Abschnitt 2.
- * Variante "v5" (Phase C, Paket C-PWR – ARCH Rev. B 3d/3e, N9, docs/04_v5_integration.md):
+ * Variante "v5" (Phase C, Paket C-PWR – ARCH Rev. C 3d/3e, N12, docs/04_v5_integration.md):
  *  - Lage: alles um V5_SHIFT in die Kammerzone H verschoben (innen x 15–85 / y 33–95). Das Heizarray (R22–R75, Q1–Q9)
  *    bleibt auf der Unterseite (botRot), mittig unter der Kammer; alle übrigen Teile oben (C15 kommt nach oben).
- *  - Heizsperre (N9): Q260 AO3400A zieht HTR_GATE auf GND, solange HTR_INH (Nano D4) high ist.
- *    ENTSCHEIDUNG Vorbelegung von HTR_INH: Pull-up R260 100k nach NANO_5V (5-V-Pin des Nano, nur vorhanden, wenn
- *    der Nano steckt und läuft) + Pull-down R261 1M nach GND.
- *      · Nano steckt, D4 hochohmig (Power-On, Reset, Bootloader): HTR_INH = 5 V · 1M/1,1M ≈ 4,5 V → gesperrt (N9:
- *        Heizung startet gesperrt; Firmware gibt erst nach der Strommessung I12_SENSE frei).
- *      · Kein Nano (oder Nano ohne Versorgung): NANO_5V fehlt, R261 zieht das Gate auf 0 V → Heizung frei
- *        (Betrieb ohne Firmware wie V4.2; ARCH 3b „ohne Firmware ist die Heizung freigegeben“).
- *      · Ein Pull-up auf VCC_LOGIC würde ohne Nano dauerhaft sperren und scheidet deshalb aus.
- *    AO3400A: V_GS(th) ≤ 1,45 V → bei 4,5 V sicher leitend; R21 (10k) begrenzt den OPV-Ausgangsstrom auf ≈ 1,2 mA.
+ *  - Keine Heizsperre (N12 ersetzt N9: Netzteil USB-C PD 12 V / 3 A reicht für MV89A-Kaltstart + Heizung, ARCH 3b).
+ *    HTR_GATE wird wie in V4.2 nur vom Regler U5 über R21 getrieben; Q260/R260/R261 (Rev. B) sind entfallen.
  *  - D8 = BZX84C7V5 SOT-23 (LCSC C22379470, Pin 1 = A, 2 = NC, 3 = K wie Nexperia BZX84), D9 entfällt (04_v5_integration).
  *  - C19 als SMD-Elko 100 µF/35 V (C2836437), Montagelöcher H1–H4 in die Board-Ecken (ARCH 3e).
  *
@@ -113,9 +106,6 @@ const ARRAY_SCH_QY = 2.8
  * („Heizarray unten zentriert“). Gilt für alle Heater-Teile; grobe Platzierung, Feinlayout in Phase D.
  */
 const V5_SHIFT = { x: 17.5, y: 37.5 } as const
-/** Heizsperre (v5): globales Netz HTR_INH (Nano D4) und 5-V-Pin des Nano (NANO_5V, neu – siehe Kopfkommentar). */
-const HTR_INH = net.HTR_INH
-const NANO_5V = net.NANO_5V
 /** Montagelöcher v5 (ARCH 3e, Ecken). H1 bleibt auf GND. */
 const MOUNTING_HOLES_V5 = [
   { name: "H1", x: 4, y: 4, conn: net.GND },
@@ -218,27 +208,6 @@ export const HeaterSheet = ({ variant }: SheetProps) => {
       connections={{ pin1: HTR_OUT, pin2: HTR_GATE }} {...sch("HTR_CTRL", 21, 0)} />
     <testpoint name="TP3" displayName="Heater Reg" footprint={<TestPointLoopFootprint />} {...pos(107.442, -161.29)}
       connections={{ pin1: HTR_GATE }} {...sch("HTR_CTRL", 22.5, 1.5)} />
-
-    {/* ---------- v5: Heizsperre Q_INH (N9, ARCH 3b/3c) – Entscheidung Pull-up/Pull-down siehe Kopfkommentar ---------- */}
-    {v5 && (
-      <>
-        <chip name="Q260" manufacturerPartNumber="AO3400A" footprint="sot23" pcbX={68.5} pcbY={45} pcbRotation={0}
-          supplierPartNumbers={{ jlcpcb: ["C20917"] }} pinLabels={{ pin1: "G", pin2: "S", pin3: "D" }}
-          schPinArrangement={{
-            leftSide: { pins: ["G"], direction: "top-to-bottom" },
-            topSide: { pins: ["D"], direction: "left-to-right" },
-            bottomSide: { pins: ["S"], direction: "left-to-right" },
-          }}
-          schHeight={0.6}
-          connections={{ G: HTR_INH, S: net.GND, D: HTR_GATE }} {...sch("HTR_CTRL", 24, -2.5)} />
-        <resistor name="R260" resistance="100k" footprint="0805" pcbX={68.5} pcbY={48.5} pcbRotation={0}
-          supplierPartNumbers={{ jlcpcb: ["C149504"] }}
-          connections={{ pin1: NANO_5V, pin2: HTR_INH }} {...sch("HTR_CTRL", 21.5, -1.5, 270)} />
-        <resistor name="R261" resistance="1M" footprint="0805" pcbX={72} pcbY={45} pcbRotation={90}
-          supplierPartNumbers={{ jlcpcb: ["C17514"] }}
-          connections={{ pin1: HTR_INH, pin2: net.GND }} {...sch("HTR_CTRL", 21.5, -4.5, 270)} />
-      </>
-    )}
 
     {/* ---------- Abblockung V12 am Array ---------- */}
     {/* v5: C15 nach oben (ARCH 3e: unten nur das Heizarray) */}

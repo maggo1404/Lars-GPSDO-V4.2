@@ -18,8 +18,8 @@
  * Unterseite: tscircuit spiegelt in x; 0805 „KiCad 180°, bottom“ entspricht daher pcbRotation 0.
  *
  * Variante v5 (AP-24, Paket C-IO; docs/04_v5_integration.md, Arch. Rev. B §2/§3c/§3e):
- *  - Nano-Pins neu: D2 → V12_OK, D4 → HTR_INH, A6 → I12_SENSE (Quellen in usbpd/heater/power, andere Pakete),
- *    A4/A5 → I2C_SDA/I2C_SCL (J205 J_I2C im Sheet PANEL_IO). D3, D6, D11, A7 bleiben frei.
+ *  - Nano-Pins neu: D2 → V12_OK (Quelle usbpd), A4/A5 → I2C_SDA/I2C_SCL (J205 J_I2C im Sheet PANEL_IO).
+ *    D3, D4, D6, D11, A6, A7 und +5V (A1.27) bleiben wie in V4.2 frei (N12: Heizsperre/Strommessung entfallen).
  *  - J9 (Lock-LED) entfällt, wird Teil von J204 J_LED (PANEL_IO); LED_LOCK_A geht dorthin. R83 10k → 1k5, Oberseite.
  *  - Footprints laut parts_selection: R1/R2/R88/R89 75R → 0603 (C4275), FB6/FB7 → 0805 600 Ω (C1017, K2).
  *    C42 bleibt vorerst Radial-THT (SMD-Elko-Footprint 6,3 × 7,7 fehlt, TBD).
@@ -99,13 +99,8 @@ const NETS: Record<string, string[]> = {
 const NETS_V5: Record<string, string[]> = {
   ...Object.fromEntries(Object.entries(NETS).map(([n, pins]) => [n, pins.filter((p) => !p.startsWith("J9."))])),
   V12_OK: ["A1.pin5"], // D2 ← Teiler 100k/68k (usbpd.tsx)
-  HTR_INH: ["A1.pin7"], // D4 → Q_INH (heater.tsx)
-  I12_SENSE: ["A1.pin25"], // A6 ← INA180 + RC (power/usbpd, N9)
   I2C_SDA: ["A1.pin23"], // A4 → J205
   I2C_SCL: ["A1.pin24"], // A5 → J205
-  // +5V des Nano (A1.27). V4.2: unbeschaltet, IPC-Einpin-Netz '+5C' (v4_2_netlist_jlc.json). V5: speist den
-  // HTR_INH-Pull-up R260 (heater.tsx) → Heizung gesperrt nur, wenn ein Nano steckt und läuft (N9, C-PWR).
-  NANO_5V: ["A1.pin27"],
 }
 
 /** V5-Grobplatzierung [x, y, Rotation] in Boardkoordinaten (Ursprung vorne links), alles Oberseite. */

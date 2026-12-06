@@ -1,6 +1,6 @@
 # GPSDO V4.2 → V5: Systemarchitektur
 
-Stand 2026-12-05, **Rev. B** (Änderungshistorie am Ende) · Rolle: Systemarchitekt · Grundlage: `docs/00_requirements.md` inkl. N1–N8.
+Stand 2026-12-06, **Rev. C** (Änderungshistorie am Ende) · Rolle: Systemarchitekt · Grundlage: `docs/00_requirements.md` inkl. N1–N12.
 
 **Quellen**
 - Schaltplan-PNGs (OCXO, Heater, DAC, Controller, Power).
@@ -38,8 +38,8 @@ Hinweis: Im Projektplan heißt die Datei `docs/02_architecture.md`, gemeint ist 
 ```mermaid
 flowchart LR
   subgraph PWR["Zone P – Power (power.tsx, usbpd.tsx)"]
-    USBC["USB-C Power"] -->|VBUS| PROT["TVS + eFuse<br/>UVLO 10,8 / OVP 13,8 V / ILIM 2,5 A"]
-    USBC -->|CC1/CC2| PD["CH224K 12 V"]
+    USBC["USB-C Power"] -->|VBUS| PROT["TVS + eFuse<br/>UVLO 10,4 / OVP 13,8 V / ILIM ≈ 3,1 A"]
+    USBC -->|CC1/CC2| PD["CH224A 12 V"]
     PROT -->|V12| U7["U7 LM317 → V8"]
     U7 --> U8["U8 → VCC_LOGIC"]
     U7 --> U9["U9 → VCC_NEO"]
@@ -74,7 +74,6 @@ flowchart LR
   GPS -->|PPS| NANO
   GPS -->|PPS| DRV
   NANO -->|D13| LED
-  NANO -->|D4 HTR_INH| HTR
   PD -->|V12_OK→D2| NANO
 ```
 
@@ -118,8 +117,8 @@ Status: **=** bleibt (nur umbenannt), **Δ** geändert, **−** entfällt, **+**
 | `NET-(Q1-G)` | Q1–Q9.1, R21.2, TP3 | `HTR_GATE` | Δ + Q_INH (Drain), Via zur Rückseite |
 | `NET-(R22-PAD2)` … `NET-(Q9-S)` (45 Netze) | 9 Heizstränge | `HTR_S{1..9}_{A..F}` | = (Rückseite) |
 | `NANO?TX/RX`, `NEO?TX/RX`, `RESET`, `ET-(J10-PIN_2)` | A1.1/2–J8; J6.3/4–J7; A1.3–J10.1; J10.2–C44 | `NANO_TX/RX`, `NEO_TX/RX`, `NANO_RESET`, `RESET_C` | = |
-| unbeschaltete Nano-Pins | +5C, AREF, 3V3, D2, D3, D4, D6, D11, A4–A7 | – | Δ D2 → `V12_OK`, D4 → `HTR_INH`, A4/A5 → `I2C_SDA/SCL` (J_I2C) |
-| neu | USB-C, CH224K, eFuse | `VBUS`, `CC1`, `CC2`, `PD_CFG1`, `PD_PG`, `EFUSE_*` | + |
+| unbeschaltete Nano-Pins | +5C, AREF, 3V3, D2, D3, D4, D6, D11, A4–A7 | – | Δ D2 → `V12_OK`, A4/A5 → `I2C_SDA/SCL` (J_I2C); D4/A6/+5C bleiben frei (N12) |
+| neu | USB-C, CH224A, eFuse | `VBUS`, `CC1`, `CC2`, `PD_CFG1`, `PD_PG`, `EFUSE_*` | + |
 | neu | Abschluss/Puffer/Squarer | `RF_TAP_BUF`, `RF_SMA`, `RF_SQ_IN`, `SQ_MID`, `V12_RF` | + |
 | neu | PPS-Treiber, LEDs | `PPS_BUF`, `PPS_OUT`, `LED_PWR_G_A`, `LED_PWR_R_A/K`, `LED_PPS_K` | + |
 
@@ -223,10 +222,10 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 
 ### 3b) USB-C PD (N4: nur 12 V)
 
-- **Bausteine:** USB-C, nur Power, ≥ 3 A. CH224K mit CFG1 = 24 kΩ → 12 V (Datenblatt prüfen, LCSC vermutlich C970725). CC1/CC2 direkt am CH224K. Alternative HUSB238.
-- **Schutzkette:** VBUS → TVS SMBJ15A → **eFuse** (2,7–20 V, Ron ≤ 50 mΩ, **ILIM ≈ 2,5 A**, UVLO ≈ 10,8 V, OVP ≈ 13,8 V, Soft-Start 5–10 ms) → `V12`.
+- **Bausteine:** USB-C, nur Power, ≥ 3 A. CH224A mit CFG1 = 24 kΩ → 12 V (Datenblatt prüfen). CC1/CC2 direkt am CH224A. Alternative HUSB238.
+- **Schutzkette:** VBUS → TVS SMBJ15A → **eFuse** (TPS259470A: Ron ≤ 50 mΩ, **ILIM ≈ 3,1 A** (R_ILM 2,4k), UVLO ≈ 10,4 V, OVP ≈ 13,8 V, Soft-Start ≈ 10–20 ms mit C_dVdt 3,3 nF, Rechnung in `usbpd.tsx`, F-21) → `V12` (kein Shunt, N12).
   - Die eFuse muss ca. 1,9 A über 15 min dauerhaft führen: Verlust ≈ 0,16 W, Thermal-Pad mit Kupfer.
-  - Kandidaten TPS2596x/TPS25947 o. ä. (O9). Kein Verpolschutz (N2). C21 330 µF bleibt hinter der eFuse.
+  - Kandidaten TPS2596x/TPS25947 o. ä. (O9). Kein Verpolschutz (N2). C21 (seit AP-27 F-02 100 µF) bleibt hinter der eFuse.
 - **Leistungsbudget @12 V:**
 
 | Verbraucher | Kaltstart-Spitze | Stationär 25 °C | Stationär 15 °C |
@@ -237,9 +236,11 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 | SMA-Puffer an V12_RF | 0,03 A | 0,03 A | 0,03 A |
 | **Summe** | **≈ 1,93 A (23 W)** | **≈ 0,61 A (7,3 W)** | **≈ 0,76 A (9,1 W)** |
 
-- **Netzteilanforderung (N4 ist zu ändern):** 12-V-PDO **≥ 2,5 A, empfohlen 3 A (36-W-Klasse)**.
-  Mit Heizungssperre über die Firmware (D4 → Q_INH zieht `HTR_GATE` auf GND, bis der MV89A-Strom fällt, max. 15 min) sinkt die Spitze auf ≈ 1,66 A. Dann wäre ein 12-V/2-A-PDO das Minimum.
-  Heizsperre (Stand Phase C): Mit gestecktem Nano ist die Heizung bei Power-On/Reset/Bootloader gesperrt (Pull-up R260 an NANO_5V), ohne Nano frei (Pull-down 1M). Nutzerentscheidung N9: **12 V / 2 A mit Heizsperre** (Gehäuseaufdruck „USB-C PD 12 V / 2 A“).
+- **Netzteilanforderung (N12, ersetzt N4/N9): USB-C PD 12 V / 3 A** (12-V-PDO ≥ 3 A, 36-W-Klasse; Gehäuseaufdruck „USB-C PD 12 V / 3 A“).
+  - Kaltstart ≈ 1,93 A (Tabelle) plus Ladestrom des Soft-Starts (≈ 0,58 mF, 0,30–0,60 A bei 20–10 ms) → Spitze am Rampenende ≈ 2,23–2,53 A
+    < 3-A-PDO (Reserve ≥ 0,47 A) < eFuse-ILIM ≈ 3,1 A.
+  - **Keine Heizsperre, keine Strommessung** (Rev. B: Q_INH an D4, Shunt + INA180A2 an A6, Firmware-Freigabe). Mit 3 A ist
+    beides unnötig; HTR_GATE wird wie in V4.2 nur vom Regler getrieben, D4/A6 bleiben frei.
 - **Ohne 12 V:**
   - eFuse bleibt aus.
   - Rote LED: aus VBUS über 4,7k, ein AO3400 schließt sie kurz, sobald V12 anliegt.
@@ -251,8 +252,8 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 - **Nano-Pins:**
   - Belegt: D0/D1 (USB-Serial), D5 (T1), D7/D9/D12 (DAC), D8 (ICP1), D10 (TIC), D13 (Lock), A0–A3.
   - Reserviert: A4/A5 für I²C-qErr, neu über J_I2C.
-  - **Frei:** D3, D6, D11, A6, A7.
-  - Neu vergeben: D2 = `V12_OK`, D4 = `HTR_INH`.
+  - **Frei:** D3, D4, D6, D11, A6, A7 (D4/A6 nach N12 wieder frei).
+  - Neu vergeben: D2 = `V12_OK`.
 - **Front:**
   - SMA 10 MHz (Sinus über den Puffer).
   - **SMA 1PPS:** `PPS` (3,3 V) → 74ACT244 1A1–1A4 parallel (TTL-Schwelle, ±24 mA), je 200 Ω → Quellimpedanz 50 Ω → 2,5 V an 50 Ω. 100 Ω Serie im Abzweig. Die zweite Hälfte bleibt unbenutzt (Eingänge auf GND).
@@ -304,7 +305,7 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 - **Sollwert: 51 °C bleibt** (R16/R17/R18 unverändert, minimaler Eingriff). Rev. A hatte 60 °C empfohlen, das entfällt.
 - Bei Raumtemperatur 35 °C hat die Regelung Reserve; bei 15 °C sind 63 % Heizleistung nötig.
 - Ist R_th nach Messung < 12 K/W, wird Option O5 gezogen (5 × 68 Ω je Strang → 3,8 W) oder Dämmung ergänzt.
-- Firmware: `tempCoeff`/`tempRef` neu ermitteln. Die Heizungssperre über D4 läuft nur während des MV89A-Warm-ups.
+- Firmware: `tempCoeff`/`tempRef` neu ermitteln. Keine Heizungssperre (N12): Die Heizung regelt ab Power-On wie in V4.2.
 
 ### 3e) Platine, Platzierung, Gehäusemaße
 
@@ -317,7 +318,7 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 | Trennung | x 95–101 | frei von Bauteilen (Trennrippe) |
 | O – MV89A | Gehäuse x 114,5–165,5 / y 34,5–85,5, Mitte (140/60) | Uin/Uref/RF-Reihe vorne (Uin nahe Kammer), Us/GND hinten. R91-Abschluss, Squarer und Puffer ≤ 10 mm vom RF-Pin. U14 unter dem Gehäuse |
 | IO – Front | x 101–185 / y 0–28 | SMA 10 MHz, SMA 1PPS, 74ACT244, J_LED, J5 |
-| P – Power | x 101–185 / y 90–110 | USB-C (Rückkante), TVS, eFuse, CH224K, C21, U7 (TO-252 + ≥ 300 mm² Cu), U8, U9, FB5/R80/C34 an Us, J6 (NEO aufrecht, Rückkante), J7 |
+| P – Power | x 101–185 / y 90–110 | USB-C (Rückkante), TVS, eFuse, CH224A, C21, U7 (TO-252 + ≥ 300 mm² Cu), U8, U9, FB5/R80/C34 an Us, J6 (NEO aufrecht, Rückkante), J7 |
 
 - **Montagelöcher (M3, Ø 3,2 mm, Pad):** Ecken (4/4), (181/4), (4/106), (181/106); MV89A-Halter (108/60), (172/60); Kammerklemmung (10,5/28,5), (89,5/28,5), (10,5/99,5), (89,5/99,5).
 - **HF/Analog:**
@@ -341,7 +342,7 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 
 - **Struktur:** `hardware/tscircuit/index.tsx` bindet je Sheet einen Subcircuit ein (`<group name=… subcircuit>`):
   - `sheets/power.tsx`
-  - `sheets/usbpd.tsx` (USB-C, CH224K, eFuse, PWR-LED-Logik)
+  - `sheets/usbpd.tsx` (USB-C, CH224A, eFuse, PWR-LED-Logik)
   - `sheets/ocxo.tsx` (MV89A, R80/FB5, R91, Squarer, Puffer)
   - `sheets/dac.tsx`
   - `sheets/controller.tsx`
@@ -349,11 +350,11 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
   - `sheets/panel_io.tsx` (ACT244, SMAs, J_LED, J_I2C)
 - MV89A-Konstanten (Pinkoordinaten, Drehsinn-Flag, Bohrung) zentral in `lib/mv89a_params.ts`. Flag `variant: "v42" | "v5"` für das Rekonstruktions-Diff.
 - **Netznamen:** `[A-Z][A-Z0-9_]*` laut Tabelle Abschnitt 2. Globale Netze: GND, V12, V8, VCC_LOGIC, VCC_NEO, V_REF, VBUS, V12_RF.
-  Präfixe `HTR_`, `TIC_`, `DAC_`, `PD_`, `RF_`. Die V4.2-Referenzen bleiben gleich, neue Teile ab 200 (U201 CH224K, U202 eFuse, U203/U204 LVC, U205 ACT244, U206 Puffer, Q201 Q_INH, J201 USB-C, J202/J203 SMA, J204 LED, J205 I2C).
+  Präfixe `HTR_`, `TIC_`, `DAC_`, `PD_`, `RF_`. Die V4.2-Referenzen bleiben gleich, neue Teile ab 200 (U201 CH224A, U202 eFuse, U203/U204 LVC, U205 ACT244, U206 Puffer, J201 USB-C (Q_INH entfällt seit Rev. C), J202/J203 SMA, J204 LED, J205 I2C).
 - **Footprints:**
   - Standard: 0805/1206/2512, soic8/16, sot23, sot223, sot23-5, Pinreihen.
   - DAC8531: vssop8/msop8 prüfen.
-  - JLC-Import: USB-C, SMA, CH224K, eFuse, TO-252, 3224W (Rotation gegen CPL prüfen).
+  - JLC-Import: USB-C, SMA, CH224A, eFuse, TO-252, 3224W (Rotation gegen CPL prüfen).
   - **Eigen:** `lib/footprints/mv89a.tsx` (5 PTH, Umriss 51 × 51, Drehsinn parametrierbar) und das Heizarray auf `layer="bottom"`.
   - Kammergrenze: Fräsung als Board-Cutouts (Slots), Keepout für Kupfer-Pour.
 - **Routing:**
@@ -375,7 +376,7 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 
 | # | Punkt | Vorschlag / Wer |
 |---|---|---|
-| O1 | PD-Mindeststrom: N4 (≥ 1,5 A) reicht nicht | Nutzer: 12 V ≥ 2,5 A (empfohlen 3 A); 2 A nur mit Firmware-Heizungssperre |
+| O1 | PD-Mindeststrom: N4 (≥ 1,5 A) reicht nicht | **Geschlossen (N12):** USB-C PD 12 V / 3 A, Heizsperre und Strommessung entfallen. Nachweis Einschaltvorgang (Spitze, eFuse-SOA F-21) bei M1/M2 |
 | O2 | **BLOCKER:** MV89A-Drehsinn, Uref-Lage, Zentrierung, Bodenauflage | Nutzer misst (3a-Checkliste) |
 | O3 | EFC-Steilheit/Polarität/Sweet-Spot/R_in | Messung → Hub 1,0 vs. 0,5 V, R103/R104 |
 | O4 | Temperaturvariante des Exemplars (Marking MV89x–**?**…) | Nutzer liest Typenschild; konservativ A (0…+55 °C) |
@@ -398,5 +399,6 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 |---|---|---|
 | A | 2026-12-05 | Erstfassung: Analyse V4.2, Netztabelle, MV89A nach Annahmen/[Q-BT] (36 × 27 mm [A]), Sternteiler + Squarer, PD-Budget ≈ 1,0 A, Sollwert 60 °C, Board 125 × 100 mm, Gesamtgehäuse doppelwandig |
 | B | 2026-12-05 | **[DS] Morion MV89 Rev. 1/2012 eingearbeitet:** 51 × 51 × 38 mm, Pinquadrat 40,6 mm (Koordinatentabelle, Drehsinn als BLOCKER), Us 12 V ±5 %, < 350 mA stationär / < 1,5 A Spitze, Uin 0–5 V > ±2,5·10⁻⁷, Uref 5 V, Sinus +7 ±2 dBm an 50 Ω ±5 %, Temperaturvarianten A–D. **RF:** Sternteiler ersetzt durch 49,9-Ω-Abschluss + hochohmige Abgriffe + SMA-Puffer (G = 2, +7 dBm am SMA), Squarer-Pegel neu (1,12–1,78 Vss), Rechteckoption entfernt (N6). **Power:** Spitze ≈ 1,93 A → PD ≥ 2,5 A (empf. 3 A), eFuse-ILIM 2,5 A, R80 → 10 mΩ, Heizungssperre D4 (`HTR_INH`). **Thermik:** neues Zwei-Zonen-Konzept (MV89A belüftet, Regelkern in gedämmter Kammer 70 × 62 × 34 mm, R_th ≈ 15 K/W, Platinenschlitze), **Sollwert zurück auf 51 °C**, Auslegung für 15–35 °C (N5). **Maße:** Board 185 × 110 mm, Außengehäuse ≈ 207 × 132 × 83 mm. **Korrekturen AP-02:** `VC` in beiden IPC-Listen, 189 Bauteile, RV2 PCBWay gespiegelt (JLC gilt), C32 im Original unten |
+| C | 2026-12-06 | **N12 (ersetzt N9): Netzteil USB-C PD 12 V / 3 A.** Heizsperre (Q260/R260/R261, `HTR_INH`, `NANO_5V`) und Strommessung (R269, U262 INA180A2, R270, C270, C271, `I12_SENSE`) entfallen; eFuse-Ausgang direkt `V12`; Nano D4/A6/+5V wie V4.2 frei. eFuse: ILIM 2,5 → ≈ 3,1 A (R268 3k → 2,4k), Soft-Start 30–60 → ≈ 10–20 ms (C265 10 nF → 3,3 nF, F-21: Startenergie Worst Case ≈ 0,24 J statt 0,54 J), Spitze am Rampenende ≤ 2,53 A. O1 geschlossen |
 
 > Nachtrag Phase B (Integration): Heizstränge haben 6 Widerstände je Strang → Netze `HTR_S{1..9}_{A..F}` (54). Offener Punkt O15: C17 steht in der Original-BOM als „22uF NPO“ – in 0805 als C0G unrealistisch, vermutlich 22 nF NPO; vor der BOM-Optimierung (AP-30) klären.

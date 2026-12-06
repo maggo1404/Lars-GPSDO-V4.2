@@ -1,6 +1,6 @@
 # GPSDO V5 – JLCPCB-Teileauswahl (AP-30a)
 
-Stand der Daten: 2026-12-05. Quelle: pcbparts.dev-MCP (JLCPCB-Snapshot und Live-Abfrage, Lebenszyklus von DigiKey/Mouser).
+Stand der Daten: 2026-12-05, Nachtrag 2026-12-06 (N12: Netzteil 12 V / 3 A, Heizsperre und Strommessung entfallen; eFuse-Werte F-21). Quelle: pcbparts.dev-MCP (JLCPCB-Snapshot und Live-Abfrage, Lebenszyklus von DigiKey/Mouser).
 Ziel: JLC **Economic PCBA**, nur Oberseite. Basic- und Preferred-Teile bevorzugt, Extended-Teile minimiert (ca. 3 USD Rüstgebühr pro Typ).
 Die Teileliste steht in `parts_selection.csv` (eine Zeile pro Gruppe, `assembly` = jlc/hand).
 
@@ -17,7 +17,8 @@ Entfallen gegenüber V4.2: J3, FB2, FB3, D2 (SS54), D3, D5, U6/J11, R76, R78, R8
 |---|---|---|---|---|---|---|---|
 | R01–R21 | Chip-Widerstände 0805 (21 Werte) | 10R…10M | C174xx/C177xx u. a. | basic/pref. | 14 k–40 M | 0,002–0,006 | jlc |
 | R07 | R1 R2 R14 R88 R89 | 75R (0603) | C4275 | basic | 1,7 M | 0,0017 | jlc |
-| R22 | R80 | 10 mΩ 2512 | C5375464 | ext | 217 k | 0,052 | jlc (nur Var. B) |
+| R22 | R80 | 10 mΩ 2512 | C5375464 | ext | 217 k | 0,052 | jlc (Messshunt an Us, ARCH 3a; 0 Ω C17477 zulässig) |
+| R24 | R268 (eFuse ILM) | 2k4 0805 (≈ 3,1 A) | C17526 | basic | 316 k | 0,0026 | jlc (N12, ersetzt 3k) |
 | R23 | R22–R75 | 68R 2512 1 W | C25492 | ext | 69,5 k | 0,024 | **Hand, Unterseite** |
 | RV2 | RV2 | 10k 3224W | C81348 | ext | 10 k | 1,08 | jlc |
 | C01 | 13 Stk. | 10 µF 25 V X5R 0805 | C15850 | basic | 8,9 M | 0,022 | jlc |
@@ -27,6 +28,7 @@ Entfallen gegenüber V4.2: J3, FB2, FB3, D2 (SS54), D3, D5, U6/J11, R76, R78, R8
 | C04–C07 | 1 µF / 10 nF / 1 nF / 100 pF | | C28323 / C1710 / C46653 / C1790 | basic | | | jlc |
 | C08 | **C17** | 22 µF (s. 3.) | C45783 | basic | | | jlc, kritisch |
 | C09 | **C32** | 4,7 µF X5R | C1779 | basic | 2,1 M | 0,020 | jlc, kritisch |
+| C13 | C265 (eFuse dVdt) | 3,3 nF X7R 50 V **0603** | C1613 | basic | 347 k | 0,0088 | jlc (F-21, ersetzt 10 nF; 0805 nur ext) |
 | C10 | C19 C34 C42 | 100 µF 35 V Elko SMD | C2836437 | ext | 416 k | 0,049 | jlc |
 | C11 | C21 | 330 µF 25 V Elko SMD | C7471878 | ext | 60 k | 0,105 | jlc ([K7]: entfällt) |
 | FB1 | FB4 FB6 FB7 | 600 Ω 0805 | C1017 | basic | 587 k | 0,015 | jlc |
@@ -44,14 +46,13 @@ Entfallen gegenüber V4.2: J3, FB2, FB3, D2 (SS54), D3, D5, U6/J11, R76, R78, R8
 | U07 | U15 | DAC8531E/2K5 | C57186 | ext | **242** | 6,57 | jlc |
 | U08 | U16 | REF5040AIDR | C46274 | ext | 15,6 k | 1,71 | jlc |
 | Q01 | Q1–Q9 | AO3400A | C20917 | basic | 1,05 M | 0,075 | **Hand, Unterseite** |
-| Q02 | Q201 + LED-FETs | AO3400A | C20917 | basic | | | jlc |
+| Q02 | Q261 (PWR-LED-FET) | AO3400A | C20917 | basic | | | jlc (Q_INH entfällt, N12) |
 | U201 | U201 | CH224A | C42459160 | ext | 14,6 k | 0,44 | jlc |
 | U202 | U202 | TPS259470ARPWR | C3662799 | ext | 7 675 | 1,43 | jlc |
 | D201 | TVS | SMBJ15A | C19077569 | pref | 54 k | 0,055 | jlc |
 | U203 | U203 (+U204) | SN74LVC2GU04DCKR | C116660 | ext | 3 035 | 0,34 | jlc |
 | U205 | U205 | 74ACT244MTCX TSSOP-20 | C5496 | ext | 5 182 | 0,42 | jlc |
 | U206 | U206 | OPA690IDBVR | C524799 | ext | 5 808 | 2,76 | jlc |
-| U207 | U207 (optional) | INA180A2IDBVR | C192764 | ext | 34,5 k | 0,17 | jlc (nur Var. B) |
 | J201 | J201 | USB-C 6P (20 V) | C30167331 | ext | 35 k | 0,12 | jlc |
 | J202 | J202 J203 | SMA THT | C496549 | ext | 113 k | 0,40 | Hand |
 | J204 | LED Frontplatte | 5 mm bicolor rt/gn | C52034714 | ext | 24 k | 0,04 | Hand (Kabel) |
@@ -75,7 +76,7 @@ Die Footprints `sod123`, `sot223`, `sot23_5`, `sot23_6`, `sc70_6`, `tssop20`, `q
 | K7 | C21 330 µF → 100 µF C2836437 (1–2×) | Der 330-µF-Typ ist ein eigener Extended-Typ. | Spart 1 Extended (3 USD). | Vorschlag. CSV führt C21 noch separat (C11) |
 | K8 | D4/D6 1N4148 „D_0805“ → 1N4148W SOD-123 | Es gibt keine Basic-Diode im 0805-Gehäuse. | Basic, Footprint-Wechsel. | in CSV übernommen |
 | K9 | neuer 10 µF/25 V 1206 → optional 10 µF 25 V 0805 (C15850) | In 1206 gibt es C13585 (10 µF **50 V**, basic). Das ist ohne Rüstgebühr und hat weniger DC-Bias-Verlust bei 12 V. 0805 würde nur den Typ einsparen, hat aber bei 12 V nur noch ca. 3–4 µF. | Basic in beiden Fällen, K9 spart nur einen Basic-Typ. | **nicht empfohlen**. CSV nutzt C13585 1206 |
-| K10 | N9 Strommessung: Variante A = IMON der eFuse statt INA180 + R80 | Falls TPS25947x einen IMON-Ausgang hat (Datenblatt war nicht abrufbar, **zu verifizieren**), entfallen U207 und der 10-mΩ-Shunt. IMON misst den Gesamtstrom inklusive Heizung. Für die Heizsperre nach N9 genügt das, wenn die Firmware den Ruhestrom abzieht. Variante B: INA180A2 (Gain 50), 10 mΩ → 1,5 A ≙ 0,75 V an der 1,1-V-Referenz. | A spart 2 Extended (6 USD). | Entscheidung offen. CSV enthält B als „optional“ |
+| K10 | ~~N9 Strommessung: Variante A (eFuse-IMON) / Variante B (INA180A2 + Shunt)~~ | **Entfällt durch N12** (Netzteil 12 V / 3 A, keine Heizsperre, keine Strommessung). U207/U262 INA180A2 und der 10-mΩ-Shunt R269 sind aus Schaltplan und CSV entfernt. | spart 1 Extended (INA180A2) | erledigt (2026-12-06) |
 | K11 | U206 (OPA690) aus V8 (8 V, Bias 4 V) statt V12_RF | Alle geeigneten Puffer-OPVs (OPA690, OPA820, AD8055) haben 12 V als Maximum. V12_RF mit 12 V ±5 % überschreitet das. 2,8 Vss an 50 Ω × G = 2 passen problemlos an 8 V. | Architekturänderung (02_system_architecture: V12_RF / 6-V-Bias). | **Architektur-Entscheidung**, markiert |
 | K12 | Q201/LED-FETs auf HL3400 (C22469448, preferred, 0,042) statt AO3400A | Ist billiger, bringt aber keine Typ-Ersparnis, weil AO3400A basic ist. | Nur Preis. | nicht empfohlen (AO3400A bleibt, ein Typ für Heizung und Logik) |
 
@@ -105,21 +106,22 @@ Kritische Teile (REF5040, DAC8531, OPA1641, 74HC390, 74HC4046, LM45, C17, C32, E
 
 ## 4. Kostenschätzung (5 Boards, Economic, Oberseite)
 
-Gezählt sind eindeutige LCSC-Typen, die JLC bestückt. Laut CSV sind das 57.
+Gezählt sind eindeutige LCSC-Typen, die JLC bestückt. Laut CSV sind das 58 (Stand N12: −INA180A2, +2k4 C17526, +3,3 nF C1613).
 
 | Szenario | Basic | Preferred | Extended | Rüstgebühr (≈3 USD/Ext.) |
 |---|---|---|---|---|
-| CSV wie geliefert (inkl. Var. B INA180 + Shunt, C21 330 µF separat) | 32 | 8 | 17 | ≈ 51 USD |
-| Empfohlen: K7 + Variante A (IMON) | 32 | 8 | **14** | ≈ 42 USD |
-| Ohne Konsolidierung (2× LVC, 330 µF, 47 µH, Var. B) | 32 | 8 | 19 | ≈ 57 USD |
+| CSV wie geliefert (R80-Shunt 10 mΩ, C21 330 µF separat) | 34 | 8 | 16 | ≈ 48 USD |
+| Empfohlen: K7 + R80 als 0 Ω (C17477) | 34 | 8 | **14** | ≈ 42 USD |
+| Empfohlen: K7, R80 als 10-mΩ-Messshunt | 34 | 8 | 15 | ≈ 45 USD |
+| Ohne Konsolidierung (2× LVC, 330 µF, 47 µH) | 34 | 8 | 18 | ≈ 54 USD |
 
 Die 14 Extended-Typen der Empfehlung: RV2, Elko 100 µF, LM45, OPA1641, 74HC390, 74HC4046, DAC8531, REF5040, CH224A, TPS259470, LVC2GU04, 74ACT244, OPA690, USB-C.
 
-**Bauteilkosten JLC-bestückt** (1-Stk-Preise × 5, ohne Ausschuss-Zuschlag): ≈ **123 USD**, also ≈ 24,5 USD pro Board.
+**Bauteilkosten JLC-bestückt** (1-Stk-Preise × 5, ohne Ausschuss-Zuschlag): ≈ **122 USD** (N12: −0,85 USD INA180A2, neue Passive < 0,1 USD), also ≈ 24,4 USD pro Board.
 Die größten Posten pro Board: DAC8531 6,57; LM45 2×1,56; OPA690 2,76; OPA1641 1,85; REF5040 1,71; eFuse 1,43; RV2 1,08; 74HC4046 0,90; 74HC390 0,87. Alle Passive zusammen kosten < 1,5 USD.
 Hinzu kommen JLC-Grundgebühren (Setup, Schablone, Economic-Pauschale). Die sind nicht Teil dieser Schätzung.
 
-**Gesamt grob:** 123 USD Teile + 42–51 USD Rüstgebühr ≈ **165–175 USD** für 5 Boards (ohne PCB, Grundgebühr, Versand und Hand-Teile).
+**Gesamt grob:** 122 USD Teile + 42–48 USD Rüstgebühr ≈ **164–170 USD** für 5 Boards (ohne PCB, Grundgebühr, Versand und Hand-Teile).
 
 ## 5. Handbestückungsliste (nicht über JLC-PCBA)
 

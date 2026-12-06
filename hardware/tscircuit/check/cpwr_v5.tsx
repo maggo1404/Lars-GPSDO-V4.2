@@ -1,9 +1,9 @@
 /**
- * C-PWR (Phase C, AP-23 + N9 + Heizsperre) Prüf-Einstieg: Variante v5, nur die Sheets des Pakets
+ * C-PWR (Phase C, AP-23 + N12, ohne Heizsperre) Prüf-Einstieg: Variante v5, nur die Sheets des Pakets
  * (POWER, USBPD, HEATER), routeRemaining={false}. Board-Props wie index.tsx.
  *   npx tsci build check/cpwr_v5.tsx --disable-parts-engine --ignore-errors
  *   npx tsci check netlist check/cpwr_v5.tsx · npx tsci check schematic-placement check/cpwr_v5.tsx
- * Sheet-übergreifende Netze (V12_OK, I12_SENSE, HTR_INH, NANO_5V, LED_PWR_*, V8, VCC_*) enden hier offen;
+ * Sheet-übergreifende Netze (V12_OK, LED_PWR_*, V8, VCC_*) enden hier offen;
  * ihre Gegenstellen liegen in controller.tsx / panel_io.tsx / dac.tsx / ocxo.tsx.
  */
 import { BOARD_SIZE } from "../lib/config"

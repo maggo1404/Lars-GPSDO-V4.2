@@ -2,7 +2,7 @@
  * Phase C, Paket C-IO (AP-24) Prüf-Einstieg: Sheets CONTROLLER + PANEL_IO, Variante v5, Board wie index.tsx (v5).
  *   npx tsci build check/c_io_v5.tsx --disable-parts-engine --ignore-errors
  * routeRemaining={false}: reine Konnektivitäts-/Lageprüfung (Routing folgt in Phase D).
- * Sheetübergreifende Netze (V12_OK, HTR_INH, I12_SENSE, RF_SMA, LED_PWR_*, V8, CLK10M …) haben hier nur die
+ * Sheetübergreifende Netze (V12_OK, RF_SMA, LED_PWR_*, V8, CLK10M …) haben hier nur die
  * Pins dieser beiden Sheets; vollständig erst im Gesamtbuild index.tsx.
  */
 import { BOARD_SIZE } from "../lib/config"

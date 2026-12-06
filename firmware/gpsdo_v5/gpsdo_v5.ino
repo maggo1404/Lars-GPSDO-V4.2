@@ -49,13 +49,11 @@
   * V4.1  changed the DS18B20 with an LM35DZ as the room temperature sensor on ADC3. Eliminated the ns_raw and qErr columns from the report
   * 
   *** V5 (AP-25, Board V5 mit Morion MV89A, USB-C-PD 12 V) - alle Aenderungen sind mit "*** V5" markiert:
-  * V5.0  Heizsperre (N9): D4 = HTR_INH (high = PCB-Heizung gesperrt), A6 = I12_SENSE (10 mOhm + INA180A2, G = 50 -> 0,5 V/A).
-  *       Nach Power-On gesperrt; Freigabe wenn I12 < I_REL fuer >= 30 s; Wiedersperre wenn I12 > I_LOCK fuer >= 1 s;
-  *       Timeout-Freigabe nach 20 min mit Warnung. Neue Befehle v/y/z (I_REL, I_LOCK, I12-Kalibrierung), Speichern mit s1,
-  *       EEPROM-Adressen 980-985 (vorher unbenutzt, siehe heaterControl()).
-  * V5.0  D2 = V12_OK (Eingang, Teiler 100k/68k): Warnung ohne 12 V, Zustand der Heizsperre wird dann zurueckgesetzt.
+  * V5.0  Keine Heizsperre und keine Strommessung mehr (N12, ersetzt N9: Netzteil USB-C PD 12 V / 3 A).
+  *       D4 und A6 sind wie in V4.2 frei, EEPROM 980-985 und die Befehle v/y/z sind wieder unbenutzt.
+  * V5.0  D2 = V12_OK (Eingang, Teiler 100k/68k): Warnung " No 12V (V12_OK low)" etwa alle 10 s, solange 12 V fehlen.
   *       ACHTUNG: D2 darf auf V5 NICHT mit D8 (1PPS) gebrueckt werden (Hinweis unten gilt nur fuer alte Shields).
-  * V5.0  Report-Zeile: drei Felder am Zeilenende angehaengt "I12=<mA>mA", "HTR=INH|ON|TO", "V12=OK|--".
+  * V5.0  Report-Zeile: ein Feld am Zeilenende angehaengt "V12=OK|--".
   *       Alle bisherigen Spalten bleiben unveraendert (Auswerte-Tools kompatibel).
   * V5.0  gain-Default 12 -> 655 fuer Hybrid-EFC (Rechnung bei "long gain"), DAC-Mitte 32767 und Grenzen unveraendert.
   * V5.0  Lock-LED D13, DAC-Pins D7/D9/D12, TIC (A0, D8, D10), Temperaturen A1-A3, I2C A4/A5 unveraendert.
@@ -117,29 +115,11 @@ float roomTempCorr = -4.0; // correcting to the actual temperature
 
 // *** paulv: end of my added section
 
-// *** V5: Heizsperre (N9) und 12-V-Ueberwachung, Festlegungen siehe docs/04_v5_integration.md
+// *** V5: 12-V-Ueberwachung (D2), Festlegungen siehe docs/04_v5_integration.md. Keine Heizsperre (N12).
 const int v12OkPin = 2;     // V12_OK: Teiler 100k/68k aus V12, high = 12 V vorhanden
-const int htrInhPin = 4;    // HTR_INH: high = Q_INH zieht HTR_GATE auf GND = PCB-Heizung gesperrt
-                            // (Reset/Bootloader: Pin hochohmig, Pull-up R260 an NANO_5V -> Heizung gesperrt;
-                            //  ohne gesteckten Nano: Pull-down 1M -> Heizung frei)
-                            // A6 = I12_SENSE: Gesamtstrom 12-V-Pfad, Shunt 10 mOhm + INA180A2 (G = 50) -> 0,5 V/A
-                            // gemessen mit der 1,1-V-Referenz der TIC (1,8 A = 0,9 V, Vollausschlag ~2,2 A)
-unsigned int iRel = 650;    // mA, Freigabe wenn I12 < iRel fuer >= 30 s (Befehl v, EEPROM 980/981)
-                            // Erwartung I12(stationaer, Heizung aus) ~0,51-0,57 A (Arch. Rev. B 3b) -> Reserve 80-140 mA
-                            // TODO V5: am Geraet einstellen: zwischen I12(stationaer, Heizung aus, 15 degC) und
-                            //          I12(Warm-up-Ende)
-unsigned int iLock = 1800;  // mA, Wiedersperre wenn I12 > iLock fuer >= 1 s (Befehl y, EEPROM 982/983)
-unsigned int i12Cal = 2200; // mA bei ADC-Vollausschlag (1024 LSB): 1,1 V Ref / 0,5 V/A = 2200 mA, ~2,15 mA/LSB
-                            // (Befehl z, EEPROM 984/985). TODO V5: mit Referenz-Amperemeter kalibrieren
-                            // (interne 1,1-V-Referenz typ. 1,0-1,2 V!, Shunt, INA180): neu = alt * I_gemessen / I12_angezeigt
-unsigned int i12_mA;        // letzter Messwert in mA
-byte htrState = 0;          // 0 = gesperrt, 1 = freigegeben, 2 = freigegeben durch Timeout (Warnung)
 boolean v12ok;              // letzter Zustand V12_OK
 byte v12WarnCnt;            // Zaehler fuer Wiederholung der 12-V-Warnung
-unsigned long htrInhSince;  // millis() bei Beginn der Sperre (Power-On = 0)
-unsigned long htrBelowT;    // millis() der ersten Messung mit I12 < iRel (0 = Bedingung nicht erfuellt)
-unsigned long htrOverT;     // millis() der ersten Messung mit I12 > iLock (0 = Bedingung nicht erfuellt)
-unsigned long htrLastRun;   // millis() des letzten Aufrufs von heaterControl()
+unsigned long v12LastRun;   // millis() des letzten Aufrufs von v12Check()
 unsigned long ppsMillis;    // millis() des letzten verarbeiteten PPS
 
 
@@ -660,73 +640,21 @@ void get_qErr()
 
 
 ////////////////////////////////////////////////////////////////////////////////////////////////
-// *** V5: Heizsperre nach N9 / docs/04_v5_integration.md, wird etwa 1x pro Sekunde aufgerufen:
-//   - direkt nach calculation() (PPS vorhanden), dann ist der ADC bis zum naechsten PPS frei, oder
+// *** V5: 12-V-Ueberwachung (V12_OK an D2), wird etwa 1x pro Sekunde aufgerufen:
+//   - direkt nach calculation() (PPS vorhanden) oder
 //   - aus loop(), wenn > 1,5 s kein PPS kam (Warm-up ohne GPS-Fix, keine 12 V usw.).
-//     Kommt der PPS genau waehrend der Messung (~0,3 ms) zurueck, kann ein einzelner TIC-Wert gestoert sein
-//     (nur beim Wiederkehren des PPS; die Regelung ist dann ohnehin nicht eingerastet).
-// Ablauf: nach Power-On gesperrt -> Freigabe, wenn I12 < iRel fuer >= 30 s, oder nach 20 min Sperre per Timeout
-// (mit Warnung) -> Wiedersperre, wenn I12 > iLock fuer >= 1 s (2 aufeinanderfolgende Messungen).
-// Hysterese: iRel < iLock (vom Befehl erzwungen) plus die Zeitbedingungen 30 s / 1 s.
-// Gemessen wird der Gesamtstrom (MV89A + Heizung + V8-Zweig); waehrend der Sperre ist die Heizung aus.
-// EEPROM: 980/981 = iRel, 982/983 = iLock, 984/985 = i12Cal (je high/low byte, mA). Belegung bisher:
-// 0..863 (3-h-Speicher k + 0/144/288/432/576/720, k < 144), 991..1023 (Parameter) -> 864..990 war frei.
-void heaterControl()
+void v12Check()
 {
-  unsigned long now = millis();
-  htrLastRun = now;
-
-  // Strom mit derselben 1,1-V-Referenz wie die TIC messen (INA180A2: 0,5 V/A -> Vollausschlag ~2,2 A, ~2,15 mA/LSB)
-  analogRead(A6);               // Dummy: Mux einschwingen lassen (wie bei den Temperaturen)
-  int adc = analogRead(A6);
-  analogRead(A0);               // Dummy: Mux zurueck auf TIC
-  i12_mA = (unsigned long)adc * i12Cal / 1024;
-
+  v12LastRun = millis();
   v12ok = digitalRead(v12OkPin);
   if (!v12ok)
-    { // keine 12 V (Nano nur ueber USB versorgt): Zustand wie nach Power-On, der MV89A kuehlt ab
-      htrState = 0;
-      htrInhSince = now;
+    { // keine 12 V (Nano nur ueber USB versorgt oder Netzteil liefert kein 12-V-PDO)
       if (v12WarnCnt++ % 10 == 0) // alle ~10 s wiederholen
         { Serial.println(F(" No 12V (V12_OK low)")); }
     }
   else { v12WarnCnt = 0; }
-
-  // Zeitpunkt der ersten Messung merken, ab der die Bedingung ununterbrochen gilt (0 = gilt nicht)
-  if (i12_mA < iRel && v12ok) { if (htrBelowT == 0) htrBelowT = now | 1; } else { htrBelowT = 0; }
-  if (i12_mA > iLock || adc >= 1020) { if (htrOverT == 0) htrOverT = now | 1; } else { htrOverT = 0; } // 1020: Uebersteuerung
-
-  if (htrState == 0)
-    {
-      if (htrBelowT && (now - htrBelowT >= 30000UL))
-        { htrState = 1; }
-      else if (v12ok && (now - htrInhSince >= 1200000UL)) // 20 min
-        {
-          htrState = 2;
-          Serial.println(F(" Warning: heater released by timeout, I12 >= I_REL"));
-        }
-    }
-  else if (htrOverT && (now - htrOverT >= 900UL)) // 2 Messungen im Abstand ~1 s (PPS-Takt, millis-Jitter)
-    {
-      htrState = 0;
-      htrInhSince = now;
-      htrBelowT = 0;
-      Serial.println(F(" Heater inhibited: I12 > I_LOCK"));
-    }
-
-  digitalWrite(htrInhPin, htrState == 0);
 }
 
-
-////////////////////////////////////////////////////////////////////////////////////////////////
-// *** V5: print heater inhibit parameters (commands v/y/z and f2)
-void printHeaterParams()
-{
-  Serial.print(F("I_REL/I_LOCK/I12cal mA "));
-  Serial.print(iRel); Serial.print('/');
-  Serial.print(iLock); Serial.print('/');
-  Serial.println(i12Cal);
-}
 
 ////////////////////////////////////////////////////////////////////////////////////////////////
 void getCommand()
@@ -756,12 +684,11 @@ void getCommand()
     s = 's', S = 'S',                 // save (followed by a value)
     t = 't', T = 'T',                 // time const (followed by new value)
     u = 'u', U = 'U',                 // ***paulv: added room temp correction factor
-    v = 'v', V = 'V',                 // *** V5: heater inhibit release threshold I_REL in mA
+    // v
     w = 'w', W = 'W',                 // set warmup time (to allow for warm up of oscillator)
     x = 'x', X = 'X',                 // use automatic TC
-    y = 'y', Y = 'Y',                 // *** V5: heater re-inhibit threshold I_LOCK in mA
-    z = 'z', Z = 'Z',                 // *** V5: I12 calibration, mA at ADC full scale
-    // k stays unused: the enumerator would hide the global counter k used in "e" below
+    // y
+    // z
   }; 
   
   if (Serial.available() > 0)       //process if something is there
@@ -892,7 +819,6 @@ void getCommand()
               Serial.println(F("Typing u<enter> will set the room temp correction factor"));     
               Serial.println(F("Typing w<value><enter> will set a new warmup time between 2 and 1000 seconds"));
               Serial.println(F("Typing x<value><enter> will set autoTC with 1, off with 0"));  // *** paulv added command
-              Serial.println(F("Typing v/y/z<value><enter> sets heater I_REL (100..I_LOCK-1)/I_LOCK (..20000)/I12cal (500..20000) mA, save s1")); // *** V5
               Serial.println("");
               printHeader3_ToSerial();
             break;
@@ -919,7 +845,6 @@ void getCommand()
               Serial.print(F("autoTC  "));  Serial.print("\t"); Serial.print(autoTCrun); Serial.print("\t");     // *** paulv added command 
               Serial.print(F("roomTCorr  "));  Serial.print("\t"); Serial.print(roomTempCorr); Serial.print("\t");     //*** paulv added                      
               Serial.println("");    
-              printHeaterParams();  // *** V5 added
               printHeader3_ToSerial();
             break;
             
@@ -1133,12 +1058,6 @@ void getCommand()
               EEPROM.write(1020, lowByte(gain));
               EEPROM.write(1021, highByte(timeConst));
               EEPROM.write(1022, lowByte(timeConst));
-              EEPROM.write(980, highByte(iRel));     // *** V5: heater inhibit parameters, see heaterControl()
-              EEPROM.write(981, lowByte(iRel));
-              EEPROM.write(982, highByte(iLock));
-              EEPROM.write(983, lowByte(iLock));
-              EEPROM.write(984, highByte(i12Cal));
-              EEPROM.write(985, lowByte(i12Cal));
               Serial.println("");
             break;
                       
@@ -1195,21 +1114,6 @@ void getCommand()
               Serial.println(roomTempCorr,1); 
             }               
           break;
-
-        case v:             // *** V5: heater inhibit: v = I_REL, y = I_LOCK, z = I12 calibration (all in mA)
-        case V:             //   one common block to save flash (the 328 is nearly full)
-        case y:             //   z: mA at ADC full scale, new = old * I_measured / I12_displayed
-        case Y:
-        case z:
-        case Z:
-          zz = Serial.parseInt();
-          ch |= 0x20;       // lower case
-          if (ch == 'v' && zz >= 100 && zz < iLock) { iRel = zz; }
-            else if (ch == 'y' && zz > iRel && zz <= 20000) { iLock = zz; }
-            else if (ch == 'z' && zz >= 500 && zz <= 20000) { i12Cal = zz; }
-            else { Serial.print(F("Not a valid value - ")); }
-          printHeaterParams();
-        break;
 
         case w:				  // set warm up time command
         case W:
@@ -1452,14 +1356,8 @@ void printDataToSerial()
         } 
     } // end of If (lessInfoDisplayed) 
 
-  // *** V5: 12-V-Strom, Heizsperre und V12_OK als letzte drei Felder (key=value), bestehende Spalten unveraendert
-  Serial.print(F("I12="));
-  Serial.print(i12_mA);
-  Serial.print(F("mA\tHTR="));
-  if (htrState == 0) Serial.print(F("INH"));
-    else if (htrState == 1) Serial.print(F("ON"));
-    else Serial.print(F("TO"));
-  Serial.print(F("\tV12="));
+  // *** V5: V12_OK als letztes Feld (key=value), bestehende Spalten unveraendert
+  Serial.print(F("V12="));
   Serial.print(v12ok ? F("OK") : F("--"));
 Serial.println("");     
   
@@ -1519,7 +1417,7 @@ void printHeader3_ToSerial()
   Serial.print(F("OCXO")); // *** paulv: changed name from temp1
   Serial.print("\t");  
   Serial.print(F("room")); // *** paulv: added roomTemp
-  Serial.print(F("\tI12\tHTR\tV12")); // *** V5: last three fields of each report line
+  Serial.print(F("\tV12")); // *** V5: last field of each report line
   Serial.print("\n\r"); // *** paulv: added a new line  
 } // end of printHeader3_ToSerial()
 
@@ -1564,9 +1462,6 @@ float temperature_to_C(int RawADC, int sensor)
 //////////////////////////////////////////////////////////////////////////////////////////////////////////
 void setup() 
 {
-  // *** V5: Heizung so frueh wie moeglich sperren (waehrend Bootloader ist D4 hochohmig -> Heizung frei, ~1-2 s)
-  digitalWrite(htrInhPin, HIGH);
-  pinMode(htrInhPin, OUTPUT);
   pinMode(v12OkPin, INPUT);     // *** V5: V12_OK, externer Teiler, kein Pull-up
   pinMode(ppsLockedLED,OUTPUT);
   pinMode(decharge,INPUT);  // *** paulv: setup the port that will decharge C1
@@ -1666,19 +1561,6 @@ void setup()
     { 
       timeConst = y;
     }   
-  // *** V5: heater inhibit parameters (980-985), only accepted if plausible
-  y = EEPROM.read(980)*256 + EEPROM.read(981);
-  unsigned int y2 = EEPROM.read(982)*256 + EEPROM.read(983);
-  if ((y >= 100) && (y < y2) && (y2 <= 20000))
-    {
-      iRel = y;
-      iLock = y2;
-    }
-  y = EEPROM.read(984)*256 + EEPROM.read(985);
-  if ((y >= 500) && (y <= 20000))
-    {
-      i12Cal = y;
-    }
   k = EEPROM.read (1023); // last index of stored 3 hour average
    if ((k > 143)|| (k < 0)) k = 0; //reset if k is invalid (eg with a new processor)
  
@@ -1798,7 +1680,7 @@ void loop()
   {
     calculation();
     ppsMillis = millis();  // *** V5
-    heaterControl();       // *** V5: ADC is free now until the next PPS
+    v12Check();            // *** V5
 
     // *** paulv: added following
     if (autoTCrun == true) {
@@ -1851,10 +1733,10 @@ void loop()
     }
   }
   
-  // *** V5: heater inhibit and 12V check must also run without PPS (no GPS fix, no 10 MHz, no 12 V)
-  if ((millis() - ppsMillis > 1500) && (millis() - htrLastRun >= 1000))
+  // *** V5: 12V check must also run without PPS (no GPS fix, no 10 MHz, no 12 V)
+  if ((millis() - ppsMillis > 1500) && (millis() - v12LastRun >= 1000))
   {
-    heaterControl();
+    v12Check();
   }
 
   if (apply_qErr)

@@ -1,10 +1,10 @@
 /**
  * Sheet USBPD – USB-C (nur Power), CH224A-PD-Trigger 12 V, TVS, eFuse, PWR-LED-Logik, V12_OK (nur v5).
- * Paket C-PWR (AP-23 + N9), Phase C. Grundlage: ARCH Rev. B 3b/3c/3e, docs/04_v5_integration.md, N2/N4/N9,
+ * Paket C-PWR (AP-23 + N12), Phase C. Grundlage: ARCH Rev. C 3b/3c/3e, docs/04_v5_integration.md, N2/N4/N12,
  * production/jlcpcb/parts_selection.csv (LCSC-Nummern).
  *
- * Signalfluss: J260 VBUS → D260 SMBJ15A → U261 TPS259470A (UVLO ≈ 10,4 V, OVLO ≈ 13,8 V, ILIM ≈ 2,5 A, Rampe ≥ 30 ms)
- *              → EFUSE_OUT → R269 10 mΩ (Sheet POWER, Strommessung N9) → V12.
+ * Signalfluss: J260 VBUS → D260 SMBJ15A → U261 TPS259470A (UVLO ≈ 10,4 V, OVLO ≈ 13,8 V, ILIM ≈ 3,0 A, Rampe ≈ 9–18 ms)
+ *              → V12 (eFuse-Ausgang direkt; Shunt/Strommessung N9 entfallen, N12: Netzteil 12 V / 3 A).
  *              CC1/CC2 direkt an U260 CH224A, CFG1 = 24 kΩ → 12-V-Anforderung (N4: nur 12 V, kein Fallback).
  * Kein Verpolschutz (N2). Liefert die Quelle kein 12-V-PDO, bleibt VBUS bei 5 V → UVLO hält die eFuse aus,
  * PWR-LED rot (N4).
@@ -36,7 +36,6 @@ const V12_OK = net.V12_OK
 const CC1 = "net.CC1"
 const CC2 = "net.CC2"
 const PD_CFG1 = "net.PD_CFG1"
-const EFUSE_OUT = "net.EFUSE_OUT" // → R269/U262 im Sheet POWER
 const EFUSE_UVLO = "net.EFUSE_UVLO"
 const EFUSE_OVLO = "net.EFUSE_OVLO"
 const EFUSE_OVLO_M = "net.EFUSE_OVLO_M"
@@ -117,15 +116,30 @@ const UsbPdV5 = () => (
                 4,12k für 10,81 V gibt es nur als Extended → 4k3 Preferred C17667. Bedingung: UVLO fallend > 9,45 V
                 (9-V-PDO +5 %) und steigend < 11,4 V – Hysterese laut Datenblatt prüfen, TBD-VERIFY)
           OVLO: 1,20 V · (1 + (100k+4k7)/10k)   = 1,20 · 11,47 = 13,76 V  (nachgerechnet, ARCH 3b: ≈ 13,8 V)
-          ILIM: R_ILM = 3 kΩ → 2,5 A (Annahme I_LIM = 7500 A·Ω / R_ILM)
-          DVDT (AP-27 F-02, Ziel Rampe ≥ 30 ms): Annahme TI-eFuse-Logik t_ramp = V_OUT · C_dVdt / I_dVdt mit
-                I_dVdt ≈ 2…4 µA (TBD-VERIFY, TPS25947-Datenblatt: I_dVdt bzw. Verstärkung G_dVdt nachschlagen)
-                → C265 = 10 nF: 12 V · 10 nF / 4 µA = 30 ms … / 2 µA = 60 ms. Falls das Datenblatt eine Verstärkung
-                G_dVdt > 1 nennt, C265 entsprechend vergrößern (t = V_OUT·C/(I_dVdt·G_dVdt) ≥ 30 ms).
-                Einschaltstrom: C hinter der eFuse ≈ 0,33 mF (C21 100 µ, C19 100 µ, C34 100 µ, C220/C266/C20 je 10 µ)
-                + ≈ 0,2 mF hinter U7/U8/U9 (bis 8 V/5 V): I_C ≈ (0,33 mF·12 V + 0,2 mF·8 V)/30 ms ≈ 0,19 A (60 ms: 0,09 A).
-                Mit MV89A-Kaltstart 1,5 A [DS] + Logik ≈ 0,2 A → Spitze ≈ 1,9 A (≤ 2-A-PDO, < ILIM 2,5 A; Heizung
-                gesperrt; Restrisiko F-17: Heizung einige ms ungesperrt, bis NANO_5V steht → Messung M1/M2).
+          ILIM: R_ILM = 2,4 kΩ (C17526, Basic; 2,49k nur Extended) → 7500 A·Ω / 2400 Ω = 3,13 A (Annahme
+                I_LIM = 7500 A·Ω / R_ILM, Toleranz laut Datenblatt, TBD-VERIFY). N12: Netzteil USB-C PD 12 V / 3 A; das ILIM liegt
+                4 % über dem PDO – im Kurzschlussfall begrenzt die eFuse, die Quelle schaltet ggf. per eigener OCP ab.
+          DVDT (AP-27 F-21, Startenergie; ersetzt Rev.-B-Ziel ≥ 30 ms): Annahme TI-eFuse-Logik t_ramp = V_OUT · C_dVdt / I_dVdt
+                mit I_dVdt ≈ 2…4 µA (TBD-VERIFY, TPS25947-Datenblatt: I_dVdt bzw. Verstärkung G_dVdt nachschlagen; bei
+                G_dVdt > 1 C265 entsprechend skalieren, Ziel 10–20 ms).
+                → C265 = 3,3 nF (C1613, 0603 X7R 50 V, Basic; 0805 3,3 nF gibt es nur als Extended):
+                  t_ramp = 12 V · 3,3 nF / 4 µA = 9,9 ms … / 2 µA = 19,8 ms.
+                Ladung hinter der eFuse: ≈ 0,33 mF an V12 (C21/C19/C34 je 100 µ, C220/C266/C20 je 10 µ) + ≈ 0,25 mF hinter
+                U7/U8/U9 (≈ 8 V) → Q ≈ 0,33 mF·12 V + 0,25 mF·8 V = 5,96 mC (≈ 0,58 mF gesamt).
+                Ladestrom I_C = Q / t_ramp = 0,60 A (9,9 ms) … 0,30 A (19,8 ms).
+                Spitzenstrom am Rampenende (Heizung NICHT gesperrt, N12): MV89A-Kaltstart 1,5 A [DS] + Heizung 0,265 A
+                + Logik/V8 0,16 A = 1,93 A + I_C → 2,53 A (9,9 ms) … 2,23 A (19,8 ms)  ≤ 2,7 A (Vorgabe).
+                Abstand zu ILIM 3,13 A: 0,60 A (19 %) … 0,90 A; zum 3-A-PDO: 0,47 A … 0,77 A.
+                Energie in U261 während der Rampe (V_OUT linear 0 → 12 V, Abfall 12 V − V_OUT):
+                  Ladeanteil ≈ 6 V · Q ≈ 36 mJ (unabhängig von t_ramp);
+                  ohmsche Last (alles ∝ V_OUT): P̄ = 12 V · 1,93 A / 6 = 3,85 W → E ≈ 0,074 J (9,9 ms) … 0,112 J (19,8 ms);
+                  Konstantstromlast (MV89A 1,5 A + Logik 0,16 A konstant, Heizung ohmsch): P̄ = 6 V · 1,66 A + 2 V · 0,265 A
+                  = 10,5 W → E ≈ 0,140 J (9,9 ms) … 0,244 J (19,8 ms).
+                  Vergleich Rev. B (10 nF, 30–60 ms, ohne Heizung): 0,09–0,54 J → Worst Case etwa halbiert.
+                  Spitzenleistung zu Rampenbeginn (Konstantstrom): 12 V · (1,66 A + I_C) ≈ 27 W (9,9 ms) bzw. 24 W
+                  (19,8 ms) – gegen Start-up-SOA / Thermal-Shutdown der TPS25947 prüfen (TBD-VERIFY, Messung M1/M2).
+                KOMPROMISS: 2,2 nF (6,6–13,2 ms) gäbe I_C bis 0,90 A → Spitze 2,83 A > 2,7 A (verworfen); 4,7 nF (14–28 ms)
+                hielte die Spitze bei 2,14–2,35 A, aber E bis 0,33 J. 3,3 nF erfüllt beide Vorgaben (10–20 ms, ≤ 2,7 A).
           ITIMER 10 nF (Überstrom-Blankzeit, TBD-VERIFY).
         PG (Pin 3) offen; Pin 4 (FLT#-Ausgang bzw. PGTH-Eingang je nach Variante) über 100k auf GND – unkritisch für
         beide Lesarten (TBD-VERIFY). */}
@@ -141,7 +155,7 @@ const UsbPdV5 = () => (
       }}
       schWidth={2.725}
       {...sch(4, 3)}
-      connections={{ IN: VBUS, OUT: EFUSE_OUT, EN_UVLO: EFUSE_UVLO, OVLO: EFUSE_OVLO, FLT_PGTH: EFUSE_PGTH,
+      connections={{ IN: VBUS, OUT: V12, EN_UVLO: EFUSE_UVLO, OVLO: EFUSE_OVLO, FLT_PGTH: EFUSE_PGTH,
         DVDT: EFUSE_DVDT, ILM: EFUSE_ILM, ITIMER: EFUSE_ITIMER, GND: GND }} />
     <resistor name="R263" resistance="33k" footprint="0805" {...at(155, 105, 0)} {...jlc("C17633")} {...sch(0.5, 5.5, 270)}
       connections={{ pin1: VBUS, pin2: EFUSE_UVLO }} />
@@ -153,16 +167,16 @@ const UsbPdV5 = () => (
       connections={{ pin1: EFUSE_OVLO_M, pin2: EFUSE_OVLO }} />
     <resistor name="R267" resistance="10k" footprint="0805" {...at(155, 107, 0)} {...jlc("C17414")} {...sch(-1.5, 1.5, 270)}
       connections={{ pin1: EFUSE_OVLO, pin2: GND }} />
-    <resistor name="R268" resistance="3k" footprint="0805" {...at(162.5, 96.2, 90)} {...jlc("C17661")} {...sch(4, -0.5, 270)}
+    <resistor name="R268" resistance="2.4k" footprint="0805" {...at(162.5, 96.2, 90)} {...jlc("C17526")} {...sch(4, -0.5, 270)}
       connections={{ pin1: EFUSE_ILM, pin2: GND }} />
     <capacitor name="C264" capacitance="10nF" footprint="0805" {...at(165, 96.2, 90)} {...jlc("C1710")} {...sch(5.5, -0.5, 270)}
       connections={{ pin1: EFUSE_ITIMER, pin2: GND }} />
-    <capacitor name="C265" capacitance="10nF" footprint="0805" {...at(160, 96.2, 90)} {...jlc("C1710")} {...sch(2.5, -0.5, 270)}
+    <capacitor name="C265" capacitance="3.3nF" footprint="0603" {...at(160, 96.2, 90)} {...jlc("C1613")} {...sch(2.5, -0.5, 270)}
       connections={{ pin1: EFUSE_DVDT, pin2: GND }} />
     <resistor name="R271" resistance="100k" footprint="0805" {...at(163, 101, 90)} {...jlc("C149504")} {...sch(8.5, 2, 270)}
       connections={{ pin1: EFUSE_PGTH, pin2: GND }} />
     <capacitor name="C266" capacitance="10uF" footprint="1206" {...at(156, 97.5, 90)} {...jlc("C13585")} {...sch(7, 4.5, 270)}
-      connections={{ pin1: EFUSE_OUT, pin2: GND }} />
+      connections={{ pin1: V12, pin2: GND }} />
 
     {/* ── PWR-LED-Logik und V12_OK (ARCH 3b) ── */}
     <resistor name="R272" resistance="4.7k" footprint="0805" {...at(150, 93.5, 90)} {...jlc("C17673")} {...sch(11, 3, 270)}

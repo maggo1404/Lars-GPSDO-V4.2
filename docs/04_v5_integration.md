@@ -1,26 +1,22 @@
 # V5-Integration – verbindliche Festlegungen für Phase C (Hauptagent, 2026-12-05)
 
-Grundlage: 00_requirements (N1–N11), 02_system_architecture Rev. B, AP-15-Bericht, production/jlcpcb/parts_selection.md.
+Grundlage: 00_requirements (N1–N12), 02_system_architecture Rev. C, AP-15-Bericht, production/jlcpcb/parts_selection.md.
 Bei Widerspruch gilt dieses Dokument für Phase C; Architektur wird nachgezogen.
 
 ## Nano-Pinbelegung V5
 | Pin | Funktion | Netz | Quelle |
 |---|---|---|---|
 | D2 | 12-V-PD vorhanden (Teiler 100k/68k) | `V12_OK` | Arch. |
-| D4 | Heizsperre, aktiv high → Q_INH zieht `HTR_GATE` auf GND | `HTR_INH` | Arch./N9 |
-| **A6** | **Strom 12-V-Pfad (Shunt + INA180A2, G = 50)** | `I12_SENSE` | **N9 neu** |
 | D13 | Lock-LED (wie V4.2, R83 → 1k5) | `LOCK_DRV` | = |
 | A4/A5 | I²C qErr (J_I2C) | `I2C_SDA/SCL` | Arch. |
-| D3, D6, D11, A7 | frei (Reserve) | – | |
+| D3, D4, D6, D11, A6, A7, +5V | frei (Reserve; D4/A6/+5V nach N12 wieder wie V4.2 unbeschaltet) | – | N12 |
 PPS-LED wird hardwareseitig vom PPS-Signal getrieben (Arch.).
 
-## Strommessung (N9)
-- Shunt 10 mΩ (2512 oder 1206, ≥ 0,5 W) im 12-V-Pfad hinter der eFuse, vor dem Abzweig zu MV89A **und** Heizung
-  (gemessen wird der Gesamtstrom; Firmware zieht Heizungsanteil nicht ab – Heizung ist während der Sperre aus).
-- INA180A2 (G = 50, SOT-23-5): 1,8 A → 0,9 V; gleiche interne 1,1-V-ADC-Referenz wie die TIC (kein Referenzwechsel) → ~2,1 mA/LSB. RC 1k/100 nF am Ausgang.
-- Firmware: Heizung gesperrt nach Power-On; Freigabe, wenn I12 < I_REL (Default 0,65 A, EEPROM-konfigurierbar) für ≥ 30 s,
-  Wiedersperre bei > I_LOCK (Default 1,80 A) für 1 s; Timeout-Freigabe nach 20 min mit Warnmeldung. Hysterese.
-- Falls die gewählte eFuse einen IMON-Pin hat, darf er alternativ genutzt werden (dann INA180 entfällt) – nur mit Datenblattbeleg.
+## Strommessung und Heizsperre (N9) – entfallen (N12, 2026-12-06)
+- Netzteil **USB-C PD 12 V / 3 A** (N12). Kaltstart ≈ 1,93 A + Soft-Start-Ladestrom ≤ 0,6 A → ≤ 2,53 A < 3 A (Arch. Rev. C 3b).
+- Entfallen: Shunt R269, INA180A2 U262, R270/C270/C271, Q260 (Q_INH), R260/R261, Netze `I12_SENSE`, `HTR_INH`, `NANO_5V`,
+  Firmware-Logik (I_REL/I_LOCK, Befehle v/y/z, EEPROM 980–985). eFuse-Ausgang = `V12`.
+- eFuse U261: ILIM ≈ 3,1 A (R268 2,4k), Soft-Start ≈ 10–20 ms (C265 3,3 nF), Rechnung in `sheets/usbpd.tsx` (F-21).
 
 ## Teile (aus AP-30a, sofern nicht anders vermerkt)
 - PD-Trigger: **CH224A** (C42459160) statt CH224K (nicht lieferbar) – Pinbelegung/CFG aus Datenblatt, 12-V-Einstellung belegen.
@@ -33,11 +29,11 @@ PPS-LED wird hardwareseitig vom PPS-Signal getrieben (Arch.).
 | Paket | Dateien (nur v5-Zweig ändern, v42 muss bitgleich bleiben!) |
 |---|---|
 | C-RF (AP-20/22) | sheets/ocxo.tsx, sheets/dac.tsx, lib/footprints/mv89a.tsx, lib/mv89a_params.ts |
-| C-PWR (AP-23 + N9 + Heizsperre) | sheets/power.tsx, sheets/usbpd.tsx, sheets/heater.tsx |
+| C-PWR (AP-23 + N12; Heizsperre/N9 entfallen) | sheets/power.tsx, sheets/usbpd.tsx, sheets/heater.tsx |
 | C-IO (AP-24) | sheets/panel_io.tsx, sheets/controller.tsx |
 | C-FW (AP-25) | firmware/ (Kopie von gpsdo_V4_2.ino → firmware/gpsdo_v5/gpsdo_v5.ino) |
 Gemeinsame Dateien (index.tsx, lib/config.ts, hardware/intended_changes.json) pflegt der Hauptagent; Wünsche in den Bericht.
-Neue globale Netze: `V12_OK`, `HTR_INH`, `I12_SENSE`, `PPS` (bereits Controller), `OCXO_REF5V`, `EFC`, `RF_TAP_BUF`, `V12_RF`, `VBUS`.
+Neue globale Netze: `V12_OK`, `PPS` (bereits Controller), `OCXO_REF5V`, `EFC`, `RF_TAP_BUF`, `V12_RF`, `VBUS`.
 
 ## Abnahme Phase C
 - v42-Build unverändert: Netzlisten-Diff gegen JLC-IPC weiterhin 0 (Regression).

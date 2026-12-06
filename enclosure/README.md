@@ -148,8 +148,8 @@ vorläufig. G-7 (thermisches Modell) gehört zu VV-06.
    eigener SMA) sind Annahmen bzw. vorläufig → nach AP-40 und der Bauteilwahl aktualisieren.
 2. **Eckloch (4/106)** liegt 2,8 mm neben der Kammerecke (6/104). Das Gehäuse löst das mit einem Freischnitt
    und SW-5-Bolzen. Besser in AP-40 das Loch oder die Kammer um ≥ 2 mm verschieben.
-3. **Netzteil-Aufdruck:** N9 nennt 12 V / 2 A mit Heizsperre, Arch §3b noch „≥ 3 A“. Als Aufdruck ist
-   `LABEL_BACK_TEXT = "USB-C PD 12 V / 2 A"` gesetzt; das muss entschieden werden (O1).
+3. **Netzteil-Aufdruck:** entschieden (N12, ersetzt N9; O1 geschlossen): `LABEL_BACK_TEXT = "USB-C PD 12 V / 3 A"`.
+   Gleiche Zeichenzahl wie der bisherige Aufdruck „… 12 V / 2 A“, die Textgeometrie ändert sich nicht.
 4. **Zuluft Zone O:** Die Platine deckt den Boden fast ganz ab. Die Zuluft kommt deshalb vor allem durch die
    Seitenwandschlitze knapp über der Platine, dazu die Bodenschlitze im 8-mm-Randspalt. Ob die Kaminwirkung
    reicht, zeigt erst die Messung (O10). Optional Platinenausschnitte neben dem MV89A vorsehen (AP-40).
