@@ -193,6 +193,9 @@ def io_cutter(s) -> cq.Shape:
                 tool = tool.fuse(cyl_y(s.x + dx, s.z, ya, yb, P.NANO_USB_SCREW_D))
         return tool
     tool = cyl_y(s.x, s.z, ya, yb, s.hole_d)
+    if s.kind == "sma" and s.panel == "front" and P.SMA_RECESS_DEPTH > 0:
+        # C-9 (F-53): Senkung außen für Scheibe + Mutter der Winkel-SMA (Gewinde sonst zu kurz)
+        tool = tool.fuse(cyl_y(s.x, s.z, y_out - sgn_out(s.panel) * P.SMA_RECESS_DEPTH, y_out + sgn_out(s.panel), P.SMA_RECESS_D))
     if s.kind == "gps" and P.GPS_MODE != "direct":
         # D-Abflachung (Verdrehsicherung Schott-SMA): oben abgeflacht
         tool = tool.cut(box(s.x - 5, ya - 1, s.z + P.GPS_BULKHEAD_FLAT / 2, s.x + 5, yb + 1, s.z + 5))
@@ -210,13 +213,38 @@ def io_probe_core(s) -> cq.Shape:
     return cyl_y(s.x, s.z, ya, yb, s.core_d + extra - 0.02)
 
 
+def sgn_out(panel):
+    return _panel_y(panel)[2]
+
+
+def recess_depth(s):
+    """Tiefe der Außensenkung (nur Winkel-SMA Front, C-9)."""
+    return P.SMA_RECESS_DEPTH if (s.kind == "sma" and s.panel == "front") else 0.0
+
+
 def io_probe_outside(s):
-    """Freiraum für Überwurfmutter/Stecker außen (Schlüsselweite + 1 mm)."""
+    """Freiraum für Überwurfmutter/Stecker außen (Schlüsselweite + 1 mm), bei Senkung ab Senkungsgrund."""
     _, y_out, sgn = _panel_y(s.panel)
     if s.nut_af is None:
         return None
     d = s.nut_af / math.cos(math.radians(30)) + 2.0
-    return cyl_y(s.x, s.z, y_out + sgn * 0.05, y_out + sgn * 15.0, d)
+    y0 = y_out - sgn * recess_depth(s)
+    return cyl_y(s.x, s.z, y0 + sgn * 0.05, y_out + sgn * 15.0, d)
+
+
+def sma_thread_check(name):
+    """Gewinde der Winkel-SMA an der Front (C-9, F-53): Überstand über den Senkungsgrund ≥ Scheibe + Mutter + Reserve,
+    Lücke Körperfront ↔ Panel-Innenseite (Kontermutter innen), Körper nicht im Panel."""
+    ref = P.SMA_FRONT_REFS[name]
+    y_in, y_out, sgn = _panel_y("front")
+    face = P.sma_ra_face_y(ref)
+    end = face - P.SMA_RA["thread_len"]
+    floor = y_out - sgn * P.SMA_RECESS_DEPTH          # Senkungsgrund (Anlage der Scheibe)
+    protr = floor - end                                # sgn = −1: nach außen = −y
+    need = P.SMA_RA["washer_t"] + P.SMA_RA["nut_t"] + P.SMA_THREAD_MARGIN
+    gap_in = face - y_in
+    return SimpleNamespace(ref=ref, face=face, end=end, floor=floor, protr=protr, need=need, gap_in=gap_in,
+                           rest_wall=P.PANEL_T - P.SMA_RECESS_DEPTH)
 
 
 def io_inside_envelope(s):
@@ -232,7 +260,11 @@ def io_inside_envelope(s):
         return cyl_y(s.x, s.z, a, y_in + inward * 12.0, 10.0)         # Schott-SMA + Mutter
     if s.kind == "cable":
         return cyl_y(s.x, s.z, a, y_in + inward * 8.0, 8.0)           # Tülle
-    return None   # Platinenbuchsen: Körper stehen in P.ENVELOPES
+    if s.kind == "sma" and s.panel == "front":
+        # C-9: Kontermutter innen (SW 8, 2 mm) an der Panel-Innenseite; Körper steht in P.ENVELOPES (sma_*_body)
+        d = P.SMA_RA["nut_af"] / math.cos(math.radians(30))
+        return cyl_y(s.x, s.z, a, y_in + inward * P.SMA_RA["nut_t"], d)
+    return None   # übrige Platinenbuchsen: Körper stehen in P.ENVELOPES
 
 
 # ---------------------------------------------------------------------------

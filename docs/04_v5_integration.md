@@ -57,12 +57,26 @@ PPS-LED wird hardwareseitig vom PPS-Signal getrieben (Arch.).
 ## Mechanik und RF-Puffer (C-8, AP-27 F-46–F-52, O8; Arch. Rev. C.6)
 - **Puffer am Quellpin:** U206 + R223–R228, C223–C228, TP222 im Streifen links neben dem MV89A (x 101,3–109,3 / y 64–81);
   RF-Pin → C223 6,2 mm, `RF_TAP_BUF` ≈ 5,7 mm (vorher ≈ 81 mm), V8 lokal 100 nF + 10 µF. `RF_SMA` als CPWG 50 Ω
-  (1,2 mm / Spalt 0,2 mm, GND-Gegenlage, Via-Zaun) zum J202, Korridor Streifen → y 36 (Unterseite) → x 165 → J202, ≈ 120 mm.
+  (C-8: 1,2/0,2 mm; seit C-9/F-56 1,2/0,3 mm, GND-Gegenlage, Via-Zaun) zum J202, Korridor Streifen → y 36 (Unterseite) → x 165 → J202, ≈ 120 mm.
 - **Platinenbohrungen aus `lib/mechanics.ts` = `enclosure/params.py`:** Kammerklemmlöcher NPTH Ø 3,4 + Keepout r 3,7 (F-46),
   H4 (181,3/86,2) mit R253 → (166,5/85) (F-50), Schirmschlitze 2 × 1,4 × 5,4 bei x 163,2 / y 70 und 84,5 (F-48).
   `enclosure/check_enclosure.py` prüft alle Löcher/Schlitze des gebauten `circuit.json` gegen `params.py`.
 - D260 senkrecht rechts neben J260 (182,6/97,6, rot. 270, K oben) – Fanout-Streifen vor J260 frei (F-49).
 - BOM: `tools/bom_check.py` (Design ↔ CSV, Typenzählung, F-52). C32 = 4,7 µF X7R 50 V 1206 C29823 (O8).
+
+## Front-SMA, Gehäuseabgleich, Layout-Vorgaben (C-9, AP-27 F-53–F-58; Arch. Rev. C.7)
+- **F-53:** J202/J203 = Winkel-SMA BWSMA-KWE-Z001 (C496551, THT, Hand), Steckgesicht −y durch die Frontplatte; J202 (165/4,2),
+  J203 (149/4,2). **Einzige Quelle der Lage: `hardware/tscircuit/lib/panel_io.json`** (`lib/mechanics.ts` → `PANEL_POS`/`SMA_RA`,
+  `enclosure/params.py` → `PANEL_IO`-x, Hüllkörper `sma_*_body`, `usbc_body`). Frontplatte Senkung Ø 13 × 1,4 außen, Kontermutter innen.
+- **G-5 erweitert:** `check_enclosure.py` prüft J202/J203/J260/J6 (± 0,3 mm, Rotation, Winkel-SMA-Stifte + LCSC) und J204/J5/A1
+  (Existenz); `circuit.json` nur noch vom festen Pfad `hardware/tscircuit/dist/index/circuit.json` (`npm run build`) bzw.
+  `GPSDO_CIRCUIT_JSON`, und nur wenn jünger als `index.tsx`, `check/ap27.tsx`, `sheets/`, `lib/` – sonst ROT „neu bauen“ (F-57a).
+- **F-54:** `bom_check.py` zählt einen Typ als JLC, sobald eine CSV-Zeile `assembly = jlc` hat → 68 = 39/13/16.
+- **F-56:** CPWG `RF_SMA` 1,2 mm / Spalt 0,3 mm (50,8 Ω mit 35 µm, alle Toleranzen 45–56 Ω), Rechenweg Arch. 3e.
+- **F-55:** Masseführung MV89A (Sternpunkt GND-Pin, Bezugsbahn zu C32.2 und Kammer-GND, Us-Rückstrom getrennt; CLK10M ↔
+  F_ADJUST/OCXO_REF5V ≥ 3 mm + Guard, getrennte Lanes/Kammereintritte) als Tabelle in Arch. 3e – Pflicht für Phase D.
+- **F-58:** J260 mit 4 eigenen Schirm-Ports (SH13A/B, SH14A/B → GND), keine netzlosen `*_internal_1` mehr an J260.
+- **F-57b/c:** Kammerschlitze laufen durch die Klemmlöcher (Arch. 3d); `.pyc` aus dem Repo, `.gitignore` im Wurzelverzeichnis.
 
 ## Teile (aus AP-30a, sofern nicht anders vermerkt)
 - PD-Trigger: **CH224A** (C42459160) statt CH224K (nicht lieferbar) – Pinbelegung/CFG aus Datenblatt, 12-V-Einstellung belegen.

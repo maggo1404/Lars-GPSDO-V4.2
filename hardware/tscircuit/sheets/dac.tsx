@@ -103,6 +103,9 @@ const DacV42 = () => (
  * RV2/R104 und R102 an der hinteren rechten Kammerecke (y 85–90), damit OCXO_REF5V (→ Uref 135/80,3) und F_ADJUST (→ L1 am
  * Uin-Pin, ocxo.tsx) hinten austreten. Teiler bleibt bewusst in der Kammer (Gleichlauf-TK, ARCH 3a/3d). Reihe um 180° gedreht
  * (JP220 rechts, Pin 1 = OCXO_REF5V zum Ausgang; RV2 nur Stellrichtung). Feinlayout Phase D.
+ * C-9 (AP-27 F-55): R104.2 (Teiler-Fußpunkt) und die Kammer-GND-Brücke hängen über die eigene Bezugsbahn am GND-Sternpunkt
+ * MV89A-GND-Pin (114,7/39,7), nicht am Us-Rückstrompfad. F_ADJUST/OCXO_REF5V verlassen die Kammer rechts bei y ≈ 90 auf der
+ * Unterseite (Lane y 91,5–93), CLK10M tritt getrennt rechts bei y ≈ 45 ein (≥ 3 mm + GND-Guard, ocxo.tsx / ARCH 3e).
  * ===================================================================================================================== */
 const jlc = (c: string) => ({ jlcpcb: [c] })
 const EFC_DIV_TOP = "net.EFC_DIV_TOP"

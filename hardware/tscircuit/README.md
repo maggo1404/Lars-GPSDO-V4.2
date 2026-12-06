@@ -2,14 +2,15 @@
 
 Versionen (gepinnt in `package.json`): **tscircuit 0.0.3313**, **@tscircuit/cli 0.1.2497** (`tsci`),
 intern @tscircuit/core 0.0.2499, @tscircuit/footprinter 0.0.451, circuit-json-to-gerber 0.0.123.
-Node ≥ 20 (getestet mit Node 22.23.5, npm 10.9.9). Stand 2026-12-06 (C-8).
+Node ≥ 20 (getestet mit Node 22.23.5, npm 10.9.9). Stand 2026-12-06 (C-9).
 
 ```
 index.tsx                 Top-Level: <board>, bindet je Sheet eine <group> ein, Variante v42|v5
 sheets/*.tsx              power, usbpd, controller, dac, ocxo, heater, panel_io (Stubs aus AP-04)
 lib/config.ts             Variant, Boardmaße, globale Netze, fromKicadPos() für V4.2-Koordinaten
 lib/mv89a_params.ts       alle MV89A-Daten (Arch. Rev. B), jeder Wert mit [DS]/[Q-BT]/[A]/[M]/[ARCH]
-lib/mechanics.ts          Gehäuse-Bohrungen/Schlitze auf der Platine (Spiegel von enclosure/params.py, C-8)
+lib/mechanics.ts          Gehäuse-Bohrungen/Schlitze auf der Platine (Spiegel von enclosure/params.py, C-8), Panel-Lagen (C-9)
+lib/panel_io.json         gemeinsame Quelle Panel-Steckverbinder J202/J203/J260/J6 (+ Winkel-SMA-Maße), liest auch params.py
 lib/footprints/           eigene Footprints (folgt in AP-10…AP-20)
 examples/features.tsx     getestetes Minimalbeispiel: Footprints, Unterseite, MV89A, pcbPath, Vias, Pour
 examples/anchor_cutout.tsx  getestet: Ursprung vorne links, Frässchlitz (cutout), keepout
@@ -169,14 +170,27 @@ Gehäuse-GND, Gewicht, Stiftmaß).
 - `lib/mechanics.ts` spiegelt `enclosure/params.py`: Kammerklemmlöcher (NPTH Ø 3,4 bei (10,5/28,5), (89,5/28,5), (10,5/99,5),
   (89,5/99,5), `<keepout shape="circle">` r 3,7 beidseitig, heater.tsx), H4 (181,3/86,2), Schirmschlitze (`<cutout>` 1,4 × 5,4
   bei x 163,2 / y 70 und 84,5 + Keepout, controller.tsx). Abgleich: `python enclosure/check_enclosure.py` (G-5 „Bohrbild
-  Platine“) liest das jüngste v5-`circuit.json` aus `dist/index` bzw. `dist/check/ap27` → vorher bauen.
+  Platine“) liest seit C-9 nur `dist/index/circuit.json` (oder `GPSDO_CIRCUIT_JSON`) und verlangt, dass es jünger als alle
+  Quellen (`index.tsx`, `check/ap27.tsx`, `sheets/`, `lib/`) ist → nach jeder Änderung `npm run build`.
 - Ein `<keepout>` über Pads/Courtyards eines Bauteils meldet tscircuit als `pcb_placement_error` („Copper … overlaps a PCB keepout“,
   getestet an H4) und zählt dann zu den Platzierungsfehlern → Keepouts nur auf freien Flächen (Scheibenfreiraum an H4 nur
   nachgemessen, nicht als Keepout).
-- SMA-Puffer U206 am MV89A-RF-Pin (ocxo.tsx, Streifen x 101,3–109,3 / y 64–81), `RF_SMA` als CPWG 50 Ω 1,2/0,2 mm zum J202
-  (Layout-Vorgabe Phase D, Korridor im Kommentar). D260 senkrecht rechts neben J260 (usbpd.tsx).
+- SMA-Puffer U206 am MV89A-RF-Pin (ocxo.tsx, Streifen x 101,3–109,3 / y 64–81), `RF_SMA` als CPWG 50 Ω zum J202
+  (Layout-Vorgabe Phase D, Korridor im Kommentar; C-9/F-56: 1,2/0,3 mm, Rechenweg Arch. 3e). D260 senkrecht rechts neben J260 (usbpd.tsx).
 - BOM: `python3 -I tools/bom_check.py dist/index/circuit.json --csv ../../production/jlcpcb/parts_selection.csv --md ../../production/jlcpcb/parts_selection.md`
   (alle `supplierPartNumbers.jlcpcb` des Builds ↔ CSV, Typenzählung in der md).
+
+## Front-SMA, Panel-Abgleich, BOM-Zählung (C-9, AP-27 F-53–F-58)
+
+- **Winkel-SMA** J202/J203: `lib/footprints/panel_io_sma.tsx` `SmaRightAngleFootprint` (BWSMA-KWE-Z001, C496551; Pads nach
+  EasyEDA, 4 × GND Ø 1,6/2,2 auf ±2,55, Signal Ø 1,3/2,0), Steckgesicht −y. Lage aus `lib/panel_io.json` über
+  `PANEL_POS` (`lib/mechanics.ts`): J202 (165/4,2), J203 (149/4,2), J260 (175,45/105,5, 180°). JSON-Import funktioniert mit
+  `tsci build` (getestet, `resolveJsonModule`). Körper/Gewinde [A] in `panel_io.json` → `params.py` (Hüllkörper, Senkung,
+  Gewindeprüfung). Lage ändern = nur JSON ändern, dann `npm run build` + `python enclosure/build.py` + `check_enclosure.py`.
+- **J260 (F-58):** vier Schirm-Langlöcher mit eigenen Ports pin7/pin9 (SH13A/B) und pin8/pin10 (SH14A/B), alle GND. Zwei Pads mit
+  demselben `portHints` erzeugen in tscircuit ein netzloses `pinN_internal_1` (bleibt nur bei U8/U9 v42, F-06).
+- **Layout-Vorgaben MV89A-Masse (F-55):** Tabelle in Arch. 3e und Kommentar in `sheets/ocxo.tsx`.
+- **BOM (F-54):** `bom_check.py` zählt einen LCSC-Typ als JLC-bestückt, wenn eine CSV-Zeile `assembly = jlc` hat (68 = 39/13/16).
 
 ## SOIC-8 (AP-27 F-37)
 

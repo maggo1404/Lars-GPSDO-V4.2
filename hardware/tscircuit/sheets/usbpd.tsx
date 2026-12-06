@@ -36,6 +36,7 @@ import type { SheetProps } from "../lib/config"
 import { net } from "../lib/config"
 import { Essop10Footprint, Qfn10Rpw2x2Footprint, UsbC6pFootprint } from "../lib/footprints/cpwr_footprints"
 import { Soic8IpcFootprint } from "../lib/footprints/soic8_ipc"
+import { PANEL_POS } from "../lib/mechanics"
 
 // --- Netze ------------------------------------------------------------------------------------------
 const GND = net.GND
@@ -77,16 +78,20 @@ const UsbPdV5 = () => (
     {/* ── J260 USB-C 6P nur Power (C30167331), Rückkante, Öffnung nach +y (pcbRotation 180) ──
         C-6 (AP-27 F-44): x 170 → 175,45 (mittig zwischen den M2-Bolzen des NEO-Moduls bei x 167,95/182,95, je ≈ 1,2 mm
         Luft Bohrung ↔ Pad); bleibt an der Rückkante unter der Modul-SMA (Panel-Steg USB-C ↔ GPS-Loch, enclosure/params.py).
-        Pins (EasyEDA): A5 CC1, B5 CC2, A9/B9 VBUS, A12/B12 GND, 13/14 Schirm → GND. */}
+        Pins (EasyEDA): A5 CC1, B5 CC2, A9/B9 VBUS, A12/B12 GND, 13/14 Schirm → GND.
+        C-9 (AP-27 F-58): jedes der vier Schirm-Langlöcher hat einen eigenen Port (SH13A/B, SH14A/B, alle GND) – vorher
+        waren die zweiten Laschen-Pads `pin7/pin8_internal_1` ohne Netz. Lage aus lib/panel_io.json (Gehäuse PANEL_IO USB_C). */}
     <connector name="J260" manufacturerPartNumber="TYPE-C 6P WTL10.0 108" footprint={<UsbC6pFootprint />}
-      {...at(175.45, 105.5, 180)} {...jlc("C30167331")}
-      pinLabels={{ pin1: "CC1", pin2: "CC2", pin3: "VBUS_A", pin4: "VBUS_B", pin5: "GND_A", pin6: "GND_B", pin7: "SH13", pin8: "SH14" }}
+      {...PANEL_POS.J260} {...jlc("C30167331")}
+      pinLabels={{ pin1: "CC1", pin2: "CC2", pin3: "VBUS_A", pin4: "VBUS_B", pin5: "GND_A", pin6: "GND_B", pin7: "SH13A", pin8: "SH14A",
+        pin9: "SH13B", pin10: "SH14B" }}
       schPinArrangement={{
-        rightSide: { pins: ["VBUS_A", "VBUS_B", "CC1", "CC2", "GND_A", "GND_B", "SH13", "SH14"], direction: "top-to-bottom" },
+        rightSide: { pins: ["VBUS_A", "VBUS_B", "CC1", "CC2", "GND_A", "GND_B", "SH13A", "SH13B", "SH14A", "SH14B"], direction: "top-to-bottom" },
       }}
       schWidth={1.67}
       {...sch(-10, 0)}
-      connections={{ CC1: CC1, CC2: CC2, VBUS_A: VBUS, VBUS_B: VBUS, GND_A: GND, GND_B: GND, SH13: GND, SH14: GND }} />
+      connections={{ CC1: CC1, CC2: CC2, VBUS_A: VBUS, VBUS_B: VBUS, GND_A: GND, GND_B: GND,
+        SH13A: GND, SH13B: GND, SH14A: GND, SH14B: GND }} />
 
     {/* ── U260 CH224A (C42459160) ESSOP-10, gegen [CH224] geprüft ──
         Gehäuse: ESSOP10 3,9 mm, Raster 1,00 mm, Thermal-Pad = Pin 0/GND ([CH224] Tab. 3-1, §9.1).
@@ -129,7 +134,8 @@ const UsbPdV5 = () => (
         Richtung VBUS_A, A unten), vorher quer 0,74 mm vor der Padreihe (C-6: 176,3/100,5). Vor J260 bleibt so ein Fanout-
         Streifen y 98,0–102,4 / x 172,4–180,3 (zwischen U260-Oberkante, C262 und der Padreihe y 102,97): alle 6 Pins
         (Raster 1,1 mm) laufen nach −y aus; VBUS_A/VBUS_B als ≥ 1-mm-Bus quer bei y ≈ 100 zu D260-K und C262/C260,
-        CC1/CC2 nach unten zu U260, GND_B per Via, GND_A direkt an die Schirmlasche (179,75/103,83).
+        CC1/CC2 nach unten zu U260, GND_B per Via, GND_A (Pad 178,2/102,97) auf kurzem Weg an das vordere linke Schirm-
+        Langloch SH13B (Port pin9, 179,75/103,83, seit C-9/F-58 Netz GND) bzw. per Via in die GND-Fläche.
         Abstände: K-Pad ↔ M2-Bolzen SW 4 (182,95/104,63) 1,3 mm, A-Pad ↔ R262 0,8 mm, Kante 1,25 mm. */}
     <chip name="D260" manufacturerPartNumber="SMBJ15A" footprint="smb" {...at(182.6, 97.6, 270)} {...jlc("C19077569")}
       pinLabels={{ pin1: "K", pin2: "A" }}

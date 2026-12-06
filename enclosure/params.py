@@ -15,7 +15,18 @@ Quellenkürzel in den Kommentaren:
     [A]        Annahme (nicht belegt) – nach AP-40 / Bauteilwahl prüfen
     [V]        **vorläufig** – Position aus der Zonenplanung abgeleitet,
                nach dem Layout (AP-40) aus circuit.json übernehmen
+    [PIO]      hardware/tscircuit/lib/panel_io.json – gemeinsame Quelle Platine ↔ Gehäuse für die
+               Panel-Steckverbinder (C-9, AP-27 F-53); tscircuit liest dieselbe Datei (lib/mechanics.ts)
 """
+import json as _json
+import os as _os
+
+_HERE = _os.path.dirname(_os.path.abspath(__file__))
+PANEL_IO_JSON = _os.path.normpath(_os.path.join(_HERE, "..", "hardware", "tscircuit", "lib", "panel_io.json"))
+with open(PANEL_IO_JSON, encoding="utf-8") as _f:
+    PIO = _json.load(_f)
+PIO_CONN = PIO["connectors"]
+SMA_RA = PIO["sma_ra"]
 
 # ---------------------------------------------------------------------------
 # Drucker / Werkstoff  [REQ R6.1], [VV-07 G-1]
@@ -46,11 +57,14 @@ HOLES_MV89A = [(103.0, 60.0), (167.0, 60.0)]      # Haltebügel MV89A
 # C-8 (AP-27 F-46): jetzt auch als NPTH Ø CH_SCREW_HOLE_D auf der Platine (sheets/heater.tsx, lib/mechanics.ts)
 HOLES_CHAMBER = [(10.5, 28.5), (89.5, 28.5), (10.5, 99.5), (89.5, 99.5)]
 HOLE_D_BOARD = 3.2
-# Abgleich Platine ↔ Gehäuse (G-5 „Bohrbild Platine“, C-8): gebautes circuit.json (v5) aus hardware/tscircuit/dist.
-# Es wird das jüngste v5-Circuit-JSON der Kandidaten genommen (Variante an der Boardgröße erkannt); Umgebungsvariable
-# GPSDO_CIRCUIT_JSON überschreibt. Fehlt eins → FAIL mit Hinweis „npm run build“.
-BOARD_CIRCUIT_JSON = ["../hardware/tscircuit/dist/index/circuit.json",
-                      "../hardware/tscircuit/dist/check/ap27/circuit.json"]
+# Abgleich Platine ↔ Gehäuse (G-5 „Bohrbild Platine“ C-8, „Panel-Steckverbinder“ C-9): gebautes v5-circuit.json.
+# C-9 (AP-27 F-57a): EIN definierter Pfad (Ausgabe von `npm run build`), kein „jüngstes JSON“ mehr; Umgebungsvariable
+# GPSDO_CIRCUIT_JSON überschreibt (z. B. check/ap27-Build oder Negativtest). Das JSON muss jünger sein als jede Quelle
+# unter BOARD_SOURCES (mtime), sonst ROT „neu bauen“. Fehlt es oder ist es kein v5-Board → ROT mit Hinweis.
+BOARD_CIRCUIT_JSON = "../hardware/tscircuit/dist/index/circuit.json"
+BOARD_SOURCES = ["../hardware/tscircuit/index.tsx", "../hardware/tscircuit/check/ap27.tsx",
+                 "../hardware/tscircuit/sheets", "../hardware/tscircuit/lib"]
+BOARD_CONN_TOL = 0.3       # Lage Panel-Steckverbinder ± mm (G-5)
 BOARD_HOLE_TOL = 0.3       # Lage ± mm
 BOARD_HOLE_D_TOL = 0.05    # Durchmesser ± mm
 NEO_HOLE_D_BOARD = 3.0     # NPTH für die M2-Bolzen (lib/footprints/neo_elt0068.tsx ELT0068_MOUNT_HOLE_D)
@@ -171,7 +185,15 @@ VENT_OUT_PITCH = 6.0
 # Lochbilder je Bauform (Ø Bohrung bzw. Rechteck b × h, ggf. Abflachung)
 SMA_HOLE_D = 7.4         # 1/4"-36 UNS (6,35) + 0,5 mm radial  [VV-07 G-4]
 SMA_NUT_AF = 8.0         # Überwurf/Mutter, ≥ 1 mm frei  [VV-07 G-4]
-SMA_BOARD_AXIS_Z = BOARD_TOP + 3.2   # Winkel-SMA (THT/SMD) Achshöhe [A]
+SMA_BOARD_AXIS_Z = BOARD_TOP + SMA_RA["axis_above_top"]   # Winkel-SMA BWSMA-KWE-Z001 Achshöhe [A, PIO]
+# C-9 (AP-27 F-53): Winkel-SMA an der Frontkante. Körperfront y = Stiftmitte − 3,175 ≈ 1,0, Gewinde 8 mm [A] → Ende y ≈ −7,0.
+# Frontplatte y −2 … −5: Mit voller Wandstärke blieben außen nur 2,0 mm Gewinde (Scheibe 0,5 + Mutter 2,0 = 2,5 nötig).
+# Deshalb außen eine Senkung Ø SMA_RECESS_D, Tiefe SMA_RECESS_DEPTH (Restwand 1,6 = MIN_WALL): Gewinde ragt 3,4 mm über
+# den Senkungsgrund → Scheibe + Mutter + 0,9 mm Reserve (ZUS „Gewinde SMA Front“). Innen optional Kontermutter
+# (2 mm in der 3,0-mm-Lücke Körperfront ↔ Panel-Innenseite), damit die Außenmutter die Lötstellen nicht zieht.
+SMA_RECESS_D = 13.0        # Senkung außen: Mutter SW 8 (Eckmaß 9,24) + Steckschlüssel-Wand
+SMA_RECESS_DEPTH = 1.4
+SMA_THREAD_MARGIN = 0.5    # Gewindeüberstand über Scheibe + Mutter (min.)
 BNC_HOLE_D = 10.6        # Platinen-BNC 3/8"-32 (9,5) + 0,5 mm radial  [A]
 BNC_NUT_AF = 14.0
 BNC_BOARD_AXIS_Z = BOARD_TOP + 7.0   # [A]
@@ -206,13 +228,20 @@ PANEL_IO = {
     "LED_PWR":   ("front", 30.0, 30.0, "led"),
     "LED_PPS":   ("front", 42.0, 30.0, "led"),
     "LED_LOCK":  ("front", 54.0, 30.0, "led"),
-    "PPS":       ("front", 125.0, None, "pps"),     # z aus Bauform
-    "SMA_10MHZ": ("front", 160.0, SMA_BOARD_AXIS_Z, "sma"),
-    "USB_C":     ("back", 175.45, USBC_AXIS_Z, "usbc"),  # J260-Mitte aus circuit.json (C-6/F-43/F-44, vorher 112)
-    "GPS_SMA":   ("back", 174.7, BOARD_TOP + 15.8, "gps"),   # Achse Modul-SMA ELT0068 [ELT, M] (C-5)
+    # C-9 (F-53): x der Platinen-Steckverbinder aus [PIO] (J203/J202 Winkel-SMA, J260, J6 + Modul-SMA-Versatz),
+    # vorher von Hand: PPS 125 (J203 lag bei 151), SMA_10MHZ 160 (J202 bei 165)
+    "PPS":       ("front", None, None, "pps"),      # x [PIO] J203, z aus Bauform
+    "SMA_10MHZ": ("front", None, SMA_BOARD_AXIS_Z, "sma"),     # x [PIO] J202
+    "USB_C":     ("back", None, USBC_AXIS_Z, "usbc"),          # x [PIO] J260 (C-6/F-43/F-44: 175,45)
+    "GPS_SMA":   ("back", None, BOARD_TOP + 15.8, "gps"),      # x [PIO] J6 + io_dx (174,7), Achse Modul-SMA [ELT, M]
     "NANO_USB":  ("back", 50.0, 42.0, "nano_usb"),
     "LM35":      ("back", 80.0, 42.0, "cable"),     # J5, optional [ARCH 3c]
 }
+for _ref, _c in PIO_CONN.items():          # x aus der gemeinsamen Quelle eintragen
+    if _c.get("check") and _c["io"] in PANEL_IO:
+        _p, _x, _z, _k = PANEL_IO[_c["io"]]
+        PANEL_IO[_c["io"]] = (_p, round(_c["x"] + _c.get("io_dx", 0.0), 3), _z, _k)
+assert all(v[1] is not None for v in PANEL_IO.values()), "PANEL_IO: x fehlt in panel_io.json"
 LM35_HOLE_D = 6.0
 REQUIRED_IO = ["USB_C", "NANO_USB", "SMA_10MHZ", "PPS", "LED_PWR",
                "LED_PPS", "LED_LOCK", "GPS_SMA"]   # [VV-07 G-4, REQ R5]
@@ -263,12 +292,28 @@ ENVELOPES = {
     "zone_io": (101.0, 6.0, BOARD_TOP, 185.0, 34.4, BOARD_TOP + 10.0),
     # C-8: SMA-Puffer U206 + Beschaltung am RF-Pin, Streifen links neben dem MV89A (SOT-23-6/0805, ≤ 1,5 mm)
     "rf_buf": (101.3, 64.0, BOARD_TOP, 109.4, 81.4, BOARD_TOP + 1.5),
-    # Steckverbinder auf der Platine (Körper, ohne Gewinde)
-    "sma_pps_body": (121.8, 0.0, BOARD_TOP, 128.2, 8.0, BOARD_TOP + 6.4),
-    "sma_10m_body": (156.8, 0.0, BOARD_TOP, 163.2, 8.0, BOARD_TOP + 6.4),
-    # J260 bei x 175,45 (C-6/F-43/F-44), Körper 8,94 mm breit (USB-C-Receptacle)
-    "usbc_body": (170.98, 102.5, BOARD_TOP, 179.92, 110.5, BOARD_TOP + 3.3),
+    # Steckverbinder auf der Platine (Körper, ohne Gewinde): Winkel-SMA aus [PIO] (unten: sma_ra_body), C-9/F-53
+    # J260 (USB-C-Receptacle, Körper 8,94 mm breit): unten aus [PIO] eingetragen
 }
+
+
+
+def sma_ra_body(ref):
+    """Hüllkörper Winkel-SMA-Körper (6,35-mm-Würfel) + Stifte aus [PIO], Steckgesicht nach −y (rotation 0)."""
+    c, b = PIO_CONN[ref], SMA_RA["body"]
+    y_face = c["y"] - SMA_RA["body_face_from_pin"]
+    return (c["x"] - b / 2, y_face, BOARD_TOP, c["x"] + b / 2, y_face + b, BOARD_TOP + b)
+
+
+def sma_ra_face_y(ref):
+    return PIO_CONN[ref]["y"] - SMA_RA["body_face_from_pin"]
+
+
+ENVELOPES["sma_pps_body"] = sma_ra_body("J203")
+ENVELOPES["sma_10m_body"] = sma_ra_body("J202")
+# J260 (USB-C) aus [PIO]: Körper 8,94 mm breit, y wie bisher
+ENVELOPES["usbc_body"] = (PIO_CONN["J260"]["x"] - 4.47, 102.5, BOARD_TOP, PIO_CONN["J260"]["x"] + 4.47, 110.5, BOARD_TOP + 3.3)
+SMA_FRONT_REFS = {"SMA_10MHZ": "J202", "PPS": "J203"}
 
 # NEO-Modul ELT0068: 2 × M2-Abstandsbolzen 11 mm (rund Ø 4 bzw. SW 4, Schlüsselfläche zur Seitenwand) an den Modullöchern
 # am SMA-Ende (AP-27 F-44, C-6), Platine NPTH Ø 3,0 – Lage aus lib/footprints/neo_elt0068.tsx ELT0068_MOUNT_HOLES [ELT-Foto, M]

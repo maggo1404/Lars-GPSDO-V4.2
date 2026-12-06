@@ -8,12 +8,16 @@ circuit.json (v5) und vergleicht sie mit der CSV:
   * jede LCSC-Nummer der CSV wird im Design verwendet (Ausnahme: reine Handteile wie die Frontplatten-LED),
   * jeder Ref des Designs ist in der `refs`-Spalte der zugehörigen CSV-Zeile genannt (Bereiche wie R22–R75 werden
     aufgelöst; nur Warnung, die Spalte ist Freitext),
-  * Typenzählung (eindeutige LCSC, `assembly` = jlc) nach `library_type` – mit --md wird die Zahl in
+  * Typenzählung (eindeutige LCSC, die JLC bestückt) nach `library_type` – mit --md wird die Zahl in
     parts_selection.md („Laut CSV sind das **N** (B basic / P preferred / E extended“) geprüft.
 
     cd hardware/tscircuit && npm run build          # oder: npx tsci build check/ap27.tsx --disable-parts-engine --ignore-errors
     python3 -I tools/bom_check.py hardware/tscircuit/dist/index/circuit.json \\
         --csv production/jlcpcb/parts_selection.csv --md production/jlcpcb/parts_selection.md
+
+Zählregel (C-9, AP-27 F-54): Ein LCSC-Typ zählt als JLC-bestückt, sobald **eine** seiner CSV-Zeilen `assembly = jlc` hat
+(Teile in mehreren Zeilen, z. B. AO3400A C20917: Q01 Unterseite/Hand + Q02 Oberseite/JLC). `library_type` kommt aus den
+jlc-Zeilen; widersprechen sich die Zeilen eines Typs (library_type), ist das ein Fehler. Vorher entschied die erste Zeile.
 
 Exit 0 = PASS (Design und CSV decken sich, Zählung in md stimmt), 1 = Abweichung.
 """
@@ -93,7 +97,18 @@ def main() -> int:
             warn += 1
             print(f"Hinweis: {c} ({by_lcsc[c][0]['group_id']}): Refs nicht in der refs-Spalte: {' '.join(miss)}")
 
-    jlc_types = {c: rs[0]["library_type"] for c, rs in by_lcsc.items() if rs[0]["assembly"] == "jlc"}
+    jlc_types = {}
+    for c, rs in by_lcsc.items():
+        jl = [r for r in rs if r["assembly"] == "jlc"]
+        if not jl:
+            continue
+        libs = {r["library_type"] for r in jl}
+        if len(libs) > 1:
+            print(f"FEHLER: {c} library_type widersprüchlich in {', '.join(r['group_id'] for r in jl)}: {sorted(libs)}")
+            fail = True
+        jlc_types[c] = sorted(libs)[0]
+        if len(rs) > len(jl):
+            print(f"Info: {c} gemischt bestückt ({', '.join(r['group_id'] + '=' + r['assembly'] for r in rs)}), zählt als JLC-Typ")
     cnt = Counter(jlc_types.values())
     total = len(jlc_types)
     print(f"JLC-bestückte Typen (CSV, assembly = jlc): {total} = {cnt.get('basic', 0)} basic / "

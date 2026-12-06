@@ -1,0 +1,4 @@
+# Python-Bytecode (AP-27 F-57c)
+__pycache__/
+*.pyc
+.pytest_cache/

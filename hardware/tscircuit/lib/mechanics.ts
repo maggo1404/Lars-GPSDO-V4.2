@@ -4,6 +4,7 @@
  * (± 0,3 mm, Durchmesser ± 0,05 mm). Ändert sich hier etwas, params.py mitziehen (und umgekehrt).
  * Koordinaten: Boardkoordinaten (mm, Ursprung vorne links, +y hinten).
  */
+import PANEL_IO_DATA from "./panel_io.json"
 
 /**
  * Kammerklemmung (AP-27 F-46): 4 × ISO 4762 M3 × 50 durch Außenschale oben, Platine und Außenschale unten (Mutter DIN 934).
@@ -38,3 +39,20 @@ export const NEO_SHIELD_X = 163.2
 export const NEO_SHIELD_SLOTS_Y = [70.0, 84.5] as const
 export const NEO_SHIELD_SLOT = { w: 1.4, l: 5.4 } as const
 export const NEO_SHIELD_SLOT_KEEPOUT = 0.5
+
+/**
+ * Panel-Steckverbinder (C-9, AP-27 F-53): gemeinsame Quelle `lib/panel_io.json`, gelesen auch von enclosure/params.py
+ * (PANEL_IO-x-Lagen, Hüllkörper der Winkel-SMA). Lage hier ändern → Platine und Gehäuse ziehen beide mit;
+ * check_enclosure.py (G-5 „Panel-Steckverbinder“) vergleicht das gebaute circuit.json mit der JSON-Datei.
+ */
+type PanelConnector = { x: number; y: number; rotation: number }
+const C = PANEL_IO_DATA.connectors
+const pos = (c: PanelConnector) => ({ pcbX: c.x, pcbY: c.y, pcbRotation: c.rotation })
+/** Platzierung J202 (SMA 10 MHz), J203 (SMA 1PPS), J260 (USB-C) als {pcbX, pcbY, pcbRotation} */
+export const PANEL_POS = {
+  J202: pos(C.J202),
+  J203: pos(C.J203),
+  J260: pos(C.J260),
+} as const
+/** Winkel-SMA BWSMA-KWE-Z001 (C496551): Pads [EasyEDA], Körper/Gewinde [A] – s. panel_io.json */
+export const SMA_RA = PANEL_IO_DATA.sma_ra

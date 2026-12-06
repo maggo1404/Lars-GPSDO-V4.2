@@ -193,9 +193,23 @@ const ElkoSmd6x7Footprint = () => (
  *  - C-8: SMA-Puffer am Quellpin (ARCH 3e „Puffer am Quellpin, 50-Ω-Leitung zum SMA“): C223 + U206 mit Bias, Entkopplung und
  *    Rückkopplung im Streifen links neben dem Gehäuse (x 101,3–109,3 / y 64–81,3, zwischen Trennzone x ≤ 101 und Gehäuse
  *    x ≥ 109,5). RF-Pin → C223 6,2 mm, RF_TAP_BUF (R223 – C223 – U206 +IN) ≈ 5,7 mm (vorher ≈ 81 mm). Ausgang R226 49,9 Ω →
- *    C225 → RF_SMA als CPWG 50 Ω zum SMA J202 (165/6), Korridor s. Puffer-Block unten (≈ 120 mm, Layout Phase D).
+ *    C225 → RF_SMA als CPWG 50 Ω (C-9/F-56: 1,2/0,3 mm) zum Winkel-SMA J202 (Signalstift 165/4,2, C-9/F-53), Korridor s.
+ *    Puffer-Block unten (≈ 120 mm, Layout Phase D).
  *  - EFC hinten rechts: L1 (152,5/88,2), C32 (156/88,2), TP1 (159,5/88,2), Uin → L1/C32 ≈ 8 mm. F_ADJUST kommt aus der Kammer
  *    (RV2/R102 an deren hinterer rechter Ecke, dac.tsx), OCXO_REF5V von Uref zu JP220 (dac.tsx).
+ *  - C-9 (AP-27 F-55), Layout-Vorgaben Phase D (ARCH 3e „Masseführung MV89A“), keine Bauteilverschiebung nötig:
+ *    · GND-Sternpunkt = MV89A-GND-Pin (114,7/39,7). Von dort eine eigene Bezugsbahn (Netz GND, ≥ 0,5 mm, nur an ihren Enden
+ *      mit der Fläche verbunden, Pour-Abstand ≥ 0,3 mm) zu C32.2 (EFC-Filtermasse) und zur Kammer-GND-Brücke (Bezug von
+ *      R104/Teiler, REF5040, DAC). Kein Laststrom auf dieser Bahn.
+ *    · Us-Rückstrom getrennt: GND-Pin → Oberseite y ≈ 36–38 → GND von C33/C220/C34 (vorn rechts) → gemeinsam mit der
+ *      V12-Zuleitung (Q280 ← U261) zurück zur Quelle (Hin- und Rückleiter übereinander, kleine Schleife), nie über die
+ *      Bezugsbahn oder die Kammerbrücke.
+ *    · Korridor hinten (y 84–93): CLK10M (5-V-Rechteck U203 → U12 (82/42)) Oberseite ab U203 nach −x auf y ≈ 84,5, in der
+ *      Trennzone x ≈ 99,5 nach vorn, Eintritt in die Kammer rechts bei y ≈ 45. F_ADJUST (L1.1 → Via → Unterseite) und
+ *      OCXO_REF5V (Uref-THT-Pin, Unterseite) auf der Unterseite y ≈ 91,5–93 nach −x, Eintritt rechts bei y ≈ 90. Abstand
+ *      CLK10M ↔ F_ADJUST/OCXO_REF5V/EFC ≥ 3 mm Kante–Kante mit GND-Fläche/Guard (≥ 0,5 mm, Vias ≤ 5 mm) dazwischen, keine
+ *      Parallelführung auf der Gegenlage, Kreuzungen nur rechtwinklig; Lanes hier ≈ 7 mm getrennt.
+ *    · M3-Messpunkt: DC-Versatz GND-Pin ↔ R104.2 über den Warm-up (Soll < 50 µV ≈ 5·10⁻¹²).
  *  - Us-Versorgung vorn rechts: C33 (155,3/32,8) 7,0 mm, C220, FB5/FB220, R80, C34, TP220/TP221; Q280 + Gate-Netz in usbpd.tsx.
  * U14/R90/C46/C47 (Controller-Sheet) bleiben unter dem Gehäuse (Bodenauflage [M] offen). Halterlöcher aus MV89A_PLACEMENT_V5.
  */
@@ -254,7 +268,8 @@ const V5Parts = () => (
       </Fragment>
     ))}
 
-    {/* EFC-Filter (C-7): hinter dem Gehäuse am Uin-Pin 155,3/80,3, EFC ≈ 8 mm (≤ 30 mm, Guard Phase D); F_ADJUST aus der Kammer mit Guard */}
+    {/* EFC-Filter (C-7): hinter dem Gehäuse am Uin-Pin 155,3/80,3, EFC ≈ 8 mm (≤ 30 mm, Guard Phase D); F_ADJUST aus der Kammer mit Guard.
+        C-9 (F-55): C32.2 über die eigene Bezugsbahn zum GND-Sternpunkt am MV89A-GND-Pin (nicht nur an die Fläche). */}
     <inductor name="L1" inductance="10uH" footprint="0805" supplierPartNumbers={jlc("C1046")}
       pcbX={152.5} pcbY={88.2} pcbRotation={0} connections={{ pin1: V5N.F_ADJUST, pin2: V5N.EFC }}
       schSectionName="V5_OCXO_OSC" schX={24} schY={0.5} />
@@ -299,11 +314,15 @@ const V5Parts = () => (
         links −IN/DIS/VCC. Wege: RF-Pin (114,7/80,3) → C223 6,2 mm; RF_TAP_BUF R223 → C223 → +IN ≈ 5,7 mm; OUT → R224 2,0 mm, → R226 4,1 mm;
         −IN → R225 1,8 mm, → R224 unter dem U206-Körper ≈ 4,8 mm; V8 an VCC/DIS über C227 100 nF (2,9 mm) + C228 10 µF (V8 kommt
         von U7 LM317 hinten links, C24 bei 118/94,5, ≈ 25 mm). Gehäuse-Courtyard x 109,5 bleibt frei.
-        RF_SMA (Layout-Vorgabe Phase D): CPWG 50 Ω, JLC 2 Lagen 1,6 mm (Kern ≈ 1,51 mm, εr ≈ 4,5): Leiter 1,2 mm, Spalt 0,2 mm,
-        GND-Fläche auf der Gegenlage, Via-Zaun ≤ 5 mm beidseitig (Alternative 1,5/0,3 mm). Korridor: C225 (108,5/69,7) oben
-        nach vorn bis y 36 (Gegenlage frei), Via, Unterseite y 36 unter der Gehäusevorderkante (oben GND-Fläche unter dem
-        MV89A) bis x 165, dann nach vorn zum THT-Signalstift J202 (165/6); ≈ 120 mm, 1 Via. Bei 10 MHz elektrisch kurz
-        (λ/10 in FR4 ≈ 1,4 m), die Rückwärtsterminierung R226 macht die Länge unkritisch; CPWG dient der Schirmung. */}
+        RF_SMA (Layout-Vorgabe Phase D): CPWG mit GND auf der Gegenlage, JLC 2 Lagen 1,6 mm (Dielektrikum h ≈ 1,51 mm,
+        εr ≈ 4,5, Cu 35 µm). C-9 (AP-27 F-56): **Leiter 1,2 mm, Spalt 0,3 mm** (vorher 1,2/0,2 = 50,4 Ω nur für t → 0, mit
+        35 µm 42–47 Ω). Rechnung (konforme Abbildung Wadell/Gupta, Dickenkorrektur Δ = 1,25 t/π·(1 + ln(4πw/t)) = 0,098 mm,
+        w + Δ, s − Δ): t → 0 55,3 Ω; t = 35 µm 49,1…52,3 Ω (Δ…Δ/2), nominal 50,8 Ω; Spalt ±0,05 mm 48,0/53,1 Ω; εr 4,3/4,7
+        51,7/49,9 Ω; alle Ecken 45,3–55,6 Ω = 50 Ω ± 10 %. Vor der Bestellung mit dem JLC-Impedanzrechner (JLC04161H-7628
+        bzw. 2-Lagen-Stack) gegenprüfen. Via-Zaun ≤ 5 mm beidseitig. Korridor: C225 (108,5/69,7) oben nach vorn bis y 36
+        (Gegenlage frei), Via, Unterseite y 36 unter der Gehäusevorderkante (oben GND-Fläche unter dem MV89A) bis x 165,
+        dann nach vorn zum THT-Signalstift des Winkel-SMA J202 (165/4,2, lib/panel_io.json); ≈ 120 mm, 1 Via. Bei 10 MHz
+        elektrisch kurz (λ/10 in FR4 ≈ 1,4 m), die Rückwärtsterminierung R226 macht die Länge unkritisch; CPWG schirmt. */}
     <capacitor name="C223" capacitance="100nF" footprint="0805" supplierPartNumbers={jlc("C49678")}
       pcbX={107.6} pcbY={80.3} pcbRotation={180} connections={{ pin1: V5N.OCXO_RF, pin2: V5N.RF_TAP_BUF }}
       schSectionName="V5_OCXO_BUF" schX={38.5} schY={-12} />

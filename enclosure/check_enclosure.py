@@ -14,9 +14,12 @@ Prüfungen
     G-5  Kollision: Platine, MV89A, Nano, NEO, Buchsen, Abstandshalter, Panel-Einbauteile
          ∩ Gehäuse = 0, Abstand ≥ 1 mm (MV89A ≥ 10 mm); Bohrbilder = Board-Löcher ± 0,3 mm;
          C-8 (AP-27 F-46): Bohrbild Platine – alle Löcher/Schlitze aus dem gebauten circuit.json
-         (hardware/tscircuit/dist) ↔ params.py, Lage ± 0,3 mm, Ø ± 0,05 mm, in beide Richtungen
+         (hardware/tscircuit/dist) ↔ params.py, Lage ± 0,3 mm, Ø ± 0,05 mm, in beide Richtungen;
+         C-9 (AP-27 F-53/F-57): Panel-Steckverbinder J202/J203/J260/J6 (+ Kabelstecker) aus circuit.json ↔
+         hardware/tscircuit/lib/panel_io.json ↔ PANEL_IO; circuit.json = fester Pfad, muss jünger als alle Quellen sein
     G-6  Druckbarkeit: nach unten weisende Flächen > 45° nur ≤ 1 cm² oder Brücke ≤ 10 mm
-    Zusatz: Lüftungsquerschnitte, Kammerschraube, Kammermaße, Schirmführung (F-48), Netzteil-Aufdruck (F-47)
+    Zusatz: Lüftungsquerschnitte, Kammerschraube, Kammermaße, Schirmführung (F-48), Netzteil-Aufdruck (F-47),
+         Gewinde Winkel-SMA Front (C-9: Überstand für Scheibe + Mutter, Lücke für Kontermutter)
 """
 from __future__ import annotations
 
@@ -336,23 +339,52 @@ def check_g5(parts):
 # G-5 Bohrbild Platine: circuit.json ↔ params.py (AP-27 F-46, C-8)
 # ---------------------------------------------------------------------------
 
+def _newest_source():
+    """Jüngste Quelldatei (mtime) unter P.BOARD_SOURCES (*.ts, *.tsx, *.json)."""
+    best = (0.0, None)
+    for src in P.BOARD_SOURCES:
+        src = os.path.normpath(os.path.join(HERE, src))
+        if os.path.isfile(src):
+            files = [src]
+        else:
+            files = [os.path.join(r, f) for r, _, fs in os.walk(src) for f in fs
+                     if f.endswith((".ts", ".tsx", ".json"))]
+        for f in files:
+            best = max(best, (os.path.getmtime(f), f))
+    return best
+
+
+_CJ_CACHE = {}
+
+
 def find_circuit_json():
-    """Jüngstes v5-circuit.json (Board 185 × 110) aus P.BOARD_CIRCUIT_JSON bzw. $GPSDO_CIRCUIT_JSON."""
+    """v5-circuit.json (Board 185 × 110) vom festen Pfad P.BOARD_CIRCUIT_JSON bzw. $GPSDO_CIRCUIT_JSON (C-9, F-57a).
+
+    Rückgabe (path, cj, fehler): fehler = None oder Text (fehlt / keine v5-Platine / älter als die Quellen → neu bauen).
+    """
+    if "r" in _CJ_CACHE:
+        return _CJ_CACHE["r"]
     env = os.environ.get("GPSDO_CIRCUIT_JSON")
-    cands = [env] if env else [os.path.normpath(os.path.join(HERE, c)) for c in P.BOARD_CIRCUIT_JSON]
-    found = []
-    for c in cands:
-        if not c or not os.path.exists(c):
-            continue
-        with open(c) as f:
+    path = env or os.path.normpath(os.path.join(HERE, P.BOARD_CIRCUIT_JSON))
+    rel = os.path.relpath(path, os.path.dirname(HERE))
+    hint = "`cd hardware/tscircuit && npm run build` (neu bauen) oder GPSDO_CIRCUIT_JSON setzen"
+    if not os.path.exists(path):
+        r = (path, None, f"{rel} fehlt – {hint}")
+    else:
+        with open(path) as f:
             cj = json.load(f)
         board = next((e for e in cj if e.get("type") == "pcb_board"), None)
-        if board and abs(board.get("width", 0) - P.BOARD_W) < 0.01 and abs(board.get("height", 0) - P.BOARD_D) < 0.01:
-            found.append((os.path.getmtime(c), c, cj))
-    if not found:
-        return None, None
-    _, path, cj = max(found, key=lambda t: t[0])
-    return path, cj
+        t_src, f_src = _newest_source()
+        t_cj = os.path.getmtime(path)
+        if not (board and abs(board.get("width", 0) - P.BOARD_W) < 0.01 and abs(board.get("height", 0) - P.BOARD_D) < 0.01):
+            r = (path, None, f"{rel} ist kein v5-Board ({P.BOARD_W:g} × {P.BOARD_D:g}) – {hint}")
+        elif t_cj + 1e-6 < t_src:
+            r = (path, None, f"{rel} ist älter als die Quelle {os.path.relpath(f_src, os.path.dirname(HERE))} "
+                             f"({t_src - t_cj:.0f} s) – veralteter Build, {hint}")
+        else:
+            r = (path, cj, None)
+    _CJ_CACHE["r"] = r
+    return r
 
 
 def board_drill_features(cj):
@@ -372,11 +404,9 @@ def board_drill_features(cj):
 
 
 def check_board_holes():
-    path, cj = find_circuit_json()
+    path, cj, err = find_circuit_json()
     if cj is None:
-        report("G-5", "Bohrbild Platine (circuit.json)", False,
-               "kein v5-circuit.json gefunden – zuerst `cd hardware/tscircuit && npm run build` "
-               "(oder GPSDO_CIRCUIT_JSON setzen)")
+        report("G-5", "Bohrbild Platine (circuit.json)", False, err)
         return
     want = ([("mount", x, y, P.HOLE_D_BOARD, f"HOLES_CORNER{(x, y)}") for x, y in P.HOLES_CORNER]
             + [("npth", x, y, P.HOLE_D_BOARD, f"HOLES_MV89A{(x, y)}") for x, y in P.HOLES_MV89A]
@@ -410,6 +440,73 @@ def check_board_holes():
     report("G-5", "Bohrbild Platine (circuit.json) ↔ params.py", not errs,
            f"{len(want)} Soll, {len(have)} auf der Platine ({rel}), max Lageabweichung {worst:.3f} mm"
            + ("; " + "; ".join(errs[:6]) if errs else ""))
+
+
+def _components(cj):
+    """name → (pcb_component, source_component, [Pads/Löcher])"""
+    src = {e["source_component_id"]: e for e in cj if e["type"] == "source_component"}
+    out = {}
+    for e in cj:
+        if e["type"] == "pcb_component":
+            sc = src.get(e["source_component_id"])
+            if sc:
+                out[sc["name"]] = (e, sc, [])
+    byid = {v[0]["pcb_component_id"]: v for v in out.values()}
+    for e in cj:
+        if e["type"] in ("pcb_plated_hole", "pcb_smtpad") and e.get("pcb_component_id") in byid:
+            byid[e["pcb_component_id"]][2].append(e)
+    return out
+
+
+def check_panel_connectors():
+    """G-5 (C-9, AP-27 F-53): Panel-Steckverbinder im circuit.json ↔ panel_io.json ↔ PANEL_IO (± BOARD_CONN_TOL)."""
+    path, cj, err = find_circuit_json()
+    if cj is None:
+        report("G-5", "Panel-Steckverbinder (circuit.json)", False, err)
+        return
+    comps = _components(cj)
+    errs, info, worst = [], [], 0.0
+    for ref, c in P.PIO_CONN.items():
+        if ref not in comps:
+            errs.append(f"{ref} fehlt im circuit.json")
+            continue
+        pc, sc, pads = comps[ref]
+        if not c.get("check"):
+            info.append(f"{ref} (Kabel {c['io']})")
+            continue
+        o = pc.get("footprint_origin") or pc["center"]
+        d = math.hypot(o["x"] - c["x"], o["y"] - c["y"])
+        worst = max(worst, d)
+        if d > P.BOARD_CONN_TOL:
+            errs.append(f"{ref} Platine ({o['x']:.2f}/{o['y']:.2f}) ≠ panel_io.json ({c['x']}/{c['y']}), Δ {d:.2f} mm")
+        if "rotation" in c and abs(((pc.get("rotation") or 0) - c["rotation"] + 180) % 360 - 180) > 0.5:
+            errs.append(f"{ref} Rotation {pc.get('rotation')} ≠ {c['rotation']}")
+        panel, px, _, _ = P.PANEL_IO[c["io"]]
+        if panel != c["panel"] or abs(px - (o["x"] + c.get("io_dx", 0.0))) > P.BOARD_CONN_TOL:
+            errs.append(f"PANEL_IO[{c['io']}] {panel} x {px} ≠ {ref} {c['panel']} x {o['x'] + c.get('io_dx', 0.0):.2f}")
+        if c["kind"] == "sma_ra":
+            ra = P.SMA_RA
+            lcsc = ((sc.get("supplier_part_numbers") or {}).get("jlcpcb") or [None])[0]
+            if lcsc != ra["lcsc"]:
+                errs.append(f"{ref} LCSC {lcsc} ≠ Winkel-SMA {ra['lcsc']}")
+            holes = [p for p in pads if p["type"] == "pcb_plated_hole"]
+            want = [(0.0, 0.0, ra["sig_hole"])] + [(sx * ra["pin_half"], sy * ra["pin_half"], ra["gnd_hole"])
+                                                   for sx in (-1, 1) for sy in (-1, 1)]
+            for wx, wy, wd in want:
+                hit = [h for h in holes if math.hypot(h["x"] - c["x"] - wx, h["y"] - c["y"] - wy) < 0.05
+                       and abs(h.get("hole_diameter", 0) - wd) < 0.05]
+                if not hit:
+                    errs.append(f"{ref} Stift ({wx:+.2f}/{wy:+.2f}) Ø {wd} fehlt (Footprint ≠ Winkel-SMA)")
+            edge = min((h["y"] - h.get("outer_diameter", 0) / 2 for h in holes), default=99)
+            face = P.sma_ra_face_y(ref)
+            if edge < 0.3 or face <= -P.GAP_FRONT:
+                errs.append(f"{ref} Pad-Kante y {edge:.2f} (≥ 0,3) / Körperfront y {face:.2f} (Panel innen {-P.GAP_FRONT})")
+            info.append(f"{ref} Pads ab y {edge:.2f}, Körperfront y {face:.2f}")
+    rel = os.path.relpath(path, os.path.dirname(HERE))
+    n = sum(1 for c in P.PIO_CONN.values() if c.get("check"))
+    report("G-5", "Panel-Steckverbinder circuit.json ↔ panel_io.json ↔ PANEL_IO", not errs,
+           f"{n} Lageprüfungen ({', '.join(r for r, c in P.PIO_CONN.items() if c.get('check'))}) ± {P.BOARD_CONN_TOL} mm, "
+           f"max Δ {worst:.3f} mm ({rel}); " + ("; ".join(errs[:6]) if errs else "; ".join(info)))
 
 
 # ---------------------------------------------------------------------------
@@ -500,6 +597,16 @@ def check_extra():
                f"(Blech {P.NEO_SHIELD_T_MIN}–{P.NEO_SHIELD_T} mm, soll ≤ ±{P.NEO_SHIELD_MAX_SWING}); Luft MV89A/NEO "
                f"{air_mv:.2f}/{air_neo:.2f} mm − Pendeln ≥ {P.ENV_MIN_CLEAR}")
 
+    # Gewinde Winkel-SMA an der Frontplatte (C-9, AP-27 F-53)
+    for name in P.SMA_FRONT_REFS:
+        t = E.sma_thread_check(name)
+        ok = t.protr >= t.need - 1e-6 and t.gap_in >= P.SMA_RA["nut_t"] + 0.5 and t.rest_wall >= P.MIN_WALL - 1e-6
+        report("ZUS", f"Gewinde SMA Front {name} ({t.ref})", ok,
+               f"Körperfront y {t.face:.2f}, Gewindeende y {t.end:.2f}, Senkungsgrund y {t.floor:.2f} → Überstand "
+               f"{t.protr:.2f} mm (≥ Scheibe {P.SMA_RA['washer_t']} + Mutter {P.SMA_RA['nut_t']} + {P.SMA_THREAD_MARGIN} = "
+               f"{t.need:.1f}); Lücke Körper ↔ Panel innen {t.gap_in:.2f} mm (Kontermutter {P.SMA_RA['nut_t']} + 0,5); "
+               f"Restwand {t.rest_wall:.1f} mm (≥ {P.MIN_WALL}); Gewindelänge {P.SMA_RA['thread_len']} mm [A]")
+
     # Netzteil-Aufdruck an der USB-C-Buchse (AP-27 F-47, C-8)
     if P.LABELS:
         tool = E.back_label_tool()
@@ -531,6 +638,7 @@ def main():
     check_g4(parts)
     check_g5(parts_nl)
     check_board_holes()
+    check_panel_connectors()
     check_g6(parts)
     check_extra()
     n_fail = sum(1 for r in RESULTS if not r[2])

@@ -1,6 +1,6 @@
 # GPSDO V4.2 → V5: Systemarchitektur
 
-Stand 2026-12-06, **Rev. C.6** (Änderungshistorie am Ende) · Rolle: Systemarchitekt · Grundlage: `docs/00_requirements.md` inkl. N1–N13.
+Stand 2026-12-06, **Rev. C.7** (Änderungshistorie am Ende) · Rolle: Systemarchitekt · Grundlage: `docs/00_requirements.md` inkl. N1–N13.
 
 **Quellen**
 - Schaltplan-PNGs (OCXO, Heater, DAC, Controller, Power).
@@ -321,6 +321,12 @@ Uin-Eingangswiderstand (O3) und bleibt Option (parts_selection.md §3).
   - **Frei:** D3, D4, D6, D11, A6, A7 (D4/A6 nach N12 wieder frei).
   - Neu vergeben: D2 = `V12_OK`.
 - **Front:**
+  - **Bauform (C-9, AP-27 F-53):** J202 (10 MHz) und J203 (1PPS) sind **Winkel-SMA-Platinenbuchsen** BWSMA-KWE-Z001 (C496551,
+    THT, 50 Ω, Handbestückung) an der Frontkante, Steckgesicht in −y durch die Frontplatte. Stiftmitte y 4,2 (vordere Pads 0,55 mm
+    von der Kante), J202 x 165 (Ende der `RF_SMA`-CPWG), J203 x 149 (neben R241–R244), Achse ≈ 3,2 mm über der Bestückseite [A].
+    Lage zentral in `hardware/tscircuit/lib/panel_io.json` (liest auch `enclosure/params.py`). Frontplatte: Bohrung Ø 7,4, außen
+    Senkung Ø 13 × 1,4 mm (Restwand 1,6), damit das 8-mm-Gewinde [A] Scheibe + Mutter trägt (Überstand 3,4 mm); innen optional
+    Kontermutter in der 3-mm-Lücke Körper ↔ Panel. Körpermaße/Gewindelänge TBD-VERIFY am Muster (Datenblatt nicht abrufbar).
   - SMA 10 MHz (Sinus über den Puffer).
   - **SMA 1PPS:** `PPS` (3,3 V) → 74ACT244 1A1–1A4 parallel (TTL-Schwelle, ±24 mA), je 200 Ω → Quellimpedanz 50 Ω → 2,5 V an 50 Ω. 100 Ω Serie im Abzweig. Die zweite Hälfte bleibt unbenutzt (Eingänge auf GND).
   - J_LED (2×4) mit Kabel zu 5-mm-LED-Haltern:
@@ -335,6 +341,8 @@ Uin-Eingangswiderstand (O3) und bleibt Option (parts_selection.md §3).
     SMA-Stecker → Schott-SMA.
   - J5 (LM35 außen).
 - **Durchführung:** Die Außenwand ist nur noch einwandig (3d). Board-SMA/USB-C an der Kante plus kurze Hülse. Mit Pigtails bei größerem Wandabstand (O7).
+  `enclosure/check_enclosure.py` (G-5 „Panel-Steckverbinder“, C-9) vergleicht J202/J203/J260/J6 im gebauten `circuit.json` mit
+  `panel_io.json` und `PANEL_IO` (± 0,3 mm), prüft Footprint/LCSC der Winkel-SMA und das Vorhandensein der Kabelstecker J204/J5/A1.
 
 ### 3d) Thermisches Konzept (neu, N3/N5)
 
@@ -356,6 +364,16 @@ Uin-Eingangswiderstand (O3) und bleibt Option (parts_selection.md §3).
    - **Innenmaße 70 × 62 mm**, Höhe oben 22 mm, unten 12 mm. Außen-Footprint 88 × 80 mm. Höhe Haube oben 31 mm, unten 21 mm.
    - **Platinen-Wärmebrücke:** An der Kammergrenze fräst die Platine Schlitze (2 mm) entlang der Wandmitte, nur 4 Stege bleiben. Kein Kupfer-Pour kreuzt die Grenze. GND geht als eine Brücke von 3 mm Breite durch, Signale als ≤ 0,3-mm-Leiter (Ausnahme V12-Heizung 1,0 mm).
      Ergebnis: Leitwert ≈ 0,02 W/K (R ≈ 50 K/W). Ohne Schlitze und mit durchgehendem Pour wären es ≈ 1 W/K, die Kammer wäre wirkungslos.
+   - **Schlitze ↔ Klemmlöcher (C-9, AP-27 F-57b):** Die 4 Kammerklemmlöcher (NPTH Ø 3,4) liegen auf den Ecken der Wandmittellinie
+     (x 10,5/89,5, y 28,5/99,5), also genau dort, wo die Schlitze (2 mm, Wandmitte, Phase D) um die Ecke laufen. Festlegung: Die
+     Schlitze laufen als L **durch** die Löcher (Loch Ø 3,4 bleibt als Erweiterung der Fräskontur), keine Eckstege. Die
+     M3-Schraube läuft ohnehin frei im Luftspalt; die Klemmkraft geht über die Außenschale (Platine x 6–8 bzw. y 24–26/102–104,
+     außerhalb des Schlitzes) und die Innenschale (Insel) – nicht über den Lochrand. Kein Verschieben der Löcher nötig. Beim
+     Einführen der Schlitze: Löcher als Teil des `pcb_cutout` modellieren und `params.py`/`check_enclosure.py` (Bohrbild) im selben
+     Schritt nachziehen (jeder neue Ausschnitt muss in `params.py` stehen, sonst G-5 ROT – gewollt).
+   - **Stege (C-9, F-55):** Lage nach den Leitungsaustritten, nicht pauschal Seitenmitte (`CH_WEB_RELIEF` in `params.py` dann
+     mitziehen): rechte Wand y ≈ 90 (F_ADJUST, OCXO_REF5V, Bezugs-GND), rechte Wand y ≈ 45 (CLK10M), dazu Versorgung/Nano-Signale
+     vorn. Je Steg: Signale ≤ 0,3 mm, GND-Brücke 3 mm zwischen Takt und Analog.
 
 **Rechnung Zone H**
 - R'' = innen 0,105 + PETG 0,010 + Spalt 5 mm mit Folie 0,166 + PETG 0,010 + außen 0,100 = 0,391 K·m²/W.
@@ -386,16 +404,32 @@ Uin-Eingangswiderstand (O3) und bleibt Option (parts_selection.md §3).
 | D – Module | x 4–95 / y 2–21 (vor der Kammer) | Nano liegend, USB zur linken Kante → Panel-Kabel nach hinten; J8, J10, J_I2C, R84/R85/R83 |
 | Trennung | x 95–101 | frei von Bauteilen (Trennrippe) |
 | O – MV89A | Gehäuse x 109,5–160,5 / y 34,5–85,5, Mitte (135/60) (C-6/F-39: −5 mm in x; Trennrippe x 99 → 10,5 mm) | Pinlage N13 (C-7): RF/Uref/Uin-Reihe hinten (RF links), GND/Us vorne (Us rechts). Hinten links am RF-Pin: R91-Abschluss, Squarer (R221, C221, U203, R222, C222). Links neben dem Gehäuse (x 101,3–109,3 / y 64–81, C-8): SMA-Puffer komplett (C223, U206, R223–R228, C224–C228, TP222). Hinten rechts am Uin-Pin: L1/C32/TP1. Vorne rechts am Us-Pin: R80, FB5/FB220, C33/C34/C220, TP220/TP221, Q280 mit Gate-Netz (R280, C280, C281, D281, R281). U14 unter dem Gehäuse |
-| IO – Front | x 101–185 / y 0–28 | SMA 10 MHz, SMA 1PPS, 74ACT244, J_LED, J5 |
+| IO – Front | x 101–185 / y 0–28 | Winkel-SMA 10 MHz J202 (165/4,2) und 1PPS J203 (149/4,2) an der Frontkante (C-9, `lib/panel_io.json`), 74ACT244, J_LED, J5 |
 | P – Power | x 101–185 / y 90–110 | USB-C J260 (Rückkante, x 175,45 seit C-6), TVS D260 (C-8/F-49: senkrecht rechts neben J260 bei 182,6/97,6, Fanout-Streifen y 98–102,4 vor der Padreihe frei), eFuse, CH224A, C21, U7 (TO-252 + ≥ 300 mm² Cu), U8, U9, J7, OCXO_EN-Glied (R282, R283, C282, D280, Q281) an U261. C-7: R80/FB5/C34 und Q280 nach vorn an den Us-Pin (Zone O/IO) |
 | N – NEO (C-5) | J6-Mitte (175,9/73,9); Modul liegend x 166,0–185,0 / y 70,6–106,6, Unterkante ≈ 11 mm über der Platine | J6 2×6, Pegelwandler Q250/Q251/R250–R253/C250 und LDO U250/C251/C252 unter dem Modul; darunter nur flache SMD (≤ 3,5 mm, H4-Schraubenkopf 3 mm). Modul 0…+50 °C: Spalt zum MV89A-Gehäuse **5,45 mm** nominal (C-6/F-39, vorher ≈ 0,15–0,45 mm; ≥ 4,5 mm auch bei −0,8 mm Modulversatz), optional Alu-Strahlungsschirm im Spalt (3d); rechts begrenzt die Deckelsäule x ≥ 186 (≥ 1 mm). SMA-Ende mit 2 × M2-Abstandsbolzen 11 mm an den Modullöchern (167,95/104,63), (182,95/104,63), Platine NPTH Ø 3,0 (F-44, Lage TBD-VERIFY am Modul). Temperatur am Modul in M3 (≤ 45 °C bei 35 °C Raum) |
 
-- **Montagelöcher (M3, Ø 3,2 mm, Pad):** Ecken (4/4), (181/4), (4/106), H4 (181,3/86,2) (C-6: vorher 181/106; C-8/F-50: 181/87 → 181,3/86,2 und R253 → 166,5/85, M3-Scheibe Ø 7 + 0,5 mm frei); MV89A-Halter (103/60), (167/60) (C-6, NPTH Ø 3,2, vorher 108/60 und 172/60); NEO-Modul 2 × M2 (NPTH Ø 3,0, s. Zone N); Kammerklemmung (10,5/28,5), (89,5/28,5), (10,5/99,5), (89,5/99,5) – **seit C-8 (F-46) als NPTH Ø 3,4 auf der Platine** mit Keepout r 3,7 beidseitig (`lib/mechanics.ts`); Schirmschlitze 2 × 1,4 × 5,4 bei x 163,2. `enclosure/check_enclosure.py` gleicht alle Löcher/Schlitze aus dem gebauten `circuit.json` gegen `params.py` ab (± 0,3 mm).
+- **Montagelöcher (M3, Ø 3,2 mm, Pad):** Ecken (4/4), (181/4), (4/106), H4 (181,3/86,2) (C-6: vorher 181/106; C-8/F-50: 181/87 → 181,3/86,2 und R253 → 166,5/85, M3-Scheibe Ø 7 + 0,5 mm frei); MV89A-Halter (103/60), (167/60) (C-6, NPTH Ø 3,2, vorher 108/60 und 172/60); NEO-Modul 2 × M2 (NPTH Ø 3,0, s. Zone N); Kammerklemmung (10,5/28,5), (89,5/28,5), (10,5/99,5), (89,5/99,5) – **seit C-8 (F-46) als NPTH Ø 3,4 auf der Platine** mit Keepout r 3,7 beidseitig (`lib/mechanics.ts`); Schirmschlitze 2 × 1,4 × 5,4 bei x 163,2. `enclosure/check_enclosure.py` gleicht alle Löcher/Schlitze aus dem gebauten `circuit.json` gegen `params.py` ab (± 0,3 mm); seit C-9 auch die Panel-Steckverbinder (J202, J203, J260, J6) gegen `lib/panel_io.json`. Das `circuit.json` kommt von einem festen Pfad (`dist/index/circuit.json`) und muss jünger sein als alle tscircuit-Quellen (sonst ROT „neu bauen“, F-57a).
 - **HF/Analog:**
   - RF-Pin → R91 → Abgriffe ≤ 10 mm (C-7: R91 6,8 mm, R221 8,1 mm, C223 8,2 mm, U203 12,5 mm Luftlinie Pin–Pad).
-  - **Puffer am Quellpin, 50-Ω-Leitung zum SMA** (C-8, ersetzt „Puffer → SMA ≤ 30 mm“): Der hochohmige Abgriff (`RF_TAP_BUF`) bleibt ≤ 10 mm (≈ 5,7 mm), die Pufferstufe sitzt am RF-Pin. `RF_SMA` (nach R226 49,9 Ω, rückwärtsterminiert) als **CPWG 50 Ω**: JLC 2 Lagen 1,6 mm (Kern ≈ 1,51 mm, εr ≈ 4,5) → **Leiter 1,2 mm, Spalt 0,2 mm** zur Koplanar-GND, durchgehende GND-Fläche auf der Gegenlage, Via-Zaun beidseitig ≤ 5 mm (Alternative 1,5/0,3 mm; 50 ± 2 Ω für εr 4,3–4,6). Korridor: C225 (108,5/69,7) oben im Streifen nach vorn bis y 36, Via, Unterseite entlang y 36 unter der Gehäusevorderkante bis x 165, nach vorn zum THT-Signalstift J202 (165/6); ≈ 120 mm, 1 Via. Bei 10 MHz elektrisch kurz (λ/10 in FR4 ≈ 1,4 m), die Länge ist unkritisch; die CPWG schirmt.
+  - **Puffer am Quellpin, 50-Ω-Leitung zum SMA** (C-8, ersetzt „Puffer → SMA ≤ 30 mm“): Der hochohmige Abgriff (`RF_TAP_BUF`) bleibt ≤ 10 mm (≈ 5,7 mm), die Pufferstufe sitzt am RF-Pin. `RF_SMA` (nach R226 49,9 Ω, rückwärtsterminiert) als **CPWG 50 Ω ± 10 %** mit GND auf der Gegenlage. **C-9 (AP-27 F-56): Leiter 1,2 mm, Spalt 0,3 mm** (vorher 1,2/0,2 mm: 50,4 Ω nur für Kupferdicke → 0, mit 35 µm 42–47 Ω). Rechenweg (JLC 2 Lagen 1,6 mm, Dielektrikum h ≈ 1,51 mm, εr ≈ 4,5, Cu t = 35 µm; konforme Abbildung nach Wadell/Gupta):
+    - k = a/b mit a = w/2, b = w/2 + s; k₁ = tanh(πa/2h)/tanh(πb/2h); k′ = √(1 − k²).
+    - ε_eff = (1 + εr·q)/(1 + q), q = K(k′)/K(k)·K(k₁)/K(k₁′); Z₀ = 60π/√ε_eff · 1/(K(k)/K(k′) + K(k₁)/K(k₁′)).
+    - Dickenkorrektur Δ = 1,25·t/π·(1 + ln(4πw/t)) = 0,098 mm → w + Δ, s − Δ (Δ/2 … Δ als Bandbreite).
+    - Ergebnis 1,2/0,3 mm: t → 0 55,3 Ω (ε_eff 2,85); t = 35 µm **49,1…52,3 Ω, nominal 50,8 Ω**; Spalt ±0,05 mm 48,0/53,1 Ω; εr 4,3/4,7 51,7/49,9 Ω; h 1,45/1,55 mm 50,5/50,9 Ω; alle Ecken zusammen 45,3–55,6 Ω (= 50 Ω ± 10 %). Vor der Bestellung im JLC-Impedanzrechner gegenprüfen.
+    - Via-Zaun beidseitig ≤ 5 mm. Korridor: C225 (108,5/69,7) oben im Streifen nach vorn bis y 36, Via, Unterseite entlang y 36 unter der Gehäusevorderkante bis x 165, nach vorn zum THT-Signalstift des Winkel-SMA J202 (165/4,2, C-9); ≈ 120 mm, 1 Via. Bei 10 MHz elektrisch kurz (λ/10 in FR4 ≈ 1,4 m), die Länge ist unkritisch; die CPWG schirmt.
   - `CLK10M` geht über die Kammergrenze zu U12.
   - `EFC` von L1/C32 zu Uin ≤ 30 mm mit GND-Guard (C-7: L1/C32 direkt am Uin-Pin, ≈ 8 mm). `F_ADJUST` (RV2/R102 in der Kammer → L1, ≈ 82 mm) und `OCXO_REF5V` (Uref → JP220, ≈ 53 mm) mit GND-Guard führen.
+  - **Masseführung MV89A (C-9, AP-27 F-55), Layout-Vorgabe Phase D:**
+
+    | Regel | Vorgabe |
+    |---|---|
+    | Sternpunkt | MV89A-GND-Pin (114,7/39,7). EFC-Bezug = Potential dieses Pins |
+    | Bezugsbahn | eigene Bahn (Netz GND, ≥ 0,5 mm, Pour-Abstand ≥ 0,3 mm, nur an den Enden angebunden) vom GND-Pin zu **C32.2** (EFC-Filtermasse) und zur **Kammer-GND-Brücke** (Bezug von R104/Teiler, REF5040, DAC8531). Kein Laststrom darauf |
+    | Us-Rückstrom | getrennt: GND-Pin → Oberseite y ≈ 36–38 → GND von C33/C220/C34 (vorn rechts) → zusammen mit der V12-Zuleitung (Q280 ← U261) zur Quelle (Hin-/Rückleiter übereinander). Nie über Bezugsbahn oder Kammerbrücke; nicht quer unter EFC/Teiler |
+    | Korridor hinten y 84–93 | **CLK10M** (U203 → U12 (82/42)) Oberseite: ab U203 nach −x auf y ≈ 84,5, in der Trennzone x ≈ 99,5 nach vorn, Eintritt Kammer rechts bei y ≈ 45. **F_ADJUST** (L1.1 → Via) und **OCXO_REF5V** (Uref-THT-Pin) Unterseite y ≈ 91,5–93 nach −x, Eintritt Kammer rechts bei y ≈ 90 (Lanes ≈ 7 mm getrennt, keine Kreuzung) |
+    | Mindestabstände | CLK10M ↔ F_ADJUST/OCXO_REF5V/EFC ≥ 3 mm Kante–Kante mit GND-Fläche bzw. Guard-Bahn (≥ 0,5 mm, Vias ≤ 5 mm) dazwischen; keine Parallelführung auf der Gegenlage; Kreuzungen nur rechtwinklig. F_ADJUST/OCXO_REF5V/EFC je beidseitig GND-Guard, ≥ 1 mm zu anderen Signalen. CLK10M ↔ `RF_SMA`-CPWG ≥ 3 mm (Trennzone x ≈ 99,5 ↔ Strecke x ≈ 108,5) |
+    | Bauteile | keine Verschiebung nötig (Lanes frei: Oberseite y 84–85,5 zwischen RF-Pinreihe und R91/R221/C221; Unterseite y 91–94 nur Oberseitenbauteile darüber) |
+    | Messung M3 | DC-Versatz GND-Pin ↔ R104.2 über den Warm-up (Soll < 50 µV ≈ 5·10⁻¹² bei 1·10⁻⁷/V) |
   - Us-Pfad: C33 ≤ 10 mm am Us-Pin (C-7: 7,0 mm), V12 → Q280 vorn rechts ≥ 1,5 mm (z. B. Unterseite unter dem MV89A).
   - GND-Pour beidseitig je Zone mit Via-Stitching, Heizstrom-Rückleitung nicht unter EFC/V_REF.
 - **Bestückung:** Oberseite nur SMD (JLC Economic), Rückseite nur das Heizarray (63 Teile, von Hand). THT-Teile von Hand oder durch SMD-Varianten ersetzt (O12):
@@ -477,5 +511,7 @@ Uin-Eingangswiderstand (O3) und bleibt Option (parts_selection.md §3).
 | C.4 | 2026-12-06 | **C-6, AP-27 F-39–F-45:** MV89A samt Halterlöchern, U14/R90/C46/C47, TP1, Abschluss-/Squarer-Reihe (R91, R221, C221, U203, R222, C222) und C223 um 5 mm nach −x (Mitte 135/60, Gehäuse x 109,5–160,5; Spalt zum NEO 5,45 mm, Trennrippe 10,5 mm; F-39), Option Alu-Strahlungsschirm im Deckelschlitz, M3-Abnahme NEO ≤ 45 °C. Eigene 3,3-V-Referenz `NEO_3V3` = U250 XC6206P332MR (C5446) + C251/C252 1 µF aus `VCC_NEO`, Nano-3V3 wieder frei (F-40). SEL-Brücke in M2b (F-41). Z_th AO4407C 2,4/2,8/3,2 K/W → ΔT_j ≈ 67 K, T_j ≤ 117 °C (F-42). Gehäuse: USB-C auf J260-Lage, `zone_p` geteilt (F-43). NEO-Modul am SMA-Ende mit 2 × M2-Bolzen 11 mm (NPTH Ø 3,0), dafür J260 → x 175,45, D260 quer (176,3/100,5), H4 → (181/87) (F-44). Doku-Reste (F-45) |
 | C.5 | 2026-12-06 | **C-7, N13 – MV89A-Pinlage festgelegt (O2 Pinlage geschlossen):** Nutzer bestätigt Draufsicht Bestückseite mit RF/Uref/Uin an der Rückkante (RF links), GND/Us an der Front (Us rechts), Quadrat 40,6 mm zentriert, Freigabebild `docs/review/mv89a_pinlage_freigabe.png`. Gegenüber Rev. C.4 um 180° gedreht. `lib/mv89a_params.ts`: feste Tabelle statt Drehsinn-Schalter, [A]/[M] für Pin- und Uref-Lage entfernt, `MV89A_VERIFIED` bleibt false (Bodenauflage, Gehäuse-GND, Gewicht, Stiftmaß offen). Netzliste unverändert. Nahbeschaltung vorläufig umplatziert (Feinlayout Phase D): RF-Kette (R91, R221, C221, U203, R222, C222, C223) hinten links am RF-Pin; L1/C32/TP1 hinten rechts am Uin-Pin (EFC ≈ 8 mm); Teiler JP220/R103/RV2/R104 und R102 bleiben in der Kammer (hintere rechte Ecke, Thermik 3d); Us-Versorgung (R80, FB5, FB220, C33, C34, C220, TP220, TP221) und Q280 mit R280/C280/C281/D281/R281 vorn rechts am Us-Pin (C33 7,0 mm). Mermaid-Beschriftung angepasst |
 | C.6 | 2026-12-06 | **C-8, AP-27 F-46–F-52, O8:** SMA-Puffer U206 samt Bias/Entkopplung/Rückkopplung an den MV89A-RF-Pin (Streifen links neben dem Gehäuse, `RF_TAP_BUF` 81 → ≈ 5,7 mm), Regel 3e „Puffer → SMA ≤ 30 mm“ ersetzt durch „Puffer am Quellpin, 50-Ω-CPWG (1,2/0,2 mm) zum SMA“ (≈ 120 mm). Kammerklemmlöcher als NPTH Ø 3,4 + Keepout auf der Platine (F-46) und Abgleich Platine ↔ `params.py` in `check_enclosure.py`. Netzteil-Aufdruck an der USB-C-Buchse aus `PANEL_IO` (F-47). Alu-Schirm unten in 2 Platinenschlitzen geführt, Pendeln ≤ ±0,45 mm (F-48). D260 senkrecht rechts neben J260 (F-49). H4 → (181,3/86,2), R253 → (166,5/85) (F-50). BOM-Abgleich `tools/bom_check.py`, CSV +6 Typen, Zählung 67 = 38/13/16 (F-52). C32 X7R 1206 (O8). Netzliste unverändert |
+
+| C.7 | 2026-12-06 | **C-9, AP-27 F-53–F-58:** J202/J203 → **Winkel-SMA** BWSMA-KWE-Z001 (C496551, THT/Hand) an der Frontkante, J202 (165/4,2), J203 (151 → 149/4,2); Lage in `lib/panel_io.json`, aus der Platine (`lib/mechanics.ts`) und Gehäuse (`params.py`: `PANEL_IO`-x, Hüllkörper) gemeinsam lesen; Frontplatte mit Senkung Ø 13 × 1,4 für Scheibe + Mutter, Kontermutter innen; `check_enclosure.py` prüft Panel-Steckverbinder ↔ JSON und Gewindeüberstand, `circuit.json` fester Pfad + Aktualitätsprüfung (F-53/F-57a). `bom_check.py` zählt Typen je Zeile (68 = 39/13/16, F-54). CPWG 1,2/0,2 → **1,2/0,3 mm** (50,8 Ω mit 35 µm, ±10 %, Rechenweg 3e, F-56). Masseführung MV89A: Sternpunkt GND-Pin, Bezugsbahn zu C32/Kammer, Us-Rückstrom getrennt, Korridor CLK10M ↔ F_ADJUST/OCXO_REF5V ≥ 3 mm + Guard (3e, F-55). J260-Schirmlaschen alle vier mit eigenem Port auf GND (F-58). Kammerschlitze laufen durch die Klemmlöcher (3d, F-57b); `.pyc` aus dem Repo (F-57c). Netzliste: nur J260.9/J260.10 neu auf GND (add_part) |
 
 > Nachtrag Phase B (Integration): Heizstränge haben 6 Widerstände je Strang → Netze `HTR_S{1..9}_{A..F}` (54). Offener Punkt O15: C17 steht in der Original-BOM als „22uF NPO“ – in 0805 als C0G unrealistisch, vermutlich 22 nF NPO; vor der BOM-Optimierung (AP-30) klären.

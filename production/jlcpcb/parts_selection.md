@@ -1,6 +1,6 @@
 # GPSDO V5 – JLCPCB-Teileauswahl (AP-30a)
 
-Stand der Daten: 2026-12-05, Nachtrag 2026-12-06 (N12: Netzteil 12 V / 3 A, Heizsperre und Strommessung entfallen; eFuse-Werte F-21; C-PWR-3: Datenblätter CH224A/TPS25947 eingearbeitet, R268 1k, R271 entfällt, F-26 korrigiert; C-PWR-4: MV89A-Zuschaltung Q280 AO4407C + Treiber/Freigabe, AP-27 F-28; C-5: J6 2×6 für ELT0068, I²C-Pegelwandler BSS138, R283 43k, AO4407C-Datenblatt; C-6: LDO U250 XC6206P332MR für NEO_3V3, AP-27 F-40/F-45). Quelle: pcbparts.dev-MCP (JLCPCB-Snapshot und Live-Abfrage, Lebenszyklus von DigiKey/Mouser).
+Stand der Daten: 2026-12-05, Nachtrag 2026-12-06 (N12: Netzteil 12 V / 3 A, Heizsperre und Strommessung entfallen; eFuse-Werte F-21; C-PWR-3: Datenblätter CH224A/TPS25947 eingearbeitet, R268 1k, R271 entfällt, F-26 korrigiert; C-PWR-4: MV89A-Zuschaltung Q280 AO4407C + Treiber/Freigabe, AP-27 F-28; C-5: J6 2×6 für ELT0068, I²C-Pegelwandler BSS138, R283 43k, AO4407C-Datenblatt; C-6: LDO U250 XC6206P332MR für NEO_3V3, AP-27 F-40/F-45; C-9: Winkel-SMA J202/J203 C496551 (F-53), Typenzählung korrigiert 68 = 39/13/16 (F-54)). Quelle: pcbparts.dev-MCP (JLCPCB-Snapshot und Live-Abfrage, Lebenszyklus von DigiKey/Mouser).
 Ziel: JLC **Economic PCBA**, nur Oberseite. Basic- und Preferred-Teile bevorzugt, Extended-Teile minimiert (ca. 3 USD Rüstgebühr pro Typ).
 Die Teileliste steht in `parts_selection.csv` (eine Zeile pro Gruppe, `assembly` = jlc/hand).
 
@@ -61,7 +61,7 @@ Entfallen gegenüber V4.2: J3, FB2, FB3, D2 (SS54), D3, D5, U6/J11, R76, R78, R8
 | U205 | U205 | 74ACT244MTCX TSSOP-20 | C5496 | ext | 5 182 | 0,42 | jlc |
 | U206 | U206 | OPA690IDBVR | C524799 | ext | 5 808 | 2,76 | jlc |
 | J201 | J201 | USB-C 6P (20 V) | C30167331 | ext | 35 k | 0,12 | jlc |
-| J202 | J202 J203 | SMA THT | C496549 | ext | 113 k | 0,40 | Hand |
+| J202 | J202 J203 | SMA **Winkel** THT 50 Ω (BWSMA-KWE-Z001, Frontkante, C-9/F-53; vorher senkrecht C496549) | C496551 | ext | 88 k | 0,52 | Hand |
 | J204 | LED Frontplatte | 5 mm bicolor rt/gn | C52034714 | ext | 24 k | 0,04 | Hand (Kabel) |
 | J01–J03 | Nano-, NEO-Buchsen (J6 2×6 für ELT0068, C-5), Stiftleisten | | C2932676 / C541855 / C2337 | ext | | | Hand |
 | X01 | OCXO | MV89A | – | – | – | – | Hand |
@@ -115,16 +115,18 @@ Kritische Teile (REF5040, DAC8531, OPA1641, 74HC390, 74HC4046, LM45, C17, C32, E
 
 ## 4. Kostenschätzung (5 Boards, Economic, Oberseite)
 
-Gezählt sind eindeutige LCSC-Typen, die JLC bestückt (`assembly = jlc`). Laut CSV sind das **67** (38 basic / 13 preferred / 16 extended; C-8: Zählung aus der CSV mit `tools/bom_check.py` erzeugt und gegen das Design geprüft – AP-27 F-52: +C17633, C17655, C17477, C29823 (basic), +C17667, C17398 (pref), C1779 bleibt für C280; Stand vorher: C-6: +XC6206P332MR C5446 (basic), 1 µF C28323 schon vorhanden; F-45: Szenario „R80 als 0 Ω“ korrigiert; C-5: +BSS138 C7420339 (pref), R283 47k C17713 (basic) → 43k C17695 (pref); C-PWR-4: +AO4407C C469397 (ext), +47 nF C53134, +47k C17713 (basic), +BAT54W C7502705 (pref); Stand C-PWR-3: −2k4 C17526 (R268 jetzt 1k C17513, vorhandener Typ), −330 µF C7471878 (K7 umgesetzt, F-26)).
+Gezählt sind eindeutige LCSC-Typen, die JLC bestückt (`assembly = jlc`). Laut CSV sind das **68** (39 basic / 13 preferred / 16 extended; C-9 (AP-27 F-54): Zählregel korrigiert – ein Typ zählt, sobald **eine** CSV-Zeile `assembly = jlc` hat; AO3400A C20917 (Q01 Unterseite/Hand + Q02 Oberseite/JLC) wurde bisher übersehen (+1 basic). Winkel-SMA C496551 (J202/J203, F-53) ist Handteil und zählt nicht; C-8: Zählung aus der CSV mit `tools/bom_check.py` erzeugt und gegen das Design geprüft – AP-27 F-52: +C17633, C17655, C17477, C29823 (basic), +C17667, C17398 (pref), C1779 bleibt für C280; Stand vorher: C-6: +XC6206P332MR C5446 (basic), 1 µF C28323 schon vorhanden; F-45: Szenario „R80 als 0 Ω“ korrigiert; C-5: +BSS138 C7420339 (pref), R283 47k C17713 (basic) → 43k C17695 (pref); C-PWR-4: +AO4407C C469397 (ext), +47 nF C53134, +47k C17713 (basic), +BAT54W C7502705 (pref); Stand C-PWR-3: −2k4 C17526 (R268 jetzt 1k C17513, vorhandener Typ), −330 µF C7471878 (K7 umgesetzt, F-26)).
 
-Prüfung (C-8, F-52): `python3 -I tools/bom_check.py hardware/tscircuit/dist/index/circuit.json --md production/jlcpcb/parts_selection.md` – sammelt alle LCSC-Nummern (`jlc(...)`/`supplierPartNumbers`) aus dem Build, vergleicht sie in beide Richtungen mit der CSV und prüft die Zählung oben (Exit 0 = PASS).
+Basic-Spalte seit C-9 (F-54) je +1 (AO3400A); Rüstgebühr unverändert (basic).
+
+Prüfung (C-8, F-52; Zählregel C-9/F-54): `python3 -I tools/bom_check.py hardware/tscircuit/dist/index/circuit.json --md production/jlcpcb/parts_selection.md` – sammelt alle LCSC-Nummern (`jlc(...)`/`supplierPartNumbers`) aus dem Build, vergleicht sie in beide Richtungen mit der CSV und prüft die Zählung oben (Exit 0 = PASS).
 
 | Szenario | Basic | Preferred | Extended | Rüstgebühr (≈3 USD/Ext.) |
 |---|---|---|---|---|
-| **CSV wie bestückt** (R80-Shunt 10 mΩ, C21 = 100 µF, Q280 AO4407C, U250 XC6206) | 38 | 13 | **16** | ≈ 48 USD |
-| R80 als 0 Ω (C17477, schon als R276 vorhanden) | 38 | 13 | **15** | ≈ 45 USD |
-| Q280 als AO3401A C15127 (basic, nicht empfohlen, F-28) | 39 | 13 | 15 | ≈ 45 USD |
-| Ohne Konsolidierung (2× LVC, 330 µF, 47 µH) | 35 | 8 | 18 | ≈ 54 USD |
+| **CSV wie bestückt** (R80-Shunt 10 mΩ, C21 = 100 µF, Q280 AO4407C, U250 XC6206) | 39 | 13 | **16** | ≈ 48 USD |
+| R80 als 0 Ω (C17477, schon als R276 vorhanden) | 39 | 13 | **15** | ≈ 45 USD |
+| Q280 als AO3401A C15127 (basic, nicht empfohlen, F-28) | 40 | 13 | 15 | ≈ 45 USD |
+| Ohne Konsolidierung (2× LVC, 330 µF, 47 µH) | 36 | 8 | 18 | ≈ 54 USD |
 
 Die 15 Extended-Typen mit R80 = 0 Ω (mit 10-mΩ-Shunt zusätzlich C5375464): RV2, Elko 100 µF, LM45, OPA1641, 74HC390, 74HC4046, DAC8531, REF5040, CH224A, TPS259470, LVC2GU04, 74ACT244, OPA690, USB-C, AO4407C.
 
@@ -144,11 +146,11 @@ Hinzu kommen JLC-Grundgebühren (Setup, Schablone, Economic-Pauschale). Die sind
 | Buchsenleiste 1×15 (Arduino Nano) | A1 | 2 | C2932676 | ≈ 1,9 USD |
 | Buchsenleiste 2×6 (NEO ELT0068, C-5) | J6 | 1 | C541855 | ≈ 0,7 USD |
 | Stiftleiste 1×40, abtrennen | J2 J5 J7 J8 J9 J10 J205 | 1 | C2337 | ≈ 0,8 USD |
-| SMA-Buchse THT | J202 J203 | 2 | C496549 (Alt. C530661 Kante) | ≈ 4,0 USD |
+| SMA-Winkelbuchse THT (Frontkante, C-9) | J202 J203 | 2 | C496551 (Alt. C411575 Winkel 50 Ω) | ≈ 5,2 USD |
 | LED 5 mm bicolor (Frontplatte, an Kabel J204) | – | 1 | C52034714 | ≈ 0,2 USD |
 | optional: RV2, Elkos, falls nicht bei JLC bestückt | | | | |
 
-Summe Handteile ≈ 17,3 USD für 5 Boards (ohne MV89A).
+Summe Handteile ≈ 18,5 USD für 5 Boards (ohne MV89A; C-9: Winkel-SMA +1,2 USD).
 Hinweis: Mehrere der Hand-Teile (Stiftleisten, SMA) gibt es bei JLC auch als THT-Bestückung. Das wäre aber nicht Economic. Für Economic müssen sie von Hand bestückt werden.
 
 ## 6. Problemteile / offene Punkte

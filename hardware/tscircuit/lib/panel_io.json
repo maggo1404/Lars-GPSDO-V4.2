@@ -1,0 +1,41 @@
+{
+  "_comment": [
+    "Gemeinsame Quelle Panel-Steckverbinder Platine <-> Gehäuse (C-9, AP-27 F-53). Gelesen von lib/mechanics.ts (tscircuit) und",
+    "enclosure/params.py (PANEL_IO, ENVELOPES). Koordinaten: Boardkoordinaten mm, Ursprung vorne links, +y hinten.",
+    "connectors.<REF>: x/y = Bauteilursprung (pcb_component.center) im Circuit-JSON; io = Schlüssel in params.PANEL_IO;",
+    "io_dx = Achse Panel-Durchführung minus Bauteil-x (0 bei Platinenbuchsen); check = Lage im Circuit-JSON prüfen (G-5).",
+    "sma_ra: Winkel-SMA-Platinenbuchse BAT WIRELESS BWSMA-KWE-Z001 (LCSC C496551), Pads nach EasyEDA SMA-TH_BWSMA-KWE-Z001",
+    "(pcbparts.dev jlc_get_pinout footprint=true, 2026-12-06). Körper/Gewinde [A]: Herstellerzeichnung nicht abrufbar (Proxy 403),",
+    "Standard-SMA-Winkelbuchse 6,35-mm-Würfel mittig über dem 5,1-mm-Stiftquadrat, Gewinde 1/4\"-36 8 mm ab Körperfront",
+    "(TBD-VERIFY am Muster: Körperfront, Gewindelänge, Achshöhe)."
+  ],
+  "sma_ra": {
+    "lcsc": "C496551",
+    "mpn": "BWSMA-KWE-Z001",
+    "manufacturer": "BAT WIRELESS",
+    "pin_half": 2.55,
+    "gnd_hole": 1.6,
+    "gnd_pad": 2.2,
+    "sig_hole": 1.3,
+    "sig_pad": 2.0,
+    "body": 6.35,
+    "body_face_from_pin": 3.175,
+    "axis_above_top": 3.2,
+    "thread_d": 6.35,
+    "thread_len": 8.0,
+    "nut_af": 8.0,
+    "nut_t": 2.0,
+    "washer_t": 0.5
+  },
+  "connectors": {
+    "J202": { "io": "SMA_10MHZ", "panel": "front", "x": 165.0, "y": 4.2, "rotation": 0, "kind": "sma_ra", "io_dx": 0.0, "check": true },
+    "J203": { "io": "PPS", "panel": "front", "x": 149.0, "y": 4.2, "rotation": 0, "kind": "sma_ra", "io_dx": 0.0, "check": true },
+    "J260": { "io": "USB_C", "panel": "back", "x": 175.45, "y": 105.5, "rotation": 180, "kind": "usbc", "io_dx": 0.0, "check": true },
+    "J6": { "io": "GPS_SMA", "panel": "back", "x": 175.9, "y": 73.9, "rotation": 0, "kind": "neo_module", "io_dx": -1.2, "check": true,
+            "_note": "Lage aus V4.2-Koordinaten (controller.tsx atK); Modul-SMA-Achse 1,2 mm links der J6-Mitte [ELT, M]" },
+    "J204": { "io": "LED_PWR LED_PPS LED_LOCK", "panel": "front", "kind": "cable", "check": false,
+              "_note": "Kabel zu den Frontplatten-LEDs, Platinenlage frei (nur Existenz geprüft)" },
+    "J5": { "io": "LM35", "panel": "back", "kind": "cable", "check": false, "_note": "Kabel, nur Existenz geprüft" },
+    "A1": { "io": "NANO_USB", "panel": "back", "kind": "cable", "check": false, "_note": "Nano, USB über Panelkabel, nur Existenz geprüft" }
+  }
+}

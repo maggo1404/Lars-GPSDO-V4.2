@@ -6,6 +6,9 @@
  *
  * Inhalt:
  *  - J202 SMA 10 MHz (Sinus) am Netz RF_SMA (Quelle: Puffer U206 + 49,9 Ω im OCXO-Sheet, Paket C-RF).
+ *  - C-9 (AP-27 F-53): J202/J203 sind Winkel-SMA (BWSMA-KWE-Z001, C496551) an der Frontkante, Steckgesicht in −y durch
+ *    die Frontplatte. Lage aus lib/panel_io.json (gemeinsam mit enclosure/params.py): J202 (165/4,2) = Endpunkt der
+ *    RF_SMA-CPWG, J203 (149/4,2) 6 mm rechts der PPS-Widerstände R241–R244 (Panel-Abstand 16 mm, Senkungen Ø 13).
  *  - 1PPS-Ausgang: PPS → R240 100 Ω (Serie im Abzweig) → PPS_BUF → U205 74ACT244 1A1–1A4 parallel (TTL-Schwelle,
  *    ±24 mA) → je 200 Ω (R241–R244) → PPS_OUT → J203 SMA. 4 × 200 Ω parallel = 50 Ω Quellimpedanz → 2,5 V an 50 Ω.
  *    Zweite Hälfte unbenutzt: 2A1–2A4 und 2OE auf GND, 2Y offen. R245 100k hält PPS_BUF ohne NEO definiert low.
@@ -24,10 +27,11 @@
  *
  * Neue Refs: U205, J202–J205 laut Arch. §4; Passive/FET dieses Pakets im Block 240–249 (kollisionsfrei zu C-PWR/C-RF).
  * Platzierung v5 (grob, Feinlayout Phase D): Zone IO x 101–185 / y 0–28 (Front = y 0); J205 in Zone D (Arch. §3e).
- * Alle SMD oben. SMA/Stiftleisten THT, Handbestückung (parts_selection §5).
+ * Alle SMD oben. SMA (Winkel, THT)/Stiftleisten THT, Handbestückung (parts_selection §5).
  */
 import { net, type SheetProps } from "../lib/config"
-import { SmaVerticalFootprint } from "../lib/footprints/panel_io_sma"
+import { SmaRightAngleFootprint } from "../lib/footprints/panel_io_sma"
+import { PANEL_POS, SMA_RA } from "../lib/mechanics"
 
 /** 74ACT244, TSSOP-20. Pinbelegung: onsemi 74ACT244MTCX laut EasyEDA-Symbol LCSC C5496 (pcbparts.dev jlc_get_pinout):
  *  1 OE1#, 2 I0, 3 O4, 4 I1, 5 O5, 6 I2, 7 O6, 8 I3, 9 O7, 10 GND, 11 I7, 12 O3, 13 I6, 14 O2, 15 I5, 16 O1, 17 I4,
@@ -53,7 +57,7 @@ const LCSC = {
   C10U: "C15850", // 10 µF 25 V X5R 0805 (C01)
   AO3400: "C20917", // AO3400A (Q02)
   ACT244: "C5496", // 74ACT244MTCX (U205)
-  SMA: "C496549", // BWSMA-KE-Z001 (J202/J203)
+  SMA: SMA_RA.lcsc, // C496551 BWSMA-KWE-Z001 Winkel-SMA (J202/J203, C-9; vorher C496549 senkrecht)
   HDR: "C2337", // Stiftleiste 1×40, abtrennen (J03)
 } as const
 const lcsc = (c: string) => ({ supplierPartNumbers: { jlcpcb: [c] } })
@@ -85,11 +89,11 @@ const PanelIoV5 = () => (
     <schematicsection name="IO_LED" displayName="Panel: LED-Stecker J_LED" />
     <schematicsection name="IO_I2C" displayName="Panel: J_I2C (5 V)" />
 
-    {/* ---------------- SMA 10 MHz (Frontkante) ---------------- */}
-    <chip name="J202" manufacturerPartNumber="BWSMA-KE-Z001" footprint={<SmaVerticalFootprint />}
+    {/* ---------------- SMA 10 MHz (Frontkante, Winkel-SMA, Lage lib/panel_io.json) ---------------- */}
+    <chip name="J202" manufacturerPartNumber={SMA_RA.mpn} footprint={<SmaRightAngleFootprint />}
       pinLabels={{ pin1: "GND1", pin2: "GND2", pin3: "GND3", pin4: "GND4", pin5: "SIG" }}
       connections={{ SIG: N.RF_SMA, GND1: net.GND, GND2: net.GND, GND3: net.GND, GND4: net.GND }}
-      pcbX={165} pcbY={6} pcbRotation={0} {...lcsc(LCSC.SMA)}
+      {...PANEL_POS.J202} {...lcsc(LCSC.SMA)}
       schSectionName="IO_RF" schX={22} schY={6} />
 
     {/* ---------------- 1PPS-Treiber ---------------- */}
@@ -127,10 +131,10 @@ const PanelIoV5 = () => (
         pcbX={142} pcbY={10 + 2.5 * i} pcbRotation={0} {...lcsc(LCSC.R200)}
         schSectionName="IO_PPS" schX={23} schY={1.5 - i} />
     ))}
-    <chip name="J203" manufacturerPartNumber="BWSMA-KE-Z001" footprint={<SmaVerticalFootprint />}
+    <chip name="J203" manufacturerPartNumber={SMA_RA.mpn} footprint={<SmaRightAngleFootprint />}
       pinLabels={{ pin1: "GND1", pin2: "GND2", pin3: "GND3", pin4: "GND4", pin5: "SIG" }}
       connections={{ SIG: N.PPS_OUT, GND1: net.GND, GND2: net.GND, GND3: net.GND, GND4: net.GND }}
-      pcbX={151} pcbY={6} pcbRotation={0} {...lcsc(LCSC.SMA)}
+      {...PANEL_POS.J203} {...lcsc(LCSC.SMA)}
       schSectionName="IO_PPS" schX={26} schY={0} />
 
     {/* ---------------- PPS-LED (hardwaregetrieben) + LED-Stecker ---------------- */}

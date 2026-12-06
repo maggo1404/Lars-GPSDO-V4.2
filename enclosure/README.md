@@ -9,8 +9,9 @@ Parametrisches CadQuery-Modell für das Gehäuse des GPSDO V5 mit Zwei-Zonen-The
   MV89A, Trennrippe vom Deckel bis 2 mm über die Platine.
 - Außengehäuse einwandig, PETG 3 mm. Front- und Rückplatte werden in Nuten eingeschoben.
 
-> **Alle Panel-Positionen sind vorläufig** (aus der Zonenplanung abgeleitet). Nach dem Layout (AP-40)
-> werden sie in `params.py` → `PANEL_IO` und `ENVELOPES` aus circuit.json übernommen.
+> **Platinen-Steckverbinder (C-9):** J202/J203 (Winkel-SMA), J260 (USB-C) und J6/GPS-SMA kommen aus
+> `hardware/tscircuit/lib/panel_io.json` (gemeinsam mit der Platine) und werden gegen das gebaute circuit.json geprüft.
+> LED-, Nano-USB- und LM35-Durchführungen (Kabel) sind frei platzierbar und weiter vorläufig.
 
 ## Dateien
 
@@ -19,7 +20,7 @@ Parametrisches CadQuery-Modell für das Gehäuse des GPSDO V5 mit Zwei-Zonen-The
 | `params.py` | alle Maße zentral, kommentiert, mit Quelle ([ARCH 3x], [REQ], [VV-07], [A] Annahme, [V] vorläufig) |
 | `enclosure.py` | CadQuery-Geometrie aller Teile, Druckorientierung, Bauteil-Hüllkörper |
 | `build.py` | Export `out/<teil>.step` (Einbaulage), `out/<teil>.stl` (Druckorientierung), `out/assembly.step`, Vorschau `preview/*.png` |
-| `check_enclosure.py` | automatische Prüfung G-1…G-6 + Zusatzprüfungen, Exit 0 = grün; seit C-8 auch Bohrbild Platine (`circuit.json`) ↔ `params.py`, Schirmführung, Netzteil-Aufdruck |
+| `check_enclosure.py` | automatische Prüfung G-1…G-6 + Zusatzprüfungen, Exit 0 = grün; seit C-8 auch Bohrbild Platine (`circuit.json`) ↔ `params.py`, Schirmführung, Netzteil-Aufdruck; seit C-9 Panel-Steckverbinder ↔ `panel_io.json`, Gewinde Winkel-SMA |
 | `preview/` | Vorschau-PNGs (im Repo); `out/` ist in `.gitignore` |
 
 ```bash
@@ -28,11 +29,18 @@ python enclosure/build.py     # ≈ 10 s
 python enclosure/check_enclosure.py   # ≈ 20 s, braucht out/*.stl für die Dichtheitsprüfung
 ```
 
-`check_enclosure.py` braucht seit C-8 (AP-27 F-46) zusätzlich ein gebautes v5-`circuit.json`
-(`cd hardware/tscircuit && npm run build` oder `npx tsci build check/ap27.tsx --disable-parts-engine --ignore-errors`). Es nimmt das
-jüngste v5-JSON aus `dist/index` bzw. `dist/check/ap27` (Pfad überschreibbar mit `GPSDO_CIRCUIT_JSON=…`) und vergleicht alle
-Löcher und Schlitze der Platine (Montagelöcher H1–H4, MV89A-Halter, Kammerklemmung, M2-Bolzen NEO, Schirmschlitze) mit
-`params.py` (Lage ± 0,3 mm, Ø ± 0,05 mm, in beide Richtungen). Ohne Build ist die Prüfung ROT.
+`check_enclosure.py` braucht seit C-8 (AP-27 F-46) zusätzlich ein gebautes v5-`circuit.json`. Seit C-9 (F-57a) gilt **ein fester
+Pfad**: `hardware/tscircuit/dist/index/circuit.json` (`cd hardware/tscircuit && npm run build`), überschreibbar mit
+`GPSDO_CIRCUIT_JSON=…` (z. B. `dist/check/ap27/circuit.json` nach `npx tsci build check/ap27.tsx --disable-parts-engine --ignore-errors`).
+Das JSON muss **jünger als alle tscircuit-Quellen** sein (`index.tsx`, `check/ap27.tsx`, `sheets/`, `lib/` inkl. `panel_io.json`,
+mtime-Vergleich) – sonst ROT „veralteter Build … neu bauen“. Geprüft werden:
+- **Bohrbild Platine:** alle Löcher und Schlitze (Montagelöcher H1–H4, MV89A-Halter, Kammerklemmung, M2-Bolzen NEO,
+  Schirmschlitze) ↔ `params.py` (Lage ± 0,3 mm, Ø ± 0,05 mm, in beide Richtungen).
+- **Panel-Steckverbinder (C-9, F-53):** J202 (SMA 10 MHz), J203 (SMA 1PPS), J260 (USB-C), J6 (NEO, GPS-SMA = J6-x − 1,2) im
+  `circuit.json` ↔ `hardware/tscircuit/lib/panel_io.json` ↔ `PANEL_IO` (± 0,3 mm, Rotation); bei J202/J203 zusätzlich die
+  5 Stifte der Winkel-SMA (Lage, Bohrung), LCSC C496551 und Padabstand zur Platinenkante; J204 (LED-Kabel), J5 (LM35), A1 (Nano)
+  nur Existenz. Die x-Lagen in `PANEL_IO` und die Hüllkörper `sma_*_body`/`usbc_body` kommen **aus derselben JSON-Datei**
+  (keine doppelte Pflege).
 
 **Koordinaten:** Alle Teile liegen im Board-Koordinatensystem (Ursprung vordere linke Platinenecke, x nach
 rechts, y nach hinten, z = 0 an der Platinen-**Unterseite**). Die Board→Gehäuse-Transformation ist also die
@@ -44,7 +52,7 @@ Identität. Die STEP-Dateien taugen direkt für die 3D-Kollisionsprüfung gegen 
 |---|---|---|---|
 | `unterteil` | 207 × 124 × 82,6 | Boden auf dem Bett | Boden, Seitenwände, 4 Deckelsäulen, Nuten für Panels, Zuluftschlitze Zone O (Seitenwand 12 × 3,5 × 16 mm, Boden 3 × 20,7 × 4 mm), 6 Bohrungen für Metall-Abstandshalter |
 | `deckel` | 207 × 124 × 54 | Oberseite auf dem Bett | Deckel, Trennrippe Zone O ↔ H/D (x 97–99), 7 Abluftschlitze 4 × 48 mm über dem MV89A (x 113–157 seit C-6), Schlitz für den optionalen Alu-Schirm (2 Rippen x 161–165,4, y 66–88,5, ab z 50) |
-| `frontplatte` | 203 × 81,2 × 3 | Innenseite auf dem Bett, Gravur oben | 3 LEDs (PWR, PPS, LOCK), SMA 1PPS, SMA 10 MHz |
+| `frontplatte` | 203 × 81,2 × 3 | Innenseite auf dem Bett, Gravur oben | 3 LEDs (PWR, PPS, LOCK), SMA 1PPS (x 149), SMA 10 MHz (x 165): Bohrung Ø 7,4 + Senkung außen Ø 13 × 1,4 (C-9) |
 | `rueckplatte` | 203 × 81,2 × 3 | Innenseite auf dem Bett, Gravur oben | USB-C PD, Nano-USB-Panelbuchse, GPS-Schott-SMA, LM35-Kabel (optional), Aufdruck „USB-C PD 12 V / 3 A“ auf Achshöhe direkt neben der USB-C-Buchse (Lage aus `PANEL_IO["USB_C"]`, C-8/F-47) |
 | `kammer_oben_aussen` | 89 × 81 × 31 | Deckfläche auf dem Bett | Außenschale der Haube, Senkungen für die Klemmschrauben, 4 Abstandsnoppen im Spalt |
 | `kammer_oben_innen` | 83,4 × 75,4 × 24 | Deckfläche auf dem Bett | Innenschale (Innenraum 70 × 62 × 22 mm), Folienfelder, 8 Zentrierrippen |
@@ -97,6 +105,10 @@ muss in der V&V gemessen werden (O10).
 4. **Panels:** SMA-, USB-C- und LED-Teile durch Front- und Rückplatte stecken und verschrauben
    (Board-SMA mit Mutter, Nano-USB-Panelbuchse mit 2 × M3 × 8 + Mutter, GPS-Schott-SMA mit Mutter,
    Pigtail zum NEO-Modul).
+   **Front-SMA J202/J203 (C-9, Winkel-SMA):** zuerst je eine Kontermutter (1/4"-36, SW 8, 2 mm) bis kurz vor den Körper drehen,
+   Frontplatte aufstecken, außen Scheibe + Mutter in die Senkung (Ø 13 × 1,4), Kontermutter innen gegen die Platte ziehen,
+   dann außen handfest kontern – die Lötstellen dürfen keinen Zug bekommen. Gewindeüberstand über dem Senkungsgrund 3,4 mm
+   (ZUS „Gewinde SMA Front“; Gewindelänge 8 mm [A], am Muster prüfen).
 5. **Einsetzen:** Platine mit Kammer und beiden Panels als Einheit senkrecht ins Unterteil absenken. Die Panels
    gleiten dabei in die Nuten (Seitenwand und Boden), die Abstandshalter landen auf den Bodenbohrungen.
    6 × M3 × 6 von unten durch den Boden.
@@ -125,6 +137,7 @@ muss in der V&V gemessen werden (O10).
 | 2 + 2 | M3 × 8 + Mutter M3 | Mini-USB-Panelbuchse (Lochabstand 28 mm [A]) |
 | 1 | Mini-USB-Panelkabel (Buchse B mit Laschen) | Nano-USB nach außen (REQ R5.2) |
 | 1 | SMA-Schott-Buchse + Pigtail SMA–SMA ≈ 10 cm | GPS-Antenne (REQ R5.5) |
+| 2 + 2 | Mutter 1/4"-36 SW 8 (meist bei der Buchse) + Scheibe | Front-SMA J202/J203: je Kontermutter innen + Mutter/Scheibe außen (C-9) |
 | 3 | LED-Fassung 5 mm (Clip, Bohrung 6,2) | PWR, PPS, LOCK (`LED_TYPE` umschaltbar auf 3/5-mm-Lichtleiter oder Chromfassung) |
 | 4 | Gummifuß Ø 12 mm, selbstklebend | Boden |
 | – | Alu-Tape 50 mm, 0,05–0,1 mm | Folienfelder Kammer |
@@ -137,11 +150,13 @@ muss in der V&V gemessen werden (O10).
 - `PANEL_IO`: je Anschluss `(panel, x, z, typ)`; x = Board-x, z = Achshöhe über Platinen-Unterseite.
 - `PPS_CONNECTOR = "SMA" | "BNC"`, `GPS_MODE = "bulkhead" | "direct"`, `LED_TYPE`, `NANO_USB_CUT`,
   `USBC_CUT`, `SMA_BOARD_AXIS_Z` (Bauform der Winkel-SMA).
-- `ENVELOPES`: Hüllkörper (Nano, NEO, Buchsenkörper, Zonen) → aus dem Board-STEP übernehmen.
+- `ENVELOPES`: Hüllkörper (Nano, NEO, Buchsenkörper, Zonen) → aus dem Board-STEP übernehmen. SMA-/USB-C-Körper kommen seit
+  C-9 aus `hardware/tscircuit/lib/panel_io.json` (`sma_ra_body()`), ebenso die x-Lagen der Platinenbuchsen in `PANEL_IO`.
+- `SMA_RECESS_D/DEPTH`, `SMA_THREAD_MARGIN`: Senkung außen an der Frontplatte und geforderte Gewindereserve (C-9).
 - `GAP_FRONT/GAP_BACK`: Platinenkante ↔ Panel. Mit dem Überstand der Buchsen abstimmen.
 - Nach jeder Änderung: `build.py`, dann `check_enclosure.py` (muss grün sein).
 
-## Prüfung (`check_enclosure.py`, Stand dieser Version: 68 Prüfungen, 0 FAIL)
+## Prüfung (`check_enclosure.py`, Stand dieser Version (C-9): 74 Prüfungen, 0 FAIL)
 
 | ID | Inhalt | Ergebnis |
 |---|---|---|
@@ -150,17 +165,18 @@ muss in der V&V gemessen werden (O10).
 | G-2 | Wandstärke (2500 Strahlen je Teil): Wand ≥ 1,6 mm, Boden/Deckel ≥ 1,2 mm | min 1,60 mm (Rippen/Folienfeld), Böden ≥ 2,0 mm |
 | G-3 | Luftspalt ≥ 5,0 mm (≤ 6,0) auf ≥ 90 %, Kontaktfläche ≤ 10 % | oben 92,9 % / 0,18 %, unten 90,9 % / 0,25 % (Rest: 1 mm unter den Schraubenköpfen) |
 | G-4 | 8 Pflicht-Ausschnitte + LM35 vorhanden, Kern frei (+0,5 mm radial), Überwurf ≥ 1 mm frei | alle frei |
-| G-5 | Platine, MV89A, Nano, NEO (+ M2-Bolzen, Alu-Schirm), Buchsen, Abstandshalter, Schraubenköpfe, Panel-Einbauteile ∩ Gehäuse = 0, ≥ 1 mm; MV89A ≥ 10 mm; Bohrbilder ± 0,3 mm | knappste 1,0 mm; MV89A 10,4 mm (Schirm-Rippen im Deckel, C-6; ohne Schirm 15 mm); Bohrbilder 0,00 mm |
+| G-5 | Platine, MV89A, Nano, NEO (+ M2-Bolzen, Alu-Schirm), Buchsen, Abstandshalter, Schraubenköpfe, Panel-Einbauteile ∩ Gehäuse = 0, ≥ 1 mm; MV89A ≥ 10 mm; Bohrbilder ± 0,3 mm | knappste 1,0 mm; MV89A 10,4 mm (Schirm-Rippen im Deckel, C-6; ohne Schirm 15 mm); Bohrbilder 0,00 mm; Bohrbild Platine 14/14; Panel-Steckverbinder J202/J203/J260/J6 Δ 0,000 mm (C-9) |
 | G-6 | Überhänge > 45°: ≤ 1 cm² oder Brücke ≤ 10 mm | stützfrei |
-| Zusatz | Lüftung ≥ 640 mm² je Richtung, Kammerschraube, Kammermaße | Zuluft 920, Abluft 1344 mm²; Muttereingriff 2,3 mm |
+| Zusatz | Lüftung ≥ 640 mm² je Richtung, Kammerschraube, Kammermaße, Schirmführung, Aufdruck, Gewinde Front-SMA (C-9) | Zuluft 920, Abluft 1344 mm²; Muttereingriff 2,3 mm; SMA-Gewindeüberstand 3,37 mm (≥ 3,0), Lücke für Kontermutter 3,03 mm |
 
 Die Prüfung ist eine Vorstufe zu VV-07. G-2 tastet stichprobenartig ab, und die Anschluss-Positionen sind
 vorläufig. G-7 (thermisches Modell) gehört zu VV-06.
 
 ## Offene Punkte
 
-1. **Panel-Positionen, Achshöhen und Bauformen** (SMA winklig, USB-C, Nano-USB-Panelbuchse, NEO-Modul mit
-   eigener SMA) sind Annahmen bzw. vorläufig → nach AP-40 und der Bauteilwahl aktualisieren.
+1. **Achshöhen und Körpermaße** (Winkel-SMA BWSMA-KWE-Z001: Körperfront, Gewindelänge 8 mm, Achse 3,2 mm [A] – Datenblatt
+   nicht abrufbar; USB-C, Nano-USB-Panelbuchse, NEO-Modul-SMA) sind Annahmen → am Muster messen, Werte in
+   `panel_io.json` (`sma_ra`) bzw. `params.py` nachtragen. Die Lagen der Platinenbuchsen sind seit C-9 fest (JSON + G-5).
 2. **Eckloch (4/106)** liegt 2,8 mm neben der Kammerecke (6/104). Das Gehäuse löst das mit einem Freischnitt
    und SW-5-Bolzen. Besser in AP-40 das Loch oder die Kammer um ≥ 2 mm verschieben.
 3. **Netzteil-Aufdruck:** entschieden (N12, ersetzt N9; O1 geschlossen): `LABEL_BACK_TEXT = "USB-C PD 12 V / 3 A"`.

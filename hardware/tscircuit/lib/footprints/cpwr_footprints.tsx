@@ -19,7 +19,10 @@ import { Fragment } from "react"
  * (EasyEDA „USB-C-SMD_YPE-C-6PWTL-10-0108“).
  * Portnummern hier (EasyEDA-Name in Klammern):
  *   pin1 = A5 CC1, pin2 = B5 CC2, pin3 = A9 VBUS, pin4 = B9 VBUS, pin5 = A12 GND, pin6 = B12 GND,
- *   pin7 = Schirm 13 (2 Langlöcher), pin8 = Schirm 14 (2 Langlöcher).
+ *   pin7/pin9 = Schirm 13 (Langloch rechts/links), pin8/pin10 = Schirm 14 (Langloch rechts/links).
+ *   C-9 (AP-27 F-58, wie F-06): Vorher trugen je zwei Langlöcher denselben portHint pin7 bzw. pin8 – tscircuit legt das
+ *   zweite Pad dann als `pin7_internal_1`/`pin8_internal_1` OHNE Netz an (DRC/Router binden es nicht an). Jetzt hat jedes
+ *   Schirmpad einen eigenen Port; das Sheet legt alle vier auf GND.
  * Lage im eigenen Rahmen: Pads hinten (+y), Steckeröffnung nach −y → insertionDirection "from_bottom".
  * pcbparts.dev jlc_get_part (2026-12-06): SHOU HAN, 6P, SMD rechtwinklig, 20 V / 3 A, −30…+80 °C, 35 k Lager, extended.
  * Kein Herstellerdatenblatt im Repo → Padgeometrie weiter TBD-VERIFY (EasyEDA-Stand).
@@ -34,9 +37,9 @@ const USBC_SMD = [
 ] as const
 const USBC_SHELL = [
   { port: "pin7", x: 4.3, y: 1.675, ow: 1.0, oh: 1.7, hh: 1.3 },
-  { port: "pin7", x: -4.3, y: 1.675, ow: 1.0, oh: 1.7, hh: 1.3 },
+  { port: "pin9", x: -4.3, y: 1.675, ow: 1.0, oh: 1.7, hh: 1.3 },
   { port: "pin8", x: 4.3, y: -2.525, ow: 0.8, oh: 1.5, hh: 1.1 },
-  { port: "pin8", x: -4.3, y: -2.525, ow: 0.8, oh: 1.5, hh: 1.1 },
+  { port: "pin10", x: -4.3, y: -2.525, ow: 0.8, oh: 1.5, hh: 1.1 },
 ] as const
 export const UsbC6pFootprint = () => (
   <footprint insertionDirection="from_bottom">
