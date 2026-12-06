@@ -1035,3 +1035,173 @@ Buchse sitzt jetzt bei x 175,45 → Aufdruck 63 mm neben der Buchse, mittig unte
 Reproduktion wie oben. Zusätzlich: Lageabgleich alt ↔ neu aus `pcb_component.center` beider `check/ap27`-Builds; Vollbuild
 `npx tsci build index.tsx --disable-parts-engine` in Kopien beider Commits (Scratchpad), `errors.json` nach Typ/Meldung verglichen;
 Gehäuseprüfung in einer Kopie von `enclosure/` (`preview/*.png` im Repo unverändert).
+
+## Re-Test 7 (Pakete C-7/C-8, Commits `b3c3f89` + `06ea1e7` gegen `dda0b52`)
+
+Prüfer: unabhängiger V&V (nicht Ersteller). Grundlage N13 (bindend) und Freigabebild `docs/review/mv89a_pinlage_freigabe.png`
+(angesehen: oben = Rückkante, oben links RF, Mitte Uref, rechts Uin; unten links GND, rechts Us; 40,6 mm zentriert).
+Geprüft: `lib/mv89a_params.ts`, `lib/footprints/mv89a.tsx`, `lib/mechanics.ts`, Sheets ocxo/dac/usbpd/controller/heater,
+`enclosure/params.py`/`enclosure.py`/`check_enclosure.py`, `tools/bom_check.py`, CSV/MD, Doku 00/02/04/READMEs.
+Alle Builds in Kopien beider Commits im Scratchpad (`git archive`), Repo-`dist/` und `enclosure/preview` unverändert.
+Pcbparts live 2026-12-06: C29823, C1779, C17633, C17667, C17398, C17477, C17655, C3837965, C496549, C530661.
+
+### Wiederholte Prüfungen
+
+| Prüfung | Ergebnis |
+|---|---|
+| `npm run typecheck` | **PASS** (Exit 0) |
+| `npx tsci check netlist index.tsx` | **PASS** (0 Errors, 0 Warnings) |
+| Build `check/ap27.tsx` v5 / v42 | PASS (Exit 0) |
+| v5-Diff `netlist_diff.py` + `intended_changes.json` (124) | **PASS**: 0 unerklärt, 0 fehlerhafte Einträge; 214 Netze, 688 Pins, 255 Bauteile. Export-Netzliste v5 alt ↔ neu **identisch** (214/214 Netze) |
+| v42-Regression (`--changes none`) | **PASS**: 0 Abweichungen (163 Netze/478 Pins/189 Bauteile, nur `U8/U9.pin2_internal_1`); v42 ohne `pcb_hole`/`pcb_cutout`/`pcb_keepout` (Board 100,35 × 80) |
+| Lageabgleich v5 alt ↔ neu | 45 Bauteile verschoben, genau die in C-7/C-8 genannten (RF-Kette, Puffer, EFC, Teiler, Us-Gruppe, Q280-Zweig, D260, H4, R253); U200-Mitte unverändert (135/60), Pads 180° gedreht; neu 4 NPTH Ø 3,4, 2 `pcb_cutout` 1,4 × 5,4, 6 Keepouts |
+| Vollbuild `index.tsx` v5 alt / neu | beide Exit 1. Alt 671 (629 port_not_connected/23 footprint_overlap/16 courtyard/2 pad_pad/1 autorouting), neu **658** (629/15/11/2/1). Weggefallen: C32↔U12, L1↔U12, R103/R104/RV2↔U12/U13, C34↔C26/D6, FB5↔C24/R77 u. a.; **keine neue Meldung, keine neue Fehlerart**; Keepouts erzeugen keine Platzierungsfehler. Platzierungsfehler 41 → 28 |
+| `check_enclosure.py` (Kopie, `build.py` vorher, `GPSDO_CIRCUIT_JSON` = v5-Build) | **PASS 71/71 GRÜN**, darunter neu „Bohrbild Platine“ (14 Soll = 14 Ist, 0,000 mm), „Schirmführung“ (±0,45 mm), „Aufdruck Netzteil“ (x 127,0–166,6, 2,3 mm zu Ausschnitten). MV89A ↔ PETG 10,4 mm |
+| G-5 Negativtest (manipulierte JSON-Kopien) | **wirksam**: Klemmloch +0,5 mm verschoben → „fehlt“ + „nicht in params.py“; Schlitz gelöscht → „fehlt“; Halter Ø 3,0 statt 3,2 → „Maß ≠“; Klemmloch gelöscht → „fehlt“; kein JSON → ROT mit Hinweis |
+| `tools/bom_check.py` (v5-Build) | PASS (73 Design-Typen, 242 Teile mit LCSC; 13 ohne: H1–H4, TP, JP220, U200, C42). **Zählung falsch → F-54** |
+
+### Punkt 1 – MV89A-Pinlage im gebauten Circuit-JSON (kritisch)
+
+| Pin | Pad (Board) | Gehäuse rel. (Mitte 135/60) | Netz (Export) | N13 | |
+|---|---|---|---|---|---|
+| RF | (114,7/80,3) | (−20,3/+20,3) hinten links | `OCXO_RF` (R91, R221, C223) | oben links | ✔ |
+| Uref | (135,0/80,3) | (0/+20,3) hinten Mitte | `OCXO_REF5V` (JP220.1) | oben Mitte | ✔ |
+| Uin | (155,3/80,3) | (+20,3/+20,3) hinten rechts | `EFC` (L1.2, C32.1, TP1) | oben rechts | ✔ |
+| GND | (114,7/39,7) | (−20,3/−20,3) vorn links | `GND` | unten links | ✔ |
+| Us | (155,3/39,7) | (+20,3/−20,3) vorn rechts | `VCC_OCXO` (C33, C220, C34, FB5/FB220) | unten rechts | ✔ |
+
+- U200: `pcb_component` layer **top**, Rotation 0, kein `botRot`; Pads `pcb_plated_hole` Ø 2,3/1,3, Pin 1 (Us) quadratisch;
+  Bestückdruck-Texte RF/Uref/Uin hinten, GND/Us vorn an den richtigen Pads. Board-Ursprung vorne links, +y = Rückkante
+  (J260/NEO-SMA bei y ≈ 105) → Draufsicht = Freigabebild. **Keine Us/RF-Vertauschung, keine Spiegelung.**
+- Gegenüber C-6 exakt 180° gedreht (Us/RF diagonal, GND zwischen beiden, Uref auf Kante Uin–RF wie [DS]). Netzliste unverändert.
+- Restrisiko liegt nur noch in der Nutzerangabe selbst (bindend); Erstbestückung: Uref ≈ 5 V und RF am Oszilloskop vor dem
+  Einlöten der Nahbeschaltung bzw. Durchgang GND ↔ Gehäuse (in 02 §3a genannt) – als M2b-Schritt beibehalten.
+
+### Punkt 2 – Umplatzierung (Luftlinien aus Pad-Koordinaten)
+
+| Weg | Prüfer | Regel | |
+|---|---|---|---|
+| Uin → L1.2 / C32.1 / TP1 | 8,0 / 6,5 / 9,0 mm | EFC ≤ 30 | ✔ |
+| RF → R91 / R221 / C223 | 6,8 / 8,1 / 6,2 mm | Abgriffe ≤ 10 | ✔ |
+| RF → U203 A1 (hinter R221/C221) | 11,9 mm | Abgriff R221 ≤ 10 erfüllt | ✔ (Regel in 3e präzisiert) |
+| `RF_TAP_BUF` (R223–C223–U206 +IN, MST) | 5,7 mm | ≤ 10 | ✔ (vorher 17 bzw. 81 mm) |
+| U206 VCC → C227 100 nF / C228 10 µF | 2,8 / 4,6 mm | lokal | ✔; GND-Seite der C bei x 102,1, VEE (108,3/76,9) gegenüber → je ein GND-Via direkt an C227 und VEE (Phase D) |
+| Us → C33 / C220 / C34 | 7,0 / 9,5 / 17,1 mm | C33 ≤ 10 | ✔ |
+| Q280 D → R80 / OCXO_SW-Gruppe | ≈ 6 mm (MST 20,9 inkl. TP220, C281) | nah | ✔; V12-Zuleitung von hinten ≈ 85 mm ≥ 1,5 mm und `OCXO_GDRV` 73 mm (unkritisch, langsam) |
+| `F_ADJUST` R102/RV2 → L1 | 81,7 / 82,6 mm | Guard | plausibel (≈ 83) |
+| `OCXO_REF5V` Uref → JP220.1 | 53,4 mm | Guard | plausibel (≈ 53) |
+
+- **Teiler in der Kammer (Arch. 3a/3d):** Gleichlauf zweier 100-ppm/K-Widerstände → Δ(Teilerverhältnis) ≈ k(1−k)·200 ppm/K ≈
+  5·10⁻⁵/K → ≈ 2,5·10⁻⁴ V/K am Schleifer (Ersteller ≈ 2·10⁻⁴) → ≈ 2·10⁻¹¹/K bei 1·10⁻⁷/V. Außen (mehrere K Umgebungshub) wäre
+  das ≥ 10⁻¹⁰, in der Kammer (mK) vernachlässigbar. Begründung **nachvollzogen**. L1/C32 (f_g ≈ 1,4 Hz, bei 10 MHz > 100 dB)
+  am Pinende filtert Einkopplungen auf der langen hochohmigen `F_ADJUST`-Leitung wirksamer als die frühere Lage. Offen → F-55
+  (GND-Bezug, CLK10M im selben Korridor).
+- **U14/R90/C46/C47** unter dem MV89A (135/60 ± 5): ≥ 15 mm von allen Pins; Höhe 1,1 mm hängt weiter an
+  `MV89A_STANDOFF_MM` = TBD (Blocker unverändert).
+- Puffer-Streifen x 101,3–109,3 hält Trennrippe (x 96–98) und Gehäuse (x 109,5) frei; CPWG-Korridor (x ≈ 108,5 → y 36 → x 165 →
+  J202) ist auf Platzierungsebene pad-frei (Prüfung Pads x 162,5–167,5 / y 9–37 und y 34–38,5: keine).
+
+### Punkt 3 – F-46 bis F-52, C32
+
+- **F-46:** 4 × `pcb_hole` Ø 3,4 an (10,5/28,5), (89,5/28,5), (10,5/99,5), (89,5/99,5) = `HOLES_CHAMBER`; Keepout Kreis r 3,7
+  top+bottom. Nächste Pads: H3 5,2 mm, A1 7,6, FB7 7,7, JP220 10,8 mm; Unterseite (Heizarray) ≥ 19,6 mm (R75/R27) ✔.
+  Hinweis: Die Löcher liegen genau auf der Wandmitte (x 10,5/89,5; y 28,5/99,5), also auf der Linie der noch fehlenden
+  Kammer-Trennschlitze (02 §3d, Phase D) → Schlitzenden/Stege an den Löchern festlegen (F-57).
+- **F-47:** Aufdruck aus `PANEL_IO["USB_C"]`, linksbündig 2 mm neben dem Ausschnitt, läuft von der Buchse weg; Vorschau
+  (Kopie) zeigt ihn rechts neben der Buchse (Außenansicht) ✔.
+- **F-48:** `pcb_cutout` rect 1,4 × 5,4 bei (163,2/70) und (163,2/84,5) → Edge-Cuts-Fräsung (innen), Breite 1,4 ≥ JLC-Minimum
+  1,0 mm ✔; Fräserradius 0,5 → 5-mm-Lasche 1 mm dick passt auch mit Eckradien (Ecke liegt 0,42 mm vom Radiusmittelpunkt) ✔.
+  Kupfer-Keepout 0,5 mm umlaufend; unter dem Blech (x 162–164,4, y 65–89,5) keine Pads; R253 1,9 mm vom Keepout ✔.
+  Pendeln ±0,45 mm, Luft ≥ 1,75 mm ✔.
+- **F-49:** D260 (182,6/97,6, 270°): K (VBUS) y 99,75, A (GND) y 95,45; Fanout-Streifen x 172,4–180,3 / y 98–102,4 frei ✔;
+  K-Pad ↔ M2-Bolzen 1,3 mm (SW 4 über Ecke), Kante 1,25 mm ✔. Nebenbefund F-58 (Schirmlaschenpad ohne Netz).
+- **F-50:** H4 (181,3/86,2): Scheibe Ø 7 frei zu C252 0,71 / C250 0,78 / R262 0,90 mm ✔ (Soll ≥ 0,5).
+- **F-51:** durch C-7/C-8 erfüllt (Tabelle Punkt 2).
+- **F-52:** 6 Typen nachgetragen, Refs ergänzt; `bom_check` PASS – aber Zählung fehlerhaft (F-54). Manuelle Stichprobe
+  (C29823 → C32, C262; C1779 → C280; C17655 → R224/R225; C524799 → U206; C116660 → U203; C469397 → Q280) stimmt mit CSV.
+- **C32 (O8):** C29823 = FH 1206B475K500NT, 4,7 µF 50 V **X7R** ±10 % 1206, basic, 969 k Lager ✔. Bessere Wahl als X5R 25 V
+  (DC-Bias bei ≤ 5 V am 50-V-Typ klein, „kein Verlust“ leicht überzeichnet); Mikrofonie bleibt (Klasse II) → M3-Klopftest wie
+  in O8. C0G-Größtwerte (330 nF C3837965) bestätigt.
+
+### Punkt 4 – CPWG nachgerechnet (konforme Abbildung, Wadell/Gupta, h 1,51 mm, εr 4,5)
+
+| Geometrie | t → 0 | t = 35 µm (Δ/2 … Δ) |
+|---|---|---|
+| 1,2 / 0,2 mm | **50,4 Ω** (εr 4,3: 51,4; 4,6: 49,9) | 46,6 … 42,3 Ω |
+| 1,5 / 0,3 mm | 50,9 Ω | 48,3 … 45,4 Ω |
+| 1,2 / 0,15 bzw. 0,25 mm (Ätztoleranz Spalt ±0,05) | 47,2 / 53,1 Ω | – |
+| Mikrostreifen 1,2 mm ohne Koplanar-GND | 77,5 Ω | – |
+
+Angabe 50 Ω für die Nullstärke-Näherung **bestätigt**; die Kupferdicke senkt Z₀ beim 0,2-mm-Spalt um 4–8 Ω, die
+Spalt-Toleranz macht ±3 Ω. Bei 10 MHz und ≈ 120 mm (≪ λ/10 ≈ 1,5 m) mit Rückwärtsterminierung R226 ohne Folge → F-56 (Info).
+
+### Punkt 5 – Panel-Elemente gegen Circuit-JSON
+
+| Element | `params.py` | Circuit-JSON | |
+|---|---|---|---|
+| SMA 10 MHz | x 160 (Hülle `sma_10m_body` 156,8–163,2) | **J202 (165/6)** | ✗ 5 mm |
+| SMA 1PPS | x 125 (Hülle `sma_pps_body` 121,8–128,2) | **J203 (151/6)** | ✗ 26 mm |
+| Bauform | Winkel-SMA, Achse z = BOARD_TOP + 3,2 durch die Frontplatte | `SmaVerticalFootprint`, BWSMA-KE-Z001 (C496549, Pcbparts: senkrechte Platinen-SMA) | ✗ |
+| USB-C | x 175,45 | J260 175,45 | ✔ |
+| GPS-SMA | x 174,7 | Modul-SMA (J6 175,9, Modulgeometrie [M]) | ✔ (wie C-5) |
+| LEDs PWR/PPS/LOCK | x 30/42/54, Frontplatte | Kabel über J204 (111/6), LEDs Handteil am Panel | ✔ (keine Platinenlage) |
+| Nano-USB / LM35 | Rückwand x 50 / 80, Kabel | Panelbuchse/Kabel | ✔ (keine Platinenlage) |
+| J7 „NEO Serial“ | – | (140/104), kein Panel-Element | – |
+
+Seit AP-50 / Phase C (`a1a9d4b`, `1b9353a`) vorbestehend, nie geprüft: G-4/G-5 prüfen Frontausschnitte und Hüllkörper gegen eine
+Lage, an der keine Buchse sitzt; an x 125 liegen R240/R245 (127/11–17), an x 165 kein Panelloch. → **F-53**.
+
+### Befundliste Re-Test 7
+
+| ID | Schwere | Befund | Empfehlung |
+|---|---|---|---|
+| F-53 | **Major** (Mechanik/Fertigung, vorbestehend) | Front-SMA: `PANEL_IO` SMA_10MHZ x 160 ↔ J202 x 165, PPS x 125 ↔ J203 x 151; Hüllkörper `sma_*_body` ebenso falsch. Zusätzlich Bauform: J202/J203 sind senkrechte Platinen-SMA (C496549, `SmaVerticalFootprint`), das Gehäuse rechnet mit Winkel-SMA durch die Frontplatte (Achse z 4,8) – so nicht montierbar | Bauform festlegen (Winkel-/Kanten-SMA, z. B. C530661 aus der CSV-Alternative, mit passendem Footprint an der Frontkante) und Footprint/Lage J202/J203 anpassen; dann `PANEL_IO`/`ENVELOPES` aus dem Circuit-JSON ableiten und in `check_enclosure.py` einen Abgleich Panel-Buchsen ↔ `pcb_component` (J202, J203, J260, ± 0,3 mm) ergänzen. CPWG-Korridor auf die neue Lage nachziehen |
+| F-54 | Minor (Werkzeug/BOM) | `bom_check.py` bestimmt `assembly`/`library_type` je LCSC aus der **ersten** CSV-Zeile: C20917 (AO3400A) steht in Q01 (Q1–Q9, Unterseite, hand) **und** Q02 (Q240/Q261/Q281, top, jlc) → nicht gezählt. Richtig: **68 = 39 basic / 13 preferred / 16 extended**; md (67 = 38/13/16) und Szenariotabelle um 1 basic zu niedrig, Tool meldet trotzdem PASS | Typ zählen, wenn **eine** Zeile `assembly = jlc` hat; md/Tabelle korrigieren (Kosten unverändert, basic) |
+| F-55 | Minor (Layout Phase D) | EFC-Bezug: Us-Strom (0,4–1,5 A) fließt jetzt vorn rechts hinein und aus dem GND-Pin vorn links zurück zur Quelle hinten rechts (J260/U261) – quer unter dem MV89A. EFC-Masse (C32 hinten rechts, R104 in der Kammer) liegt nicht am GND-Pin; 1 mV Masseversatz ≈ 1·10⁻¹⁰ und folgt dem OCXO-Heizstrom (Umgebungstemperatur). Zudem laufen `F_ADJUST`, `OCXO_REF5V` und `CLK10M` (5-V-Rechteck von U203 → U12) im selben hinteren Korridor y 85–90 | GND-Sternpunkt am MV89A-GND-Pin: Us-Rückstrom getrennt von der EFC-Bezugsmasse führen (eigene Bezugsleitung Pin → C32-GND/Teiler-GND oder Pour-Schnitt), `CLK10M` ≥ 3 mm/Guard zu `F_ADJUST`/`OCXO_REF5V`; Messpunkt in M3 (DC-Versatz GND-Pin ↔ R104-GND über Warm-up) |
+| F-56 | Info (Layout-Vorgabe) | CPWG 1,2/0,2 mm = 50,4 Ω nur für Kupferdicke → 0; mit 35 µm 42–47 Ω, Spalt 0,2 mm toleranzempfindlich (±3 Ω) | Text „50 ± 2 Ω“ relativieren oder 1,5/0,3 mm (45–51 Ω) bzw. JLC-Impedanzrechner nutzen; bei 10 MHz funktional unkritisch |
+| F-57 | Info (Werkzeug/Mechanik) | (a) G-5 „Bohrbild Platine“ nimmt das **jüngste** `circuit.json` aus `dist/`, ohne Bezug zum Quellstand → veralteter Build kann PASS/FAIL verfälschen. (b) Kammerklemmlöcher liegen auf der Wandmitte = Linie der künftigen Kammerschlitze (02 §3d); jeder neue `pcb_cutout` muss in `params.py` stehen (sonst G-5 ROT – gewollt). (c) `tools/__pycache__/bom_check.cpython-313.pyc` eingecheckt | (a) Zeitstempel JSON ≥ jüngste Quelle prüfen oder Build im Skript anstoßen; (b) Schlitzenden/Stege an den Löchern festlegen; (c) `.pyc` entfernen, `__pycache__/` in `.gitignore` |
+| F-58 | Minor (Layout Phase D, vorbestehend) | J260: zweite Schirmlaschen-Pads (179,75/103,83) und (179,75/108,03) heißen `pin7/pin8_internal_1` und haben **kein Netz** (wie F-06); die C-8-Fanoutvorgabe „GND_A direkt an die Schirmlasche (179,75/103,83)“ zielt auf ein netzloses Pad (DRC/Router verbinden es nicht) | Footprint so anlegen, dass beide Laschen-Pads `pin7`/`pin8` = GND tragen (eigene Ports oder Netz explizit), oder GND_A an SH13 führen |
+
+### Status der Vorbefunde
+
+| ID | Status nach Re-Test 7 |
+|---|---|
+| O2/N11 (Blocker Pinlage) | **Erledigt** durch N13; Circuit-JSON entspricht dem Freigabebild (Punkt 1). Rest-[M] (Noppen, Gehäuse-GND, Gewicht, Stiftmaß) bleibt |
+| F-46 | **Erledigt** (Löcher, Keepouts, G-5-Abgleich wirksam; Hinweis F-57b) |
+| F-47 | **Erledigt** |
+| F-48 | **Erledigt** (Schlitze fertigbar, Pendeln ±0,45 mm) |
+| F-49 | **Erledigt** (Fanout frei, Abstände ✔); Nebenbefund F-58 |
+| F-50 | **Erledigt** (Scheibe ≥ 0,71 mm frei) |
+| F-51 | **Erledigt** (EFC 8 mm, `RF_TAP_BUF` 5,7 mm, C33 7,0 mm) |
+| F-52 | **Teilweise erledigt** (CSV vollständig, Tool vorhanden); Zählung → F-54 |
+| O8 (C32) | Teil umgesetzt (X7R 50 V 1206); Mikrofonie-Test M3 offen |
+
+### Urteil M2/G2 nach Re-Test 7: **PASS mit Auflagen** (Fertigungsfreigabe weiter blockiert)
+
+- Netzliste PASS (unverändert gegenüber C-6, 0 unerklärt), v42-Regression PASS, Typecheck/Netlist-Check PASS, Gehäuseprüfung
+  71/71 GRÜN, Vollbuild 13 Meldungen weniger, keine neue Fehlerart.
+- **MV89A-Pinlage im gebauten Circuit-JSON = N13** (Us → `VCC_OCXO` vorn rechts, RF → `OCXO_RF` hinten links, Top-Lage, keine
+  Spiegelung). F-46–F-51 erledigt, neue G-5-Prüfung nachweislich wirksam.
+- Neu: F-53 (Front-SMA Lage und Bauform, vorbestehend) wird Fertigungsblocker; F-54/F-55/F-58 vor bzw. in Phase D.
+
+**Fertigungsblocker (aktualisiert):**
+1. **F-53: Front-SMA J202/J203 – Bauform (senkrecht ↔ Winkel durch die Frontplatte) und Lage ↔ `params.py`** – `sheets/panel_io.tsx`, `enclosure/params.py`
+2. Footprints USB-C 6P (kein Datenblatt) und SMD-Elko-Polarität Pad 1 = Plus (C19, C21, C34) – `cpwr_footprints.tsx`
+3. Ohne Marke, aber blockierend: MV89A-Bodenauflage/Abstandsnoppen (U14 darunter, F-48b) und Gehäuse-GND; EFC-Sweet-Spot und
+   Uin-Eingangswiderstand (O3, F-07/F-08) vor Festlegung R103/R104
+
+**Entfallen gegenüber Re-Test 6:** Blocker MV89A-Pinlage (O2/N11 → N13), Blocker F-46.
+
+**Erledigt durch Re-Test 7:** F-46, F-47, F-48, F-49, F-50, F-51; O2-Pinlage.
+
+**Auflagen Phase D/G3:** F-05, F-06, F-14, F-24, F-22/F-23/F-25, F-35 (Test M2a), F-39 (M3-Thermik, Modul vermessen), F-44
+(Lochlage M2), F-54, F-55, F-58; M2b: Plausibilität Pinlage an der Erstbestückung (Uref ≈ 5 V, RF am Oszilloskop, GND ↔ Gehäuse).
+
+**Offen, nicht blockierend:** F-07, F-08, F-18, F-20, F-26, F-27, F-30, F-31, F-32 (EPAD-Maß), F-33, F-52 (Rest → F-54), F-56, F-57,
+O8 (Mikrofonie M3).
+
+Reproduktion wie oben, zusätzlich: Builds in `git archive`-Kopien beider Commits; Pad-/Netzlage aus `pcb_plated_hole`/`pcb_smtpad`
++ `source_trace` des v5-Builds; G-5-Negativtest mit manipulierten JSON-Kopien (`GPSDO_CIRCUIT_JSON=…`,
+`check_enclosure.check_board_holes()`); `python3 -I tools/bom_check.py <v5>/circuit.json --md production/jlcpcb/parts_selection.md`
+plus unabhängige Zählung (Typ gilt als JLC, wenn eine CSV-Zeile `assembly = jlc` hat); CPWG nach Wadell/Gupta (elliptische
+Integrale, Dickenkorrektur Δ = 1,25 t/π · (1 + ln(4πw/t))).
