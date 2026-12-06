@@ -9,7 +9,7 @@ Bei Widerspruch gilt dieses Dokument für Phase C; Architektur wird nachgezogen.
 | D2 | 12-V-PD vorhanden (Teiler 100k/68k) | `V12_OK` | Arch. |
 | D13 | Lock-LED (wie V4.2, R83 → 1k5) | `LOCK_DRV` | = |
 | A4/A5 | I²C qErr: über Pegelwandler Q250/Q251 (BSS138) an J6 (NEO 3,3 V) und direkt an J_I2C (5 V) | `I2C_SDA/SCL` (5 V), `NEO_SDA/SCL` (3,3 V) | Arch. O13, C-5 |
-| 3V3 | Referenz/Pull-up-Quelle des Pegelwandlers (≤ 0,7 mA Spitze, Mittel ≪ 0,1 mA) | `NANO_3V3` | C-5 (AP-27 F-11) |
+| 3V3 | frei wie V4.2 (C-6, AP-27 F-40: Pegelwandler-Referenz jetzt `NEO_3V3` aus U250 XC6206P332MR an `VCC_NEO`; vorher `NANO_3V3`) | – | C-6 |
 | D3, D4, D6, D11, A6, A7, +5V | frei (Reserve; D4/A6/+5V nach N12 wieder wie V4.2 unbeschaltet) | – | N12 |
 PPS-LED wird hardwareseitig vom PPS-Signal getrieben (Arch.).
 
@@ -35,6 +35,11 @@ PPS-LED wird hardwareseitig vom PPS-Signal getrieben (Arch.).
   1 RX ← `NEO_RX` (nur J7), 2 +5V `VCC_NEO`, 3 TX → `NEO_TX` (J7), 4 SCL `NEO_SCL`, 6 SDA `NEO_SDA`, 10 TIMEPULSE → `PPS`,
   12 GND; 5 EXTINT1, 7/8 USB D±, 9 EXTINT0, 11 TIMEPULSE2 offen. Lage: J6-Mitte (175,9/73,9), Modul x 166,0–185,0 /
   y 70,6–106,6 (rechts neben dem MV89A). Q250/Q251 BSS138, R250/R251 10k (3,3 V), R252/R253 4k7 (5 V), C250 100 nF.
+- C-6 (AP-27 F-39–F-44): 3,3-V-Referenz `NEO_3V3` = U250 XC6206P332MR-G (C5446) aus `VCC_NEO` mit C251/C252 1 µF (Gates
+  Q250/Q251, R250/R251, C250); Nano-3V3 (A1.17) wieder frei. MV89A + Halter −5 mm in x (Mitte 135/60, Spalt zum Modul
+  5,45 mm, Trennrippe 10,5 mm), U14/R90/C46/C47, TP1, R91/R221/C221/U203/R222/C222, C223 mitgezogen. Modul am SMA-Ende mit
+  2 × M2-Bolzen 11 mm (NPTH Ø 3,0 bei 167,95/104,63 und 182,95/104,63); J260 → x 175,45, D260 → (176,3/100,5) rot. 0,
+  H4 → (181/87). SEL-Brücke des Moduls auf UART/I²C (M2b, F-41). Option Alu-Schirm im Deckel (`NEO_SHIELD`), M3: Modul ≤ 45 °C.
 - J_I2C (J205) bleibt als 5-V-Erweiterung mit den Pull-ups R252/R253 (kein 3,3-V-Modul an J205).
 - Firmware: `Wire` an A4/A5 unverändert; interne AVR-Pull-ups sind jetzt unkritisch (5-V-Seite).
 

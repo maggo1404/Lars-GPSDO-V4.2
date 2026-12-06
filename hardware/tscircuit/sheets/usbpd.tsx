@@ -75,9 +75,11 @@ const UsbPdV5 = () => (
     <schematicsection name="USBPD" displayName="USB-C PD 12 V, eFuse, PWR-LED, V12_OK" />
 
     {/* ── J260 USB-C 6P nur Power (C30167331), Rückkante, Öffnung nach +y (pcbRotation 180) ──
+        C-6 (AP-27 F-44): x 170 → 175,45 (mittig zwischen den M2-Bolzen des NEO-Moduls bei x 167,95/182,95, je ≈ 1,2 mm
+        Luft Bohrung ↔ Pad); bleibt an der Rückkante unter der Modul-SMA (Panel-Steg USB-C ↔ GPS-Loch, enclosure/params.py).
         Pins (EasyEDA): A5 CC1, B5 CC2, A9/B9 VBUS, A12/B12 GND, 13/14 Schirm → GND. */}
     <connector name="J260" manufacturerPartNumber="TYPE-C 6P WTL10.0 108" footprint={<UsbC6pFootprint />}
-      {...at(170, 105.5, 180)} {...jlc("C30167331")}
+      {...at(175.45, 105.5, 180)} {...jlc("C30167331")}
       pinLabels={{ pin1: "CC1", pin2: "CC2", pin3: "VBUS_A", pin4: "VBUS_B", pin5: "GND_A", pin6: "GND_B", pin7: "SH13", pin8: "SH14" }}
       schPinArrangement={{
         rightSide: { pins: ["VBUS_A", "VBUS_B", "CC1", "CC2", "GND_A", "GND_B", "SH13", "SH14"], direction: "top-to-bottom" },
@@ -123,8 +125,8 @@ const UsbPdV5 = () => (
     <capacitor name="C260" capacitance="1uF" footprint="0805" {...at(172, 91.5, 0)} {...jlc("C28323")} {...sch(-3.1, 3, 270)}
       connections={{ pin1: VBUS, pin2: GND }} />
 
-    {/* ── Eingangsschutz ── */}
-    <chip name="D260" manufacturerPartNumber="SMBJ15A" footprint="smb" {...at(176.5, 102, 90)} {...jlc("C19077569")}
+    {/* ── Eingangsschutz ── (C-6/F-44: D260 quer vor J260, vorher 176,5/102 rot. 90 – Platz für J260 und M2-Bolzen) */}
+    <chip name="D260" manufacturerPartNumber="SMBJ15A" footprint="smb" {...at(176.3, 100.5, 0)} {...jlc("C19077569")}
       pinLabels={{ pin1: "K", pin2: "A" }}
       schPinArrangement={{ topSide: { pins: ["K"], direction: "left-to-right" }, bottomSide: { pins: ["A"], direction: "left-to-right" } }}
       schHeight={0.51} {...sch(-7, 3)} connections={{ K: VBUS, A: GND }} />
@@ -272,11 +274,12 @@ const UsbPdV5 = () => (
           SOA-NACHWEIS [AO] (AP-27 F-36), Kurven gelten für 1 in² 2-oz-Cu, T_A 25 °C, Einzelpuls, T_J ≤ 150 °C (Note F):
             Abb. 9 (SOA, V_GS ≤ −4,5 V) bei V_DS 12 V abgelesen: 1 ms ≈ 8,8 A (≈ 105 W), 10 ms ≈ 3,4 A (≈ 41 W),
               100 ms ≈ 1,1 A (≈ 13 W), DC ≈ 0,14 A. Gegenprobe Abb. 10 (Einzelpuls-Leistung): 1 ms 100 W, 10 ms ≈ 40 W,
-              100 ms ≈ 13 W – stimmt überein. Abb. 11: Einzelpuls r(5 ms) ≈ 0,025, r(10 ms) ≈ 0,033 → Z_th 1,9 / 2,5 K/W.
+              100 ms ≈ 13 W – stimmt überein. Abb. 11: Einzelpuls r(5 / 7,2 / 10 ms) ≈ 0,032 / 0,037 / 0,043 → Z_th 2,4 / 2,8 / 3,2 K/W
+              (C-6, AP-27 F-42: Prüferablesung; Gegenprobe Abb. 10: 125 K/39 W = 3,2 K/W bei 10 ms).
             Fall: P_Spitze 24 W, E 41–71 mJ, Dauer ≤ 7,2 ms. Ungünstig als Rechteck 24 W × 7,2 ms (173 mJ, > 2 × E):
-              ΔT_j ≤ 24 W · 2,3 K/W ≈ 55 K → bei T_A 50 °C (Gehäuse) T_j ≤ 105 °C < 150 °C. SOA bei 50 °C mit
-              (150 − 50)/125 = 0,8 abgewertet: 10-ms-Linie ≈ 33 W ≥ 24 W (Faktor 1,4, bezogen auf die echte Energie > 3).
-              Realistisch (E ≤ 71 mJ): ΔT_j ≈ 15–30 K. Kleineres Cu als 1 in² ändert Z_th im ms-Bereich kaum (Gehäuse dominiert).
+              ΔT_j ≤ 24 W · 2,8 K/W ≈ 67 K → bei T_A 50 °C (Gehäuse) T_j ≤ 117 °C < 150 °C. SOA bei 50 °C mit
+              (150 − 50)/125 = 0,8 abgewertet: 10-ms-Linie ≈ 31–33 W ≥ 24 W (Faktor ≈ 1,3, bezogen auf die echte Energie > 3).
+              Realistisch (E ≤ 71 mJ, abfallende Leistung): ΔT_j ≈ 20–35 K. Kleineres Cu als 1 in² ändert Z_th im ms-Bereich kaum (Gehäuse dominiert).
             Ergebnis: SOA belegt, Q280 passend. Kein TBD-VERIFY mehr.
           R_DS(on) bei V_GS −6,8 … −7,5 V [AO] Abb. 5 (I_D −14 A): typ. ≈ 11 mΩ (25 °C), ≈ 15 mΩ (125 °C); Grenzwert hochgerechnet
             11 · 11,5/9,5 ≈ 13,3 mΩ, obere Schranke 18,5 mΩ (Max. @ −4,5 V, |V_GS| ist größer). Warm (T_j ≤ 75 °C, Abb. 4 ≈ 1,2):
@@ -310,7 +313,7 @@ const UsbPdV5 = () => (
             C282 7,2 µF (−10 %, DC-Bias), OCXO_EN-Start 0,15 V (BAT54W-Rest), Q281-Schwelle 0,45 V, |V_GS(th)| min 1,3 V):
             Q281 leitet nach 24,6/29,0/46,7 ms (Rampe 11,5/19,8/54 ms), Q280 erreicht 1,3 V aus 0 V 46/42/26 ms nach
             Rampenende, mit Gate-Rest 0,6 V (D281-Klemmung + Kopplung, ungünstig addiert) 32/28/11 ms. Der MV89A liegt also
-            auch hier nie in der eFuse-Rampe. R283 43k statt 47k verschiebt diese Zeiten um < 0,2 ms.
+            auch hier nie in der eFuse-Rampe. R283 43k statt 47k verschiebt diese Zeiten um +0,1 … 0,23 ms (Simulation Prüfer, AP-27 F-45).
           D280 BAT54W statt 1N4148W: V_F bei µA ≈ 0,1–0,15 V statt 0,35–0,45 V – mit 1N4148W läge OCXO_EN nach dem
             Einbruch schon an der Q281-Schwelle. Sperrstrom ≤ 2 µA @ 25 V/25 °C (heiß ≈ 10 µA → +0,3 V an OCXO_EN, unkritisch).
           5-V-Quelle (kein 12-V-PDO): eFuse bleibt per UVLO aus, V12 = 0 → OCXO_EN 0, Q280 aus (MV89A stromlos).

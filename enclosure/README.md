@@ -37,7 +37,7 @@ Identität. Die STEP-Dateien taugen direkt für die 3D-Kollisionsprüfung gegen 
 | Teil | Druck-BBox [mm] | Druckorientierung | Funktion |
 |---|---|---|---|
 | `unterteil` | 207 × 124 × 82,6 | Boden auf dem Bett | Boden, Seitenwände, 4 Deckelsäulen, Nuten für Panels, Zuluftschlitze Zone O (Seitenwand 12 × 3,5 × 16 mm, Boden 3 × 20,7 × 4 mm), 6 Bohrungen für Metall-Abstandshalter |
-| `deckel` | 207 × 124 × 54 | Oberseite auf dem Bett | Deckel, Trennrippe Zone O ↔ H/D (x 97–99), 7 Abluftschlitze 4 × 48 mm über dem MV89A |
+| `deckel` | 207 × 124 × 54 | Oberseite auf dem Bett | Deckel, Trennrippe Zone O ↔ H/D (x 97–99), 7 Abluftschlitze 4 × 48 mm über dem MV89A (x 113–157 seit C-6), Schlitz für den optionalen Alu-Schirm (2 Rippen x 161–165,4, y 66–88,5, ab z 50) |
 | `frontplatte` | 203 × 81,2 × 3 | Innenseite auf dem Bett, Gravur oben | 3 LEDs (PWR, PPS, LOCK), SMA 1PPS, SMA 10 MHz |
 | `rueckplatte` | 203 × 81,2 × 3 | Innenseite auf dem Bett, Gravur oben | USB-C PD, Nano-USB-Panelbuchse, GPS-Schott-SMA, LM35-Kabel (optional), Aufdruck Netzteil |
 | `kammer_oben_aussen` | 89 × 81 × 31 | Deckfläche auf dem Bett | Außenschale der Haube, Senkungen für die Klemmschrauben, 4 Abstandsnoppen im Spalt |
@@ -74,8 +74,10 @@ muss in der V&V gemessen werden (O10).
 
 ## Montage
 
-1. **Abstandshalter:** 6 × M3 × 25 Messing (SW 5) von oben an die Platine schrauben: 4 Ecken + 2 MV89A-Löcher
-   (108/60, 172/60). An Loch **(4/106) ohne Unterlegscheibe** (Freischnitt Kammerecke).
+1. **Abstandshalter:** 6 × M3 × 25 Messing (SW 5) von oben an die Platine schrauben: 4 Ecken (H4 seit C-6 bei 181/87,
+   unter dem NEO-Modul) + 2 MV89A-Löcher (103/60, 167/60; C-6/F-39: MV89A −5 mm in x). NEO-Modul: 2 × M2-Bolzen 11 mm
+   (Innen/Innen, rund Ø 4 oder SW 4, Schlüsselfläche zur Seitenwand) an (167,95/104,63) und (182,95/104,63), M2 × 4 von unten
+   und durch die Modulbohrungen (AP-27 F-44). An Loch **(4/106) ohne Unterlegscheibe** (Freischnitt Kammerecke).
 2. **Folie:** Alu-Tape (0,05–0,1 mm) auf die vier Folienfelder (0,3 mm vertieft) der Innenschalen und auf deren
    Deckfläche kleben, glänzende Seite in den Spalt. Die Noppen der Außenschale drücken auf die Deckfläche.
    Die Zentrierrippen am Rand bleiben frei. Optional die Innenseite der Außenschale ebenfalls bekleben.
@@ -92,8 +94,11 @@ muss in der V&V gemessen werden (O10).
 5. **Einsetzen:** Platine mit Kammer und beiden Panels als Einheit senkrecht ins Unterteil absenken. Die Panels
    gleiten dabei in die Nuten (Seitenwand und Boden), die Abstandshalter landen auf den Bodenbohrungen.
    6 × M3 × 6 von unten durch den Boden.
-6. **MV89A:** Gewicht ≈ 100–150 g. Haltebügel aus Metall oder Kabelbinder über die Löcher (108/60) und
-   (172/60). **Kein PETG am MV89A** (Oberfläche 60–70 °C [A]).
+6. **MV89A:** Gewicht ≈ 100–150 g. Haltebügel aus Metall oder Kabelbinder über die Löcher (103/60) und
+   (167/60). **Kein PETG am MV89A** (Oberfläche 60–70 °C [A]).
+   **Option Strahlungsschirm** (AP-27 F-39, `NEO_SHIELD`): Alublech 0,5–1 mm, 22,5 × ≈ 49 mm (y 66–88,5, z 5,6–54,1),
+   vor dem Deckelaufsetzen in den Schlitz der zwei Deckelrippen bei x 163,2 stecken (hängt senkrecht im 5,45-mm-Spalt
+   MV89A ↔ NEO-Modul, 2,2 mm Luft zu beiden). Nicht mit Modul-GND verbinden. Nur nötig, wenn M3 > 45 °C am Modul ergibt.
 7. **Deckel** aufsetzen (Nuten fassen die Panel-Oberkanten, Trennrippe zwischen Kammer und MV89A) und mit
    4 × M3 × 8 ISO 7380 in die Gewindeeinsätze schrauben.
 8. 4 Gummifüße Ø 12 mm auf die Markierungsringe am Boden kleben.
@@ -116,6 +121,8 @@ muss in der V&V gemessen werden (O10).
 | 4 | Gummifuß Ø 12 mm, selbstklebend | Boden |
 | – | Alu-Tape 50 mm, 0,05–0,1 mm | Folienfelder Kammer |
 | 2 | Metallbügel oder Kabelbinder | MV89A-Halter |
+| 2 | Abstandsbolzen M2 × 11, Innen/Innen, Messing rund Ø 4 (oder SW 4) + 4 × M2 × 4 | NEO-Modul am SMA-Ende (F-44) |
+| 1 | Alublech 0,5–1 mm, ≈ 22,5 × 49 mm (optional) | Strahlungsschirm MV89A ↔ NEO (F-39) |
 
 ## Parameter anpassen (nach AP-40)
 
@@ -135,7 +142,7 @@ muss in der V&V gemessen werden (O10).
 | G-2 | Wandstärke (2500 Strahlen je Teil): Wand ≥ 1,6 mm, Boden/Deckel ≥ 1,2 mm | min 1,60 mm (Rippen/Folienfeld), Böden ≥ 2,0 mm |
 | G-3 | Luftspalt ≥ 5,0 mm (≤ 6,0) auf ≥ 90 %, Kontaktfläche ≤ 10 % | oben 92,9 % / 0,18 %, unten 90,9 % / 0,25 % (Rest: 1 mm unter den Schraubenköpfen) |
 | G-4 | 8 Pflicht-Ausschnitte + LM35 vorhanden, Kern frei (+0,5 mm radial), Überwurf ≥ 1 mm frei | alle frei |
-| G-5 | Platine, MV89A, Nano, NEO, Buchsen, Abstandshalter, Schraubenköpfe, Panel-Einbauteile ∩ Gehäuse = 0, ≥ 1 mm; MV89A ≥ 10 mm; Bohrbilder ± 0,3 mm | knappste 1,0 mm; MV89A 15 mm; Bohrbilder 0,00 mm |
+| G-5 | Platine, MV89A, Nano, NEO (+ M2-Bolzen, Alu-Schirm), Buchsen, Abstandshalter, Schraubenköpfe, Panel-Einbauteile ∩ Gehäuse = 0, ≥ 1 mm; MV89A ≥ 10 mm; Bohrbilder ± 0,3 mm | knappste 1,0 mm; MV89A 10,4 mm (Schirm-Rippen im Deckel, C-6; ohne Schirm 15 mm); Bohrbilder 0,00 mm |
 | G-6 | Überhänge > 45°: ≤ 1 cm² oder Brücke ≤ 10 mm | stützfrei |
 | Zusatz | Lüftung ≥ 640 mm² je Richtung, Kammerschraube, Kammermaße | Zuluft 920, Abluft 1344 mm²; Muttereingriff 2,3 mm |
 

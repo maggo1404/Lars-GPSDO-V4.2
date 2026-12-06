@@ -107,12 +107,16 @@ const ARRAY_SCH_QY = 2.8
  * („Heizarray unten zentriert“). Gilt für alle Heater-Teile; grobe Platzierung, Feinlayout in Phase D.
  */
 const V5_SHIFT = { x: 17.5, y: 37.5 } as const
-/** Montagelöcher v5 (ARCH 3e, Ecken). H1 bleibt auf GND. */
+/**
+ * Montagelöcher v5 (ARCH 3e, Ecken). H1 bleibt auf GND.
+ * C-6 (AP-27 F-44): H4 (181/106) → (181/87): die Ecke hinten rechts belegen jetzt der rechte M2-Bolzen des NEO-Moduls
+ * (182,95/104,63) und J260 (x 175,45). H4 liegt unter dem Modul (Schraubenkopf 3 mm ≪ 11 mm Modulhöhe).
+ */
 const MOUNTING_HOLES_V5 = [
   { name: "H1", x: 4, y: 4, conn: net.GND },
   { name: "H2", x: 181, y: 4 },
   { name: "H3", x: 4, y: 106 },
-  { name: "H4", x: 181, y: 106 },
+  { name: "H4", x: 181, y: 87 },
 ] as const
 
 export const HeaterSheet = ({ variant }: SheetProps) => {

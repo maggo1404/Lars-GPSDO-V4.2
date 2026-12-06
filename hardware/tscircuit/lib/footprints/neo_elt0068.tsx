@@ -31,6 +31,10 @@
  *        x: −6,35  −3,81  −1,27  +1,27  +3,81  +6,35   (Pin 1 = eckiges Pad, links vorn)
  *            Front (−y)
  *
+ * SEL-Lötbrücke (AP-27 F-41, Beschriftung „SEL“ neben der Stiftleiste): wählt UART/I²C (DDC) oder SPI an denselben Stiften
+ * (RX/MOSI, TX/MISO, SCL/CLK, SDA/CS). Diese Platine braucht UART (J7) + I²C (qErr, 0x42) → SEL auf UART/I²C prüfen (M2b).
+ * Befestigung (C-6/F-44): SMA-Ende mit 2 × M2-Abstandsbolzen 11 mm an den Modul-Eckbohrungen, s. ELT0068_MOUNT_HOLES.
+ *
  * Spiegelprobe vor dem ersten Stecken (Pflicht, Inbetriebnahme): Durchgang Modul-SMA-Gehäuse ↔ Modulstift an
  * Position „hinten rechts“ (= J6.12 GND). Bei gespiegelter Zeichnung läge GND vorn rechts (J6.11) oder hinten links (J6.2).
  */
@@ -46,8 +50,25 @@ export const elt0068PinPos = (pin: number) => ({
   y: pin % 2 === 1 ? -PITCH / 2 : PITCH / 2,
 })
 
-/** Modulumriss relativ zur J6-Mitte [ELT, M]: x −9,95…+9,05 (Lochfeld 0,45 mm zur Zeile-6-Seite versetzt), y −3,27…+32,73 */
-export const ELT0068_OUTLINE = { x0: -9.95, x1: 9.05, y0: -3.27, y1: 32.73 }
+/** Modulumriss relativ zur J6-Mitte [ELT, M]: x −9,95…+9,05 (Lochfeld 0,45 mm zur Zeile-6-Seite versetzt; Prüfer-Pixelmessung AP-27 Re-Test 5: 0,74 mm und Breite 18,2 mm – Zeichnung nicht maßhaltig, ±0,5 mm), y −3,27…+32,73 */
+const ELT0068_OUTLINE_X0 = -9.95
+const ELT0068_OUTLINE_X1 = 9.05
+const ELT0068_OUTLINE_Y1 = 32.73
+export const ELT0068_OUTLINE = { x0: ELT0068_OUTLINE_X0, x1: ELT0068_OUTLINE_X1, y0: -3.27, y1: ELT0068_OUTLINE_Y1 }
+
+/**
+ * Befestigungslöcher des Moduls am SMA-Ende (AP-27 F-44, C-6) relativ zur J6-Mitte: zwei Eckbohrungen im Modul
+ * (Foto Unterseite [ELT], in der Zeichnung nicht dargestellt), Mitte je ≈ 2,0 mm von der SMA-Kante und von der Längskante [M].
+ * Abstandsbolzen M2 × 11 mm Innen/Innen (Modulunterseite = Platinenoberseite + 8,5 mm Buchse J6 + 2,5 mm Stiftleisten-
+ * Kunststoff), rund Ø 4 oder SW 4; M2 × 4 von unten und oben. Platine: NPTH Ø 3,0 (Toleranz ±0,4 mm, Zeichnung ±0,5).
+ * TBD-VERIFY: Lochlage/Ø am realen Modul messen.
+ */
+export const ELT0068_MOUNT_HOLES = [
+  { x: ELT0068_OUTLINE_X0 + 2.0, y: ELT0068_OUTLINE_Y1 - 2.0 },
+  { x: ELT0068_OUTLINE_X1 - 2.0, y: ELT0068_OUTLINE_Y1 - 2.0 },
+] as const
+export const ELT0068_MOUNT_HOLE_D = 3.0
+export const ELT0068_STANDOFF_H = 11.0
 
 export const Elt0068SocketFootprint = () => (
   <footprint>

@@ -277,6 +277,7 @@ def check_g5(parts):
     env = E.envelopes()
     allowed_contact = {("board", n) for n in parts if n.startswith("kammer_")}
     allowed_contact |= {(e, "unterteil") for e in env if e.startswith("standoff_")}
+    allowed_contact |= {("neo_shield", "deckel")}       # Schirmblech steckt im Deckelschlitz (0,2 mm Spiel)
     worst = []
     fails = []
     for en, es in env.items():

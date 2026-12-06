@@ -35,7 +35,7 @@
 import { Fragment } from "react"
 import { fromKicadPos, type SheetProps } from "../lib/config"
 import { NanoSocketFootprint } from "../lib/footprints/controller_nano"
-import { Elt0068SocketFootprint } from "../lib/footprints/neo_elt0068"
+import { ELT0068_MOUNT_HOLE_D, ELT0068_MOUNT_HOLES, Elt0068SocketFootprint } from "../lib/footprints/neo_elt0068"
 
 type Side = { bottom?: boolean }
 /** KiCad/IPC-Koordinate (x, y wie .pos/IPC: y negativ) → Board-Props */
@@ -107,8 +107,14 @@ const NETS: Record<string, string[]> = {
  *   (J7, wie V4.2 nicht an den Nano), J6.4 SCL / J6.6 SDA → NEO_SCL/NEO_SDA (3,3-V-Seite des Pegelwandlers),
  *   J6.10 TIMEPULSE → PPS, J6.12 GND; J6.5 EXTINT1, J6.7/8 USB D+/D−, J6.9 EXTINT0, J6.11 TIMEPULSE2 offen.
  * I²C-Pegelwandler (AP-27 F-11, C-5): 2 × BSS138 (Q250 SDA, Q251 SCL), Standard-Bidirektionalschaltung (Gate an 3,3 V,
- *   Source = 3,3-V-Seite NEO, Drain = 5-V-Seite Nano A4/A5 + J205). 3,3-V-Referenz: Nano-Pin 3V3 (A1.17, in V4.2 frei) –
- *   Last nur die Pull-ups R250/R251 10k (≤ 0,33 mA je Leitung bei low, im Mittel ≪ 0,1 mA) + C250 100 nF.
+ *   Source = 3,3-V-Seite NEO, Drain = 5-V-Seite Nano A4/A5 + J205). 3,3-V-Referenz (C-6, AP-27 F-40): eigenes Netz NEO_3V3
+ *   aus VCC_NEO über U250 XC6206P332MR-G (LCSC C5446, basic, SOT-23, Vin ≤ 6 V, 200 mA, Iq ≈ 1 µA; Pinout pcbparts
+ *   jlc_get_pinout C5446 / EasyEDA: 1 = GND, 2 = VOUT, 3 = VIN, Pads 1/2 auf einer Seite wie Footprinter `sot23`),
+ *   C251 1 µF am Eingang, C252 1 µF am Ausgang (Torex-Datenblatt: C_IN/C_L 1 µF Keramik) + C250 100 nF an den Gates.
+ *   Modul und Referenz schalten gemeinsam (VCC_NEO aus U9): Läuft nur der Nano per USB, ist NEO_3V3 = 0 → keine
+ *   Rückspeisung über R250/R251, BSS138 sperrt (Body-Diode Source→Drain in Sperrrichtung). Klon-unabhängig (CH340-3V3 frei).
+ *   Nano-3V3 (A1.17) bleibt wie V4.2 unbeschaltet. Last ≤ 0,66 mA (beide Leitungen low) + 1 µA.
+ *   SEL-Lötbrücke des ELT0068 (UART/I²C ↔ SPI, AP-27 F-41) muss auf UART/I²C stehen (Prüfung M2b, docs/03 §3).
  *   5-V-Seite: R252/R253 4k7 nach VCC_LOGIC (gelten auch für externe Teilnehmer an J205).
  */
 const J6_NC = ["J6.pin5", "J6.pin7", "J6.pin8", "J6.pin9", "J6.pin11"]
@@ -116,16 +122,18 @@ const NETS_V5: Record<string, string[]> = {
   ...Object.fromEntries(
     Object.entries(NETS).map(([n, pins]) => [n, pins.filter((p) => !p.startsWith("J9.") && !p.startsWith("J6."))]),
   ),
-  VCC_NEO: ["J6.pin2"],
+  VCC_NEO: ["J6.pin2", "U250.pin3", "C251.pin1"], // C-6: Eingang LDO U250 (NEO_3V3)
   NEO_RX: ["J6.pin1", "J7.pin3"],
   NEO_TX: ["J6.pin3", "J7.pin2"],
   PPS: [...NETS.PPS.filter((p) => !p.startsWith("J6.")), "J6.pin10"],
-  GND: [...NETS.GND.filter((p) => !p.startsWith("J6.") && !p.startsWith("J9.")), "J6.pin12", "C250.pin2"],
+  GND: [...NETS.GND.filter((p) => !p.startsWith("J6.") && !p.startsWith("J9.")), "J6.pin12", "C250.pin2",
+    "U250.pin1", "C251.pin2", "C252.pin2"],
   V12_OK: ["A1.pin5"], // D2 ← Teiler 100k/68k (usbpd.tsx)
   I2C_SDA: ["A1.pin23", "Q250.pin3", "R252.pin2"], // A4 → J205, 5-V-Seite Pegelwandler
   I2C_SCL: ["A1.pin24", "Q251.pin3", "R253.pin2"], // A5 → J205, 5-V-Seite Pegelwandler
   VCC_LOGIC: [...NETS.VCC_LOGIC, "R252.pin1", "R253.pin1"],
-  NANO_3V3: ["A1.pin17", "Q250.pin1", "Q251.pin1", "R250.pin1", "R251.pin1", "C250.pin1"], // Nano 3V3 (Referenz)
+  // C-6 (AP-27 F-40): 3,3-V-Referenz aus VCC_NEO über U250 XC6206P332MR (statt Nano-3V3; A1.17 wieder frei wie V4.2)
+  NEO_3V3: ["U250.pin2", "C252.pin1", "Q250.pin1", "Q251.pin1", "R250.pin1", "R251.pin1", "C250.pin1"],
   NEO_SDA: ["J6.pin6", "Q250.pin2", "R250.pin2"],
   NEO_SCL: ["J6.pin4", "Q251.pin2", "R251.pin2"],
 }
@@ -141,8 +149,8 @@ const V5_PLACE: Record<string, [number, number, number]> = {
   U13: [72, 42, 0], C36: [68, 50, 90], C37: [71, 50, 90], C38: [74, 50, 90], FB6: [69, 35, 0],
   U12: [82, 42, 0], C39: [78, 50, 90], C40: [81, 50, 90], C41: [84, 50, 90], FB7: [83, 35, 0], R92: [78, 35, 0],
   D7: [60, 42, 0], C43: [60, 37, 0], R86: [60, 47, 90], R87: [57, 47, 90],
-  // Zone O – U14 unter dem MV89A (Mitte 140/60), Versorgung daneben
-  U14: [140, 60, 0], R90: [135, 56, 90], C46: [145, 56, 90], C47: [145, 64, 90],
+  // Zone O – U14 unter dem MV89A (Mitte 135/60 seit C-6/F-39, vorher 140/60 → alle −5 mm in x), Versorgung daneben
+  U14: [135, 60, 0], R90: [130, 56, 90], C46: [140, 56, 90], C47: [140, 64, 90],
   // Zone IO – J5 (LM35 extern) mit Versorgung
   J5: [178, 22, 0], R94: [171, 22, 90], C2: [171, 17, 90], C3: [174, 17, 90],
   // NEO ELT0068 liegend rechts neben dem MV89A (C-5): J6-Mitte (175,9/73,9), Modul x 165,95–184,95 / y 70,6–106,6,
@@ -150,11 +158,14 @@ const V5_PLACE: Record<string, [number, number, number]> = {
   J6: [175.9, 73.9, 0], J7: [140, 104, 0],
   Q250: [170, 80.5, 0], Q251: [170, 85, 0], R250: [174, 80.5, 90], R251: [174, 85, 90],
   R252: [177, 80.5, 90], R253: [177, 85, 90], C250: [180.5, 80.5, 90],
+  // C-6 (AP-27 F-40): eigene 3,3-V-Referenz NEO_3V3 aus VCC_NEO, unter dem Modul hinter den Pegelwandlern
+  U250: [170, 88.5, 0], C251: [174, 88.6, 90], C252: [176.5, 88.6, 90],
 }
 
 /** LCSC laut production/jlcpcb/parts_selection.csv (nur v5). */
 const V5_LCSC: Record<string, string> = {
   A1: "C2932676", J6: "C541855",
+  U250: "C5446", C251: "C28323", C252: "C28323",
   Q250: "C7420339", Q251: "C7420339", R250: "C17414", R251: "C17414", R252: "C17673", R253: "C17673", C250: "C49678", J2: "C2337", J5: "C2337", J7: "C2337", J8: "C2337", J10: "C2337",
   U12: "C5440882", U13: "C6542", U14: "C129975", D7: "C37704", FB6: "C1017", FB7: "C1017",
   R1: "C4275", R2: "C4275", R88: "C4275", R89: "C4275", R83: "C4310", R84: "C17408", R85: "C17408", R92: "C17408",
@@ -172,6 +183,8 @@ const J6_V5_PINS = {
   pin1: "RX", pin2: "V5", pin3: "TX", pin4: "SCL", pin5: "EXTINT1", pin6: "SDA",
   pin7: "USB_DP", pin8: "USB_DM", pin9: "EXTINT0", pin10: "TIMEPULSE", pin11: "TIMEPULSE2", pin12: "GND",
 } as const
+/** XC6206P332MR-G SOT-23 (LCSC C5446, pcbparts jlc_get_pinout/EasyEDA): 1 = GND, 2 = VOUT, 3 = VIN */
+const XC6206_PINS = { pin1: "GND", pin2: "VOUT", pin3: "VIN" } as const
 /** BSS138 SOT-23 (LCSC C7420339, EasyEDA-Symbol): 1 = G, 2 = S, 3 = D */
 const BSS138_PINS = { pin1: "G", pin2: "S", pin3: "D" } as const
 
@@ -292,6 +305,22 @@ export const ControllerSheet = ({ variant }: SheetProps) => {
         schSectionName="CTRL_IO" schX={-5} schY={-15} schRotation={90} />
       <capacitor name="C250" capacitance="100nF" footprint="0805" {...at("C250", atK(0, 0, 0))}
         schSectionName="CTRL_IO" schX={-13} schY={-13.5} schRotation={270} />
+      {/* C-6 (F-40): 3,3-V-LDO für die Pegelwandler-Referenz NEO_3V3 (Pinout C5446: 1 GND, 2 VOUT, 3 VIN) */}
+      <chip name="U250" manufacturerPartNumber="XC6206P332MR-G" footprint="sot23" pinLabels={XC6206_PINS}
+        {...at("U250", atK(0, 0, 0))} schSectionName="CTRL_IO" schX={-16} schY={-12} />
+      <capacitor name="C251" capacitance="1uF" footprint="0805" {...at("C251", atK(0, 0, 0))}
+        schSectionName="CTRL_IO" schX={-18.5} schY={-13.5} schRotation={270} />
+      <capacitor name="C252" capacitance="1uF" footprint="0805" {...at("C252", atK(0, 0, 0))}
+        schSectionName="CTRL_IO" schX={-14.5} schY={-15} schRotation={270} />
+      {/* F-44: Modul ELT0068 am SMA-Ende mit 2 × M2-Abstandsbolzen (11 mm, Innen/Innen) an seinen Eckbohrungen festgelegt.
+          Lage [ELT-Foto, M]: je 2,0 mm von Rück- und Seitenkante des Moduls → (167,95/104,63) und (182,95/104,63).
+          Zeichnung nicht maßhaltig (±0,5 mm) → NPTH Ø 3,0 mm statt 2,2 mm (M2 mit ±0,4 mm Spiel). TBD-VERIFY am realen
+          Modul (Lochabstand, Kantenabstand) vor Layout-Freeze. Kein Kupfer im Umkreis (NPTH, ohne Ref, README Punkt 12). */}
+      {ELT0068_MOUNT_HOLES.map((h) => (
+        <Fragment key={`neoh${h.x}`}>
+          <hole pcbX={V5_PLACE.J6[0] + h.x} pcbY={V5_PLACE.J6[1] + h.y} diameter={`${ELT0068_MOUNT_HOLE_D}mm`} />
+        </Fragment>
+      ))}
     </>}
     <pinheader name="J7" pinCount={3} pitch="2.54mm" footprint="pinrow3" manufacturerPartNumber="NEO Serial"
       {...at("J7", atK(130.048, -151.13, 90))} schSectionName="CTRL_IO" schX={-14} schY={-8} />

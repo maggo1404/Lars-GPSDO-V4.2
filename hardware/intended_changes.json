@@ -752,37 +752,28 @@
       "reason": "J6.12 -> GND. C-5, AP-27 F-11/O13: J6 = 2x6-Buchse ELT0068 (Pinnummern lib/footprints/neo_elt0068.tsx)"
     },
     {
-      "id": "CHG-IO-49",
-      "type": "add_net",
-      "net": "NANO_3V3",
-      "pins": [
-        "A1.17"
-      ],
-      "reason": "Nano 3V3 (in V4.2 frei) = Gate-/Pull-up-Referenz des I2C-Pegelwandlers (C-5, AP-27 F-11)"
-    },
-    {
       "id": "CHG-IO-50",
       "type": "add_part",
       "ref": "Q250",
-      "reason": "BSS138 Pegelwandler SDA (Gate 3V3, Source NEO_SDA, Drain I2C_SDA) (C-5, AP-27 F-11)"
+      "reason": "BSS138 Pegelwandler SDA (Gate NEO_3V3, Source NEO_SDA, Drain I2C_SDA) (C-5, AP-27 F-11)"
     },
     {
       "id": "CHG-IO-51",
       "type": "add_part",
       "ref": "Q251",
-      "reason": "BSS138 Pegelwandler SCL (Gate 3V3, Source NEO_SCL, Drain I2C_SCL) (C-5, AP-27 F-11)"
+      "reason": "BSS138 Pegelwandler SCL (Gate NEO_3V3, Source NEO_SCL, Drain I2C_SCL) (C-5, AP-27 F-11)"
     },
     {
       "id": "CHG-IO-52",
       "type": "add_part",
       "ref": "R250",
-      "reason": "10k Pull-up NEO_SDA nach NANO_3V3 (C-5, AP-27 F-11)"
+      "reason": "10k Pull-up NEO_SDA nach NEO_3V3 (C-5, AP-27 F-11; C-6/F-40: Referenz NEO_3V3 aus U250 statt Nano-3V3)"
     },
     {
       "id": "CHG-IO-53",
       "type": "add_part",
       "ref": "R251",
-      "reason": "10k Pull-up NEO_SCL nach NANO_3V3 (C-5, AP-27 F-11)"
+      "reason": "10k Pull-up NEO_SCL nach NEO_3V3 (C-5, AP-27 F-11; C-6/F-40: Referenz NEO_3V3 aus U250 statt Nano-3V3)"
     },
     {
       "id": "CHG-IO-54",
@@ -800,7 +791,25 @@
       "id": "CHG-IO-56",
       "type": "add_part",
       "ref": "C250",
-      "reason": "100 nF Abblockung NANO_3V3 am Pegelwandler (C-5, AP-27 F-11)"
+      "reason": "100 nF Abblockung NEO_3V3 am Pegelwandler (C-5, AP-27 F-11; C-6/F-40: Netz NEO_3V3 statt NANO_3V3)"
+    },
+    {
+      "id": "CHG-IO-57",
+      "type": "add_part",
+      "ref": "U250",
+      "reason": "XC6206P332MR-G (C5446) 3,3-V-LDO aus VCC_NEO → NEO_3V3 = Gate-/Pull-up-Referenz des I2C-Pegelwandlers statt Nano-3V3; A1.17 wieder frei wie V4.2 (C-6, AP-27 F-40: keine Rückspeisung ins unversorgte Modul, Klon-unabhängig)"
+    },
+    {
+      "id": "CHG-IO-58",
+      "type": "add_part",
+      "ref": "C251",
+      "reason": "1 µF Eingang U250 an VCC_NEO (Torex-Datenblatt C_IN 1 µF) (C-6, AP-27 F-40)"
+    },
+    {
+      "id": "CHG-IO-59",
+      "type": "add_part",
+      "ref": "C252",
+      "reason": "1 µF Ausgang U250 an NEO_3V3 (Torex-Datenblatt C_L 1 µF Keramik) (C-6, AP-27 F-40)"
     }
   ],
   "_examples": [

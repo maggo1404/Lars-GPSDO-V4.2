@@ -2,7 +2,7 @@
 
 Versionen (gepinnt in `package.json`): **tscircuit 0.0.3313**, **@tscircuit/cli 0.1.2497** (`tsci`),
 intern @tscircuit/core 0.0.2499, @tscircuit/footprinter 0.0.451, circuit-json-to-gerber 0.0.123.
-Node ≥ 20 (getestet mit Node 22.23.5, npm 10.9.9). Stand 2026-12-06 (C-5).
+Node ≥ 20 (getestet mit Node 22.23.5, npm 10.9.9). Stand 2026-12-06 (C-6).
 
 ```
 index.tsx                 Top-Level: <board>, bindet je Sheet eine <group> ein, Variante v42|v5
@@ -141,9 +141,16 @@ Modul liegend, Bauteilseite oben, SMA zur Rückwand; J6-Mitte (175,9/73,9), Modu
 | 9 | EXTINT0 | offen | | 10 | TIMEPULSE | `PPS` |
 | 11 | TIMEPULSE2 | offen | | 12 | GND | `GND` |
 
-I²C (AP-27 F-11): Pegelwandler Q250/Q251 BSS138 (C7420339) zwischen `NEO_SDA/SCL` (3,3 V, R250/R251 10k nach `NANO_3V3` =
+I²C (AP-27 F-11): Pegelwandler Q250/Q251 BSS138 (C7420339) zwischen `NEO_SDA/SCL` (3,3 V, R250/R251 10k nach `NEO_3V3` =
+U250 XC6206P332MR-G (C5446) aus `VCC_NEO`, C251/C252 1 µF – C-6/AP-27 F-40; Nano-3V3 A1.17 wieder frei; vorher `NANO_3V3` =
 Nano-Pin 3V3, A1.17) und `I2C_SDA/SCL` (5 V, Nano A4/A5, J205, R252/R253 4k7 nach `VCC_LOGIC`). J205 bleibt 5-V-Erweiterung.
 v42 behält die 1×5-Buchse (Regression unverändert).
+
+C-6 (AP-27 F-39/F-41/F-44): MV89A (U200) samt Halterlöchern (NPTH Ø 3,2 bei 103/60, 167/60), U14/R90/C46/C47, TP1 und der
+Abschluss-/Squarer-Reihe um 5 mm nach −x (`MV89A_PLACEMENT_V5`, Mitte 135/60) → Spalt MV89A ↔ Modul 5,45 mm. Das Modul wird
+am SMA-Ende mit 2 × M2-Abstandsbolzen 11 mm an seinen Eckbohrungen gehalten (`ELT0068_MOUNT_HOLES`, NPTH Ø 3,0 bei
+167,95/104,63 und 182,95/104,63, Lage aus dem Foto, TBD-VERIFY); dafür J260 → x 175,45, D260 → (176,3/100,5) quer,
+H4 → (181/87). SEL-Lötbrücke des Moduls muss auf UART/I²C stehen (M2b). `<hole>` ohne Ref erscheinen nicht in der Netzliste.
 
 ## SOIC-8 (AP-27 F-37)
 

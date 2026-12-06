@@ -38,8 +38,10 @@ BOARD_T = 1.6            # z
 BOARD_TOP = BOARD_T      # z der Bestückseite
 
 # Montagelöcher M3, Ø 3,2 mm  [ARCH 3e]
-HOLES_CORNER = [(4.0, 4.0), (181.0, 4.0), (4.0, 106.0), (181.0, 106.0)]
-HOLES_MV89A = [(108.0, 60.0), (172.0, 60.0)]      # Haltebügel MV89A
+# C-6 (AP-27 F-44): H4 (181/106) → (181/87) – Ecke hinten rechts belegen M2-Bolzen NEO und J260 (sheets/heater.tsx)
+HOLES_CORNER = [(4.0, 4.0), (181.0, 4.0), (4.0, 106.0), (181.0, 87.0)]
+# C-6 (AP-27 F-39): MV89A + Halter 5 mm nach −x (vorher 108/60, 172/60), lib/mv89a_params.ts MV89A_PLACEMENT_V5
+HOLES_MV89A = [(103.0, 60.0), (167.0, 60.0)]      # Haltebügel MV89A
 HOLES_CHAMBER = [(10.5, 28.5), (89.5, 28.5), (10.5, 99.5), (89.5, 99.5)]
 HOLE_D_BOARD = 3.2
 
@@ -131,7 +133,7 @@ CH_CABLE_X_OUT = 40.0        # x der Kerbe in der Außenschale (Vorderseite)
 # ---------------------------------------------------------------------------
 # Zone O – MV89A belüftet  [ARCH 3a, 3d, 3e], [REQ N8, N10]
 # ---------------------------------------------------------------------------
-MV89A_X0, MV89A_Y0 = 114.5, 34.5   # [ARCH 3e]
+MV89A_X0, MV89A_Y0 = 109.5, 34.5   # [ARCH 3e], C-6/F-39: Mitte 135/60 (vorher 114,5 → Mitte 140/60)
 MV89A_SIZE = (51.0, 51.0, 38.0)    # [DS via ARCH 3a]
 MV89A_MIN_WALL_DIST = 10.0         # Nutzer-Vorgabe ≥ 10 mm zu jeder PETG-Fläche
 # Trennrippe Zone O ↔ H/D vom Deckel bis knapp über die Platine [ARCH 3d]
@@ -148,7 +150,7 @@ VENT_FLOOR_X = (187.0, 191.0)      # Bodenschlitze zwischen Platinenkante und Wa
 VENT_FLOOR_Y = (25.0, 95.0)
 VENT_FLOOR_SEG = 3                 # in 3 Segmente geteilt (Steifigkeit)
 VENT_OUT_SLOT_W = 4.0              # Deckelschlitze über dem MV89A ("oben raus")
-VENT_OUT_X = (118.0, 162.0)
+VENT_OUT_X = (113.0, 157.0)        # C-6: mit dem MV89A −5 mm (vorher 118–162)
 VENT_OUT_Y = (36.0, 84.0)
 VENT_OUT_PITCH = 6.0
 
@@ -196,7 +198,7 @@ PANEL_IO = {
     "LED_LOCK":  ("front", 54.0, 30.0, "led"),
     "PPS":       ("front", 125.0, None, "pps"),     # z aus Bauform
     "SMA_10MHZ": ("front", 160.0, SMA_BOARD_AXIS_Z, "sma"),
-    "USB_C":     ("back", 112.0, USBC_AXIS_Z, "usbc"),
+    "USB_C":     ("back", 175.45, USBC_AXIS_Z, "usbc"),  # J260-Mitte aus circuit.json (C-6/F-43/F-44, vorher 112)
     "GPS_SMA":   ("back", 174.7, BOARD_TOP + 15.8, "gps"),   # Achse Modul-SMA ELT0068 [ELT, M] (C-5)
     "NANO_USB":  ("back", 50.0, 42.0, "nano_usb"),
     "LM35":      ("back", 80.0, 42.0, "cable"),     # J5, optional [ARCH 3c]
@@ -238,14 +240,36 @@ ENVELOPES = {
     # Regelkern in der Kammer (Höhe ≤ 20 mm) und Heizarray unten
     "chamber_parts": (16.0, 34.0, BOARD_TOP, 84.0, 94.0, BOARD_TOP + 20.0),
     "heater_array": (27.5, 44.0, -5.0, 72.5, 84.0, 0.0),
-    # Zone P/IO allgemein (Elkos, TO-252, ACT244 …)
-    "zone_p": (101.0, 90.0, BOARD_TOP, 185.0, 99.0, BOARD_TOP + 12.0),
+    # Zone P/IO allgemein (Elkos, TO-252, ACT244 …). C-6 (F-43): zone_p endet vor dem NEO-Modul (x ≤ 165,0); unter dem
+    # Modul nur flache SMD (SOT-23, 0805/1206, SMB D260 2,3 mm, ESSOP-10 U260, Schraubenkopf H4) → zone_p_neo ≤ 3,5 mm.
+    "zone_p": (101.0, 90.0, BOARD_TOP, 165.0, 99.0, BOARD_TOP + 12.0),
+    "zone_p_neo": (166.0, 77.0, BOARD_TOP, 185.0, 102.0, BOARD_TOP + 3.5),
     "zone_io": (101.0, 6.0, BOARD_TOP, 185.0, 28.0, BOARD_TOP + 10.0),
     # Steckverbinder auf der Platine (Körper, ohne Gewinde)
     "sma_pps_body": (121.8, 0.0, BOARD_TOP, 128.2, 8.0, BOARD_TOP + 6.4),
     "sma_10m_body": (156.8, 0.0, BOARD_TOP, 163.2, 8.0, BOARD_TOP + 6.4),
-    "usbc_body": (107.5, 102.5, BOARD_TOP, 116.5, 110.5, BOARD_TOP + 3.3),
+    # J260 bei x 175,45 (C-6/F-43/F-44), Körper 8,94 mm breit (USB-C-Receptacle)
+    "usbc_body": (170.98, 102.5, BOARD_TOP, 179.92, 110.5, BOARD_TOP + 3.3),
 }
+
+# NEO-Modul ELT0068: 2 × M2-Abstandsbolzen 11 mm (rund Ø 4 bzw. SW 4, Schlüsselfläche zur Seitenwand) an den Modullöchern
+# am SMA-Ende (AP-27 F-44, C-6), Platine NPTH Ø 3,0 – Lage aus lib/footprints/neo_elt0068.tsx ELT0068_MOUNT_HOLES [ELT-Foto, M]
+NEO_HOLES = [(167.95, 104.63), (182.95, 104.63)]
+NEO_STANDOFF_D = 4.0
+NEO_STANDOFF_H = 11.0      # = Modulunterseite über Bestückseite (J6 H8,5 + Stiftleisten-Kunststoff 2,5)
+
+# Option Strahlungsschirm MV89A ↔ NEO (AP-27 F-39): Alublech 0,5–1 mm, senkrecht im Spalt MV89A (x ≤ 160,5) ↔ Modul
+# (x ≥ 165,95), hängt in einem Schlitz aus zwei Rippen an der Deckelunterseite (kein PETG am MV89A: Rippen erst ab
+# z ≥ MV89A-Oberkante + 10 mm). Blech nicht auf Modul-GND klemmen, Unterkante 4 mm über der Bestückseite (Teile ≤ 1,6 mm).
+# NEO_SHIELD = False: Schlitz entfällt (Modul nur im Zuluftstrom). Prüfung: Hüllkörper "neo_shield" in G-5.
+NEO_SHIELD = True
+NEO_SHIELD_X = 163.2       # Blechmitte (Mitte des 5,45-mm-Spalts)
+NEO_SHIELD_T = 1.0         # maximale Blechdicke (0,5 mm passt mit Alu-Klebeband als Beilage)
+NEO_SHIELD_CLEAR = 0.2     # Spiel je Seite im Schlitz
+NEO_SHIELD_Y = (66.0, 88.5)          # deckt die Modulflanke y 70,6–85,5 (MV89A-Seite) + Rand; vor zone_p (y 90)
+NEO_SHIELD_Z0 = BOARD_TOP + 4.0      # Blechunterkante
+NEO_SHIELD_RIB_T = 1.6               # Rippenstärke (= MIN_WALL)
+NEO_SHIELD_RIB_Z0 = BOARD_TOP + MV89A_SIZE[2] + 10.4   # Rippen-Unterkante ≥ 10 mm über MV89A-Oberkante (Nutzer ≥ 10 mm)
 # Schraubenköpfe DIN 912 M3 (Ø 5,5 × 3) auf den Board-Ecklöchern, ohne Scheibe
 SCREW_HEAD_D = 5.5
 SCREW_HEAD_H = 3.0

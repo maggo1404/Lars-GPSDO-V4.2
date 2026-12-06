@@ -1,6 +1,6 @@
 # GPSDO V4.2 → V5: Systemarchitektur
 
-Stand 2026-12-06, **Rev. C.3** (Änderungshistorie am Ende) · Rolle: Systemarchitekt · Grundlage: `docs/00_requirements.md` inkl. N1–N12.
+Stand 2026-12-06, **Rev. C.4** (Änderungshistorie am Ende) · Rolle: Systemarchitekt · Grundlage: `docs/00_requirements.md` inkl. N1–N12.
 
 **Quellen**
 - Schaltplan-PNGs (OCXO, Heater, DAC, Controller, Power).
@@ -119,8 +119,9 @@ Status: **=** bleibt (nur umbenannt), **Δ** geändert, **−** entfällt, **+**
 | `NET-(Q1-G)` | Q1–Q9.1, R21.2, TP3 | `HTR_GATE` | Δ, Via zur Rückseite (Q_INH entfällt seit Rev. C) |
 | `NET-(R22-PAD2)` … `NET-(Q9-S)` (45 Netze) | 9 Heizstränge | `HTR_S{1..9}_{A..F}` | = (Rückseite) |
 | `NANO?TX/RX`, `NEO?TX/RX`, `RESET`, `ET-(J10-PIN_2)` | A1.1/2–J8; J6.3/4–J7; A1.3–J10.1; J10.2–C44 | `NANO_TX/RX`, `NEO_TX/RX`, `NANO_RESET`, `RESET_C` | Δ J6 wird 2×6 (ELT0068, C-5): `NEO_TX` = J6.3, `NEO_RX` = J6.1, `VCC_NEO` = J6.2, GND = J6.12, `PPS` = J6.10 |
-| unbeschaltete Nano-Pins | +5C, AREF, 3V3, D2, D3, D4, D6, D11, A4–A7 | – | Δ D2 → `V12_OK`, A4/A5 → `I2C_SDA/SCL` (J_I2C + Pegelwandler), 3V3 → `NANO_3V3` (Pegelwandler-Referenz, C-5); D4/A6/+5C bleiben frei (N12) |
+| unbeschaltete Nano-Pins | +5C, AREF, 3V3, D2, D3, D4, D6, D11, A4–A7 | – | Δ D2 → `V12_OK`, A4/A5 → `I2C_SDA/SCL` (J_I2C + Pegelwandler), 3V3 bleibt frei wie V4.2 (C-6/F-40: Pegelwandler-Referenz jetzt `NEO_3V3` aus U250); D4/A6/+5C bleiben frei (N12) |
 | – (neu, C-5) | J6.4/6, Q250/Q251 (BSS138), R250/R251 10k, R252/R253 4k7, C250 | `NEO_SDA`, `NEO_SCL` | + I²C-Pegelwandler 3,3 V ↔ 5 V (AP-27 F-11) |
+| – (neu, C-6) | U250 XC6206P332MR (C5446) VIN = `VCC_NEO`, C251/C252 1 µF, Gates Q250/Q251, R250/R251, C250 | `NEO_3V3` | + eigene 3,3-V-Referenz aus VCC_NEO (AP-27 F-40) |
 | neu | USB-C, CH224A, eFuse | `VBUS`, `CC1`, `CC2`, `PD_CFG1`, `PD_PG`, `EFUSE_*` | + |
 | neu | Abschluss/Puffer/Squarer | `RF_TAP_BUF`, `RF_SMA`, `RF_SQ_IN`, `SQ_MID`, `V12_RF` | + |
 | neu | PPS-Treiber, LEDs | `PPS_BUF`, `PPS_OUT`, `LED_PWR_G_A`, `LED_PWR_R_A/K`, `LED_PPS_K` | + |
@@ -169,7 +170,7 @@ Weiter gelten als [Q-BT]: intern L4940V10, Außenofen ca. 80 °C, Innenofen ca. 
 - Bohrung 1,3 mm, Pad 2,3 mm. Bestückdruck: Umriss 51 × 51 mit Pinnamen. Das Gehäuse steht flach auf, U14 (SOT-23, 1,1 mm) braucht deshalb eine Ausfräsung oder wird neben das Gehäuse gesetzt [M: Ist der Boden plan? Gibt es Abstandsnoppen?].
 - **BLOCKER O2 – Drehsinn:** Ob die Reihenfolge Us→GND→RF→Uin in der Draufsicht im oder gegen den Uhrzeigersinn läuft, lässt sich aus der Untersicht nicht sicher ableiten. Bei falscher Spiegelung läge Us auf RF.
   Prüfung am Bauteil: Pinbeschriftung im Boden lesen, Durchgang GND↔Gehäuse messen, Abstände per Messschieber, Uref im Betrieb ≈ 5 V, RF am Oszilloskop. Das Ergebnis geht in `lib/mv89a_params.ts`.
-- Das Gehäuse wiegt geschätzt [A] 100–150 g. Deshalb kommt links und rechts neben das Gehäuse je ein M3-Loch für einen Haltebügel oder Kabelbinder.
+- Das Gehäuse wiegt geschätzt [A] 100–150 g. Deshalb kommt links und rechts neben das Gehäuse je ein M3-Loch für einen Haltebügel oder Kabelbinder (C-6: (103/60) und (167/60), NPTH Ø 3,2 in `sheets/ocxo.tsx`, Lage aus `MV89A_PLACEMENT_V5`).
 
 **Versorgung**
 - V12 → **Q280 AO4407C** (High-Side-P-FET, C-PWR-4/F-28: MV89A erst nach dem eFuse-Anlauf, Schaltung 3b) → `OCXO_SW`
@@ -259,8 +260,8 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
   - **Zuschaltereignis:** I_eFuse ≤ **2,46 A** (schnelle Ecke, mit C281-DC-Bias ≈ 2,5 A; typ. 2,27 A) < I_LIM min 2,93 A, kein
     ITIMER-Ablauf, U261 ≈ 0,27 W für ≤ 7 ms; Q280 21–71 mJ, P_Spitze 5–24 W (MV89A ohmsch … Konstantstrom).
   - **Q280 gegen Datenblatt [AO] (F-36 erledigt):** SOA Abb. 9 bei 12 V: 10 ms ≈ 3,4 A (≈ 41 W), 1 ms ≈ 8,8 A; Abb. 10/11:
-    Z_th(5/10 ms) ≈ 1,9/2,5 K/W. Rechteck-Ersatz 24 W × 7,2 ms (> 2 × Energie): ΔT_j ≤ 55 K → T_j ≤ 105 °C bei T_A 50 °C;
-    SOA bei 50 °C (× 0,8) ≈ 33 W ≥ 24 W. R_DS(on) bei −6,8 V typ. 11 mΩ, warm ≤ 16 mΩ. V_GS(th) −1,3/−1,8/−2,3 V.
+    Z_th(5 / 7,2 / 10 ms) ≈ 2,4 / 2,8 / 3,2 K/W (C-6, F-42). Rechteck-Ersatz 24 W × 7,2 ms (> 2 × Energie): ΔT_j ≤ 24 W · 2,8 K/W ≈ 67 K
+    → T_j ≤ 117 °C bei T_A 50 °C; SOA bei 50 °C (× 0,8) ≈ 31 W ≥ 24 W; realistisch (abfallende Leistung) ≈ 20–35 K. R_DS(on) bei −6,8 V typ. 11 mΩ, warm ≤ 16 mΩ. V_GS(th) −1,3/−1,8/−2,3 V.
     Inbetriebnahme: V12, OCXO_SW, I_IN am Oszilloskop, T_case U261/Q280 (M1/M2a).
     Netzteil mit hoher Quellimpedanz kann beim Zuschalten unter UVLO fallen → Hiccup ≈ 0,3–0,5 s (F-38d, Diagnosehinweis).
   - Dauerbetrieb ≈ 2,0 A: Verlust ≤ 0,18 W (R_ON max.). IN/OUT-Längspads mit Kupfer und Vias anbinden (Wärmepfad, [TPS] §8.4.1).
@@ -293,9 +294,11 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 - **Nano-Pins:**
   - Belegt: D0/D1 (USB-Serial), D5 (T1), D7/D9/D12 (DAC), D8 (ICP1), D10 (TIC), D13 (Lock), A0–A3.
   - A4/A5 = I²C (qErr): 5-V-Seite an J_I2C (J205, Pull-ups R252/R253 4k7 nach VCC_LOGIC), über Pegelwandler Q250/Q251
-    (BSS138, Gate an Nano-3V3, R250/R251 10k nach 3V3) an J6 SDA/SCL des NEO (3,3 V). Entscheidung C-5: J_I2C bleibt als
+    (BSS138, Gate an `NEO_3V3`, R250/R251 10k nach `NEO_3V3`) an J6 SDA/SCL des NEO (3,3 V). Entscheidung C-5: J_I2C bleibt als
     5-V-Erweiterung, das NEO braucht kein Kabel mehr (AP-27 F-11 erledigt).
-  - 3V3 (A1.17) = Referenz des Pegelwandlers (`NANO_3V3`, Last ≪ 1 mA).
+  - 3V3 (A1.17) bleibt frei wie V4.2 (C-6, AP-27 F-40). Referenz des Pegelwandlers ist `NEO_3V3` aus U250 XC6206P332MR
+    (C5446, VIN = `VCC_NEO`, C251/C252 1 µF): Modul und Referenz schalten gemeinsam, keine Rückspeisung ins Modul, wenn nur
+    der Nano per USB läuft (dann `VCC_NEO` = `NEO_3V3` = 0), unabhängig vom 3V3-Stift der Nano-Klone (CH340).
   - **Frei:** D3, D4, D6, D11, A6, A7 (D4/A6 nach N12 wieder frei).
   - Neu vergeben: D2 = `V12_OK`.
 - **Front:**
@@ -325,6 +328,7 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
    - Eine Trennrippe vom Deckel bis knapp über die Platine trennt Zone O von Zone H/D.
    - Abschätzung [A]: Lufterwärmung ≤ 8 K, MV89A-Umgebung ≤ 35 + 8 = **43 °C**. Das liegt in Variante A (≤ 55 °C, Reserve 12 K) und B (≤ 60 °C, Reserve 17 K).
    - Die Gehäuseoberfläche des MV89A wird auf 60–70 °C geschätzt [A, M]. Abstand zu PETG-Wänden ≥ 15 mm, damit die Wand ≤ 60 °C bleibt (Messung in der V&V; Rückfall: Alu-Strahlungsblech an der Wand).
+   - **GNSS-Modul neben dem MV89A (C-6, AP-27 F-39):** ELT0068 nur 0…+50 °C (CR621-Batterie, TCXO). Spalt Modul ↔ MV89A-Gehäuse 5,45 mm (MV89A −5 mm in x), Modul im Zuluftstrom der rechten Seitenwand. **Option Strahlungsschirm:** Alublech 0,5–1 mm senkrecht in der Spaltmitte (x 163,2, y 66–88,5, ab 4 mm über der Platine), steckt in einem Schlitz aus zwei Deckelrippen (Rippen erst ≥ 10 mm über der MV89A-Oberkante, kein PETG am MV89A); nicht auf Modul-GND klemmen. Abnahme M3: NEO-Schirmblech und Batterie ≤ 45 °C bei 35 °C Raum, Deckel zu, nach 2 h; sonst Schirm einsetzen bzw. Rückfall Pigtail/Schott-SMA mit Modul in Zone P/D.
 2. **Zone H (Regelkern) – gedämmte Doppelwandkammer** (R6.2 gilt jetzt nur für diese Kammer, Nutzerbestätigung O14).
    - Inhalt: REF5040, DAC8531, Teiler/RV2, L1/C32, OPA1641-Heizregler, U4, 74HC390, 74HC4046, TIC (D7, R86, C43, R87), FB6/FB7 + Abblockung. Auf der Rückseite das Heizarray.
    - P_int ≈ 0,1 W (OPA 22 mW, HC390/4046 ≈ 30 mW, REF/DAC ≈ 10 mW, Rest).
@@ -362,12 +366,12 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 | H – Kammer | Footprint x 6–94 / y 24–104, innen x 15–85 / y 33–95 | wie 3d; Heizarray unten zentriert (≈ 45 × 40) |
 | D – Module | x 4–95 / y 2–21 (vor der Kammer) | Nano liegend, USB zur linken Kante → Panel-Kabel nach hinten; J8, J10, J_I2C, R84/R85/R83 |
 | Trennung | x 95–101 | frei von Bauteilen (Trennrippe) |
-| O – MV89A | Gehäuse x 114,5–165,5 / y 34,5–85,5, Mitte (140/60) | Uin/Uref/RF-Reihe vorne (Uin nahe Kammer), Us/GND hinten. R91-Abschluss, Squarer und Puffer ≤ 10 mm vom RF-Pin. U14 unter dem Gehäuse |
+| O – MV89A | Gehäuse x 109,5–160,5 / y 34,5–85,5, Mitte (135/60) (C-6/F-39: −5 mm in x; Trennrippe x 99 → 10,5 mm) | Uin/Uref/RF-Reihe vorne (Uin nahe Kammer), Us/GND hinten. R91-Abschluss, Squarer und Puffer ≤ 10 mm vom RF-Pin. U14 unter dem Gehäuse |
 | IO – Front | x 101–185 / y 0–28 | SMA 10 MHz, SMA 1PPS, 74ACT244, J_LED, J5 |
-| P – Power | x 101–185 / y 90–110 | USB-C (Rückkante), TVS, eFuse, CH224A, C21, U7 (TO-252 + ≥ 300 mm² Cu), U8, U9, FB5/R80/C34 an Us, J7 |
-| N – NEO (C-5) | J6-Mitte (175,9/73,9); Modul liegend x 166,0–185,0 / y 70,6–106,6, Unterkante ≈ 11 mm über der Platine | J6 2×6, Pegelwandler Q250/Q251/R250–R253/C250 unter dem Modul; darunter nur flache SMD (≤ 5 mm). Modul 0…+50 °C: Abstand zum MV89A-Gehäuse nur ≈ 0,45 mm (Nennmaß; rechts begrenzt die Deckelsäule x ≥ 186, ≥ 1 mm) → Temperatur am Modul in M3 messen |
+| P – Power | x 101–185 / y 90–110 | USB-C J260 (Rückkante, x 175,45 seit C-6), TVS D260, eFuse, CH224A, C21, U7 (TO-252 + ≥ 300 mm² Cu), U8, U9, FB5/R80/C34 an Us, J7 |
+| N – NEO (C-5) | J6-Mitte (175,9/73,9); Modul liegend x 166,0–185,0 / y 70,6–106,6, Unterkante ≈ 11 mm über der Platine | J6 2×6, Pegelwandler Q250/Q251/R250–R253/C250 und LDO U250/C251/C252 unter dem Modul; darunter nur flache SMD (≤ 3,5 mm, H4-Schraubenkopf 3 mm). Modul 0…+50 °C: Spalt zum MV89A-Gehäuse **5,45 mm** nominal (C-6/F-39, vorher ≈ 0,15–0,45 mm; ≥ 4,5 mm auch bei −0,8 mm Modulversatz), optional Alu-Strahlungsschirm im Spalt (3d); rechts begrenzt die Deckelsäule x ≥ 186 (≥ 1 mm). SMA-Ende mit 2 × M2-Abstandsbolzen 11 mm an den Modullöchern (167,95/104,63), (182,95/104,63), Platine NPTH Ø 3,0 (F-44, Lage TBD-VERIFY am Modul). Temperatur am Modul in M3 (≤ 45 °C bei 35 °C Raum) |
 
-- **Montagelöcher (M3, Ø 3,2 mm, Pad):** Ecken (4/4), (181/4), (4/106), (181/106); MV89A-Halter (108/60), (172/60); Kammerklemmung (10,5/28,5), (89,5/28,5), (10,5/99,5), (89,5/99,5).
+- **Montagelöcher (M3, Ø 3,2 mm, Pad):** Ecken (4/4), (181/4), (4/106), H4 (181/87) (C-6: vorher 181/106, Ecke belegen jetzt NEO-Bolzen und J260); MV89A-Halter (103/60), (167/60) (C-6, NPTH Ø 3,2, vorher 108/60 und 172/60); NEO-Modul 2 × M2 (NPTH Ø 3,0, s. Zone N); Kammerklemmung (10,5/28,5), (89,5/28,5), (10,5/99,5), (89,5/99,5).
 - **HF/Analog:**
   - RF-Pin → R91 → Abgriffe ≤ 10 mm.
   - Puffer → SMA ≤ 30 mm, CPWG 50 Ω (Leiterbreite und Spalt per Rechner für 1,6 mm FR4).
@@ -435,7 +439,7 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 | O10 | Wandtemperatur Zone O und Kaminwirkung (Annahme ≤ 8 K) | Messung V&V; Rückfall Alu-Strahlungsblech |
 | O11 | T_u der Kammer (Annahme Raum + 5 K) | Messung; R_th-Fenster 11,8–27,5 K/W gibt Reserve |
 | O12 | THT vs. JLC Economic | Handbestückungsliste |
-| O13 | **Geschlossen (C-5, Rev. C.3):** gnss.store ELT0068 „NEO-M8N InCase PIN“, Belegung aus [ELT] `docs/datasheets/Eltehs_ELT0068_NEO-M8N.pdf` (Versorgung 4,5–5,5 V, < 45 mA, 0…+50 °C, 36 × 19 mm). J6 = 2×6-Buchse (C541855), Pinnummern und Skizze in `lib/footprints/neo_elt0068.tsx`, Spiegelprobe M2b. Historisch: J6 (1×5: VCC_NEO 5 V, GND, TX, RX, PPS). Pegel: PPS 3,3 V → ACT244 (V_IH 2,0 V) und Q240 ok; Nano D8 (V_IH 0,6·VCC = 3,0 V) und 74HC4046 SIG_IN (selbstvorgespannt, DC-gekoppelt nominal 3,5 V) knapp, wie V4.2. NEO_RX nur von J7 (extern, 3,3-V-UART nötig, NEO nicht 5-V-tolerant). I²C wird genutzt (Firmware `Wire`, qErr per UBX TIM-TP, `apply_qErr = true`): Nano-Pull-ups 5 V gegen 3,3-V-DDC = F-11 → gelöst mit Pegelwandler Q250/Q251 (3,3-V-Referenz = Nano-3V3, da das Modul kein 3,3 V an der Leiste führt) | Erledigt: 2×6-Footprint J6, Pegelwandler, Hüllkörper „neo“ (enclosure/params.py). Rest: Modultemperatur neben dem MV89A messen (M3), Gewindelänge der Modul-SMA für die direkte Durchführung prüfen |
+| O13 | **Geschlossen (C-5, Rev. C.3):** gnss.store ELT0068 „NEO-M8N InCase PIN“, Belegung aus [ELT] `docs/datasheets/Eltehs_ELT0068_NEO-M8N.pdf` (Versorgung 4,5–5,5 V, < 45 mA, 0…+50 °C, 36 × 19 mm). J6 = 2×6-Buchse (C541855), Pinnummern und Skizze in `lib/footprints/neo_elt0068.tsx`, Spiegelprobe M2b. Historisch: J6 (1×5: VCC_NEO 5 V, GND, TX, RX, PPS). Pegel: PPS 3,3 V → ACT244 (V_IH 2,0 V) und Q240 ok; Nano D8 (V_IH 0,6·VCC = 3,0 V) und 74HC4046 SIG_IN (selbstvorgespannt, DC-gekoppelt nominal 3,5 V) knapp, wie V4.2. NEO_RX nur von J7 (extern, 3,3-V-UART nötig, NEO nicht 5-V-tolerant). I²C wird genutzt (Firmware `Wire`, qErr per UBX TIM-TP, `apply_qErr = true`): Nano-Pull-ups 5 V gegen 3,3-V-DDC = F-11 → gelöst mit Pegelwandler Q250/Q251 (3,3-V-Referenz seit C-6/F-40 = `NEO_3V3` aus eigenem LDO U250 an `VCC_NEO`, da das Modul kein 3,3 V an der Leiste führt; vorher Nano-3V3) | Erledigt: 2×6-Footprint J6, Pegelwandler, Hüllkörper „neo“ (enclosure/params.py). Rest: Modultemperatur neben dem MV89A messen (M3, ≤ 45 °C), Gewindelänge der Modul-SMA und Lage der M2-Modullöcher am realen Modul prüfen (C-6: Modul mit 2 × M2-Bolzen am SMA-Ende befestigt, F-44); SEL-Brücke auf UART/I²C (M2b, F-41) |
 | O14 | **Änderung R6.2:** Doppelwand nur noch um den Regelkern, MV89A belüftet außerhalb | Nutzer bestätigt; R6/CAD-Agent übernimmt die Maße aus 3d/3e |
 
 ---
@@ -450,5 +454,6 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 | C.1 | 2026-12-06 | **C-PWR-3, Datenblätter CH224A/TPS25947:** CH224A-Beschaltung bestätigt (CFG1 24k = 12 V, VHV/VBUS an VBUS); TPS25947: ILIM-Formel 3334/R → R268 2,4k → **1,0k** (bisher nur 1,39 A); dVdt-Formel 2000 pF·V/ms → 3,3 nF = 19,8 ms typ.; R271 entfällt (Pin 4 ist beim 470A ein Ausgang); Footprints ESSOP-10/QFN-10 nach Land Pattern; F-21 präzisiert (Messung MV89A-I(U)); O13 Modul ELT0068 |
 | C.2 | 2026-12-06 | **C-PWR-4, AP-27 F-28/F-29/F-34:** MV89A wird über High-Side-P-FET Q280 AO4407C (C469397) erst nach dem eFuse-Anlauf zugeschaltet (neues Netz `OCXO_SW` vor R80, TP220 dorthin). Miller-Rampe 3,7–7,2 ms (C281 47 nF, R281 68k, C280 4,7 µF, R280 100k, D281), Treiber Q281 AO3400A, Freigabe `OCXO_EN` = RC 100k/47k/10 µF ∧ U261 AUXOFF ∧ D280 BAT54W (Rücksetzen bei V12-Einbruch). eFuse-Anlauf jetzt ≤ 0,93 A, ΔT_j 48–73 K (vorher 114–245 K); Zuschaltspitze ≤ 2,46 A. AO3401A aus dem Prüfervorschlag verworfen (R_DS(on)/Us-Budget, SOA im SOT-23, V_GS(th) min 0,5 V). Mermaid ergänzt (Q280), ILIM im Diagramm 3,33 A |
 | C.3 | 2026-12-06 | **C-5, AP-27 F-11/F-35–F-38, O13:** J6 → 2×6-Buchse für ELT0068 (C541855), Modul liegend rechts neben dem MV89A, SMA direkt durch die Rückwand; I²C-Pegelwandler 2 × BSS138 (C7420339) mit Nano-3V3 als Referenz (`NEO_SDA/SCL`, `NANO_3V3`), J_I2C bleibt 5-V-Erweiterung mit 4k7. Q280 AO4407C gegen Datenblatt belegt (SOA, R_DS(on) ≤ 16 mΩ warm, V_GS(th) −1,3…−2,3 V; F-36), Teil-Einbruch dokumentiert + Test M2a (F-35), R283 47k → 43k (C17695, OCXO_EN ≤ 3,79 V / 4,6 V an OVLO; F-38c), C15 = 10 nF, Zitat Note 3 unter Abb. 7-10 (F-38a/e). SOIC-8 Q280/U5/U16 mit IPC-Land-Pattern (F-37). O13 geschlossen |
+| C.4 | 2026-12-06 | **C-6, AP-27 F-39–F-45:** MV89A samt Halterlöchern, U14/R90/C46/C47, TP1, Abschluss-/Squarer-Reihe (R91, R221, C221, U203, R222, C222) und C223 um 5 mm nach −x (Mitte 135/60, Gehäuse x 109,5–160,5; Spalt zum NEO 5,45 mm, Trennrippe 10,5 mm; F-39), Option Alu-Strahlungsschirm im Deckelschlitz, M3-Abnahme NEO ≤ 45 °C. Eigene 3,3-V-Referenz `NEO_3V3` = U250 XC6206P332MR (C5446) + C251/C252 1 µF aus `VCC_NEO`, Nano-3V3 wieder frei (F-40). SEL-Brücke in M2b (F-41). Z_th AO4407C 2,4/2,8/3,2 K/W → ΔT_j ≈ 67 K, T_j ≤ 117 °C (F-42). Gehäuse: USB-C auf J260-Lage, `zone_p` geteilt (F-43). NEO-Modul am SMA-Ende mit 2 × M2-Bolzen 11 mm (NPTH Ø 3,0), dafür J260 → x 175,45, D260 quer (176,3/100,5), H4 → (181/87) (F-44). Doku-Reste (F-45) |
 
 > Nachtrag Phase B (Integration): Heizstränge haben 6 Widerstände je Strang → Netze `HTR_S{1..9}_{A..F}` (54). Offener Punkt O15: C17 steht in der Original-BOM als „22uF NPO“ – in 0805 als C0G unrealistisch, vermutlich 22 nF NPO; vor der BOM-Optimierung (AP-30) klären.

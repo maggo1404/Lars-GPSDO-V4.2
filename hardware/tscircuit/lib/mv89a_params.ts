@@ -96,12 +96,17 @@ export const MV89A_STANDOFF_MM: number | "TBD" = "TBD"
 /** Gewicht in g. [A] → zwei M3-Halterlöcher links/rechts neben dem Gehäuse (ARCH 3a/3e). */
 export const MV89A_MASS_G = { min: 100, max: 150 } as const
 
-/** Platzierung V5 (Boardkoordinaten, Ursprung vorne links, +y nach hinten). [ARCH 3e] */
+/**
+ * Platzierung V5 (Boardkoordinaten, Ursprung vorne links, +y nach hinten). [ARCH 3e]
+ * C-6 (AP-27 F-39): MV89A samt Haltern um 5 mm nach −x (vorher Mitte 140/60, Halter 108/60 und 172/60):
+ * Gehäuse x 109,5–160,5 / y 34,5–85,5 → Spalt zum NEO-Modul (x ≥ 165,95) 5,45 mm nominal (≥ 4,5 mm auch bei −0,8 mm
+ * Modulversatz), Abstand zur Trennrippe (x 99) 10,5 mm. Halterlöcher = M3-NPTH Ø 3,2 (ocxo.tsx) + Abstandsbolzen (Gehäuse).
+ */
 export const MV89A_PLACEMENT_V5 = {
-  center: { x: 140, y: 60 },
+  center: { x: 135, y: 60 },
   holderHoles: [
-    { x: 108, y: 60 },
-    { x: 172, y: 60 },
+    { x: 103, y: 60 },
+    { x: 167, y: 60 },
   ],
 } as const
 

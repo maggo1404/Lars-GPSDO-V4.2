@@ -313,7 +313,7 @@ def build_deckel() -> cq.Shape:
     plate = box(D.x_out0, D.y_out0, D.z_lid_in, D.x_out1, D.y_out1, D.z_top)
     rib = box(P.SEP_RIB_X, D.y_pf_in + 0.5, P.BOARD_TOP + P.SEP_RIB_BOARD_CLEAR,
               P.SEP_RIB_X + P.SEP_RIB_T, D.y_pb_in - 0.5, D.z_lid_in + 0.01)
-    body = fuse(plate, rib)
+    body = fuse(plate, rib, *neo_shield_rails())
     tools = []
     for (ya, yb) in (D.groove_front, D.groove_back):
         tools.append(box(D.gx0, ya, D.z_lid_in - 1, D.gx1, yb, D.z_lid_in + P.GROOVE_DEPTH))
@@ -324,6 +324,24 @@ def build_deckel() -> cq.Shape:
         tools.append(box(xc - P.VENT_OUT_SLOT_W / 2, P.VENT_OUT_Y[0], D.z_lid_in - 1,
                          xc + P.VENT_OUT_SLOT_W / 2, P.VENT_OUT_Y[1], D.z_top + 1))
     return cut(body, *tools)
+
+
+def neo_shield_rails():
+    """Zwei Rippen an der Deckelunterseite, Schlitz für das Alu-Schirmblech MV89A ↔ NEO (AP-27 F-39, Option)."""
+    if not P.NEO_SHIELD:
+        return []
+    half = P.NEO_SHIELD_T / 2 + P.NEO_SHIELD_CLEAR
+    y0, y1 = P.NEO_SHIELD_Y
+    xs = P.NEO_SHIELD_X
+    return [box(xs - half - P.NEO_SHIELD_RIB_T, y0, P.NEO_SHIELD_RIB_Z0, xs - half, y1, D.z_lid_in + 0.01),
+            box(xs + half, y0, P.NEO_SHIELD_RIB_Z0, xs + half + P.NEO_SHIELD_RIB_T, y1, D.z_lid_in + 0.01)]
+
+
+def neo_shield_sheet():
+    """Alu-Schirmblech (Metall, Hüllkörper für G-5)."""
+    t = P.NEO_SHIELD_T / 2
+    return box(P.NEO_SHIELD_X - t, P.NEO_SHIELD_Y[0], P.NEO_SHIELD_Z0,
+               P.NEO_SHIELD_X + t, P.NEO_SHIELD_Y[1], D.z_lid_in - 0.5)
 
 
 def build_panel(panel: str, labels: bool = P.LABELS) -> cq.Shape:
@@ -515,6 +533,10 @@ def envelopes() -> dict:
         env[f"standoff_{i}"] = hex_z(hx, hy, D.z_floor_top, 0.0, P.STANDOFF_AF)
     for i, (hx, hy) in enumerate(P.HOLES_CORNER):
         env[f"screwhead_{i}"] = cyl_z(hx, hy, P.BOARD_TOP, P.BOARD_TOP + P.SCREW_HEAD_H, P.SCREW_HEAD_D)
+    for i, (hx, hy) in enumerate(P.NEO_HOLES):      # M2-Bolzen NEO-Modul (F-44)
+        env[f"neo_standoff_{i}"] = cyl_z(hx, hy, P.BOARD_TOP, P.BOARD_TOP + P.NEO_STANDOFF_H, P.NEO_STANDOFF_D)
+    if P.NEO_SHIELD:
+        env["neo_shield"] = neo_shield_sheet()
     for s in io_list():
         e = io_inside_envelope(s)
         if e is not None:
