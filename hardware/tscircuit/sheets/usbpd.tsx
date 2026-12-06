@@ -3,8 +3,9 @@
  * Paket C-PWR (AP-23 + N12), Phase C. Grundlage: ARCH Rev. C 3b/3c/3e, docs/04_v5_integration.md, N2/N4/N12,
  * production/jlcpcb/parts_selection.csv (LCSC-Nummern).
  *
- * Signalfluss: J260 VBUS → D260 SMBJ15A → U261 TPS259470A (UVLO ≈ 10,4 V, OVLO ≈ 13,8 V, ILIM ≈ 3,1 A, Rampe ≈ 10–20 ms)
- *              → V12 (eFuse-Ausgang direkt; Shunt/Strommessung N9 entfallen, N12: Netzteil 12 V / 3 A).
+ * Signalfluss: J260 VBUS → D260 SMBJ15A → U261 TPS259470A (UVLO 10,4 V, OVLO 13,8 V, ILIM 3,33 A typ. (2,93–3,66 A),
+ *              Rampe 0 → 12 V typ. 19,8 ms (11,5–54 ms)) → V12 (eFuse-Ausgang direkt; Shunt/Strommessung N9 entfallen,
+ *              N12: Netzteil 12 V / 3 A).
  *              CC1/CC2 direkt an U260 CH224A, CFG1 = 24 kΩ → 12-V-Anforderung (N4: nur 12 V, kein Fallback).
  * Kein Verpolschutz (N2). Liefert die Quelle kein 12-V-PDO, bleibt VBUS bei 5 V → UVLO hält die eFuse aus,
  * PWR-LED rot (N4).
@@ -18,11 +19,13 @@
  *          Gate an V12_OK (Teiler 100k/68k ≈ 4,9 V) statt direkt an V12: AO3400A V_GS max ±12 V < 12,6 V (PD +5 %).
  *  - V12_OK: V12 → R274 100k → V12_OK → R275 68k → GND (12 V → 4,86 V) → Nano D2.
  *
- * DATENBLÄTTER: CH224A-, TPS25947- und Buchsen-Datenblatt waren über den Proxy NICHT abrufbar (pcbparts.dev-Datenblatt-
- * Link, ti.com: 403/nicht erreichbar). Pinbelegungen stammen aus pcbparts.dev jlc_get_pinout (EasyEDA-Symbol = Pad-
- * Nummern). Schwellen-/Formelwerte sind mit TBD-VERIFY markiert und vor der Bestellung gegen die Datenblätter zu prüfen.
+ * DATENBLÄTTER (Paket C-PWR-3, jetzt im Repo):
+ *  [CH224]  docs/datasheets/WCH_CH224_datasheet_V2.0.pdf (WCH CH224Q/CH224A, V2.0)
+ *  [TPS]    docs/datasheets/TI_TPS25947_datasheet.pdf (TI SLVSFC9C, Rev. Mai 2026)
+ * Die USB-C-Buchse J260 hat weiterhin kein Datenblatt (TBD-VERIFY in cpwr_footprints.tsx).
  *
- * Referenzen (Block C-PWR 260–299, Vorgabe Hauptagent): J260, D260, U260, U261, Q261, R262–R268, R271–R276, C260–C266.
+ * Referenzen (Block C-PWR 260–299, Vorgabe Hauptagent): J260, D260, U260, U261, Q261, R262–R268, R272–R276, C260–C266
+ * (R271 entfällt seit C-PWR-3).
  */
 import type { SheetProps } from "../lib/config"
 import { net } from "../lib/config"
@@ -42,7 +45,6 @@ const EFUSE_OVLO_M = "net.EFUSE_OVLO_M"
 const EFUSE_ILM = "net.EFUSE_ILM"
 const EFUSE_ITIMER = "net.EFUSE_ITIMER"
 const EFUSE_DVDT = "net.EFUSE_DVDT"
-const EFUSE_PGTH = "net.EFUSE_PGTH"
 const LED_PWR_G_A = "net.LED_PWR_G_A"
 const LED_PWR_R_A = "net.LED_PWR_R_A"
 const LED_PWR_R_K = "net.LED_PWR_R_K" // gemeinsame Kathode der PWR-Bicolor-LED (J204, C-IO)
@@ -74,12 +76,26 @@ const UsbPdV5 = () => (
       {...sch(-10, 0)}
       connections={{ CC1: CC1, CC2: CC2, VBUS_A: VBUS, VBUS_B: VBUS, GND_A: GND, GND_B: GND, SH13: GND, SH14: GND }} />
 
-    {/* ── U260 CH224A (C42459160) ESSOP-10 ──
-        Pins lt. pcbparts.dev jlc_get_pinout(C42459160): 1 VHV, 2 CFG2/SCL, 3 CFG3/SDA, 4 DP, 5 DM, 6 CC2, 7 CC1,
-        8 VBUS, 9 CFG1, 10 PG, 11 GND (EP).
-        TBD-VERIFY (Datenblatt CH224A): VHV direkt an VBUS (Versorgung 4–30 V lt. LCSC); CFG1 = 24 kΩ → 12 V
-        (Wert vom CH224K übernommen); CFG2/CFG3 im Widerstandsmodus offen; DP/DM ohne Datenleitungen offen;
-        PG (Open-Drain) ungenutzt. */}
+    {/* ── U260 CH224A (C42459160) ESSOP-10, gegen [CH224] geprüft ──
+        Gehäuse: ESSOP10 3,9 mm, Raster 1,00 mm, Thermal-Pad = Pin 0/GND ([CH224] Tab. 3-1, §9.1).
+        Pins [CH224] Tab. 4-1 (CH224A): 0 GND (EPAD), 1 VHV, 2 CFG2/SCL, 3 CFG3/SDA, 4 DP, 5 DM, 6 CC2, 7 CC1, 8 VBUS,
+        9 CFG1, 10 PG – identisch mit der Zuordnung hier (pin11 = EPAD).
+        Beschaltung nach Referenzschaltung [CH224] §6.1.1 (Einzelwiderstand):
+          VHV (Pin 1): direkt an VBUS, 1 µF gegen GND (C260 CL21B105KBFNNNE 50 V; VHV abs. max. 32 V, Betrieb 3,3–30 V, §8.1.1/8.2.1).
+          VBUS (Pin 8): „needs to be shorted to VHV“ (Tab. 4-1) → an VBUS. Hinweis: §7.1 nennt für CH224A-VBUS „3.8V tolerant“,
+            Tab. 8.1.1 dagegen 32 V (V_IOHV: PG, VBUS) und §7.2.1 verlangt die 10k-Serie des CH224K durch 0 Ω zu ersetzen –
+            §7.1 ist ein Kopierfehler, maßgeblich sind Tab. 4-1, 8.1.1 und die Referenzschaltung.
+          CFG1 (Pin 9): R262 24 kΩ → GND = 12 V (Tab. 5-1: 6,8k 9 V / 24k 12 V / 56k 15 V / 120k 20 V / 210k 28 V). Nachbarwerte
+            liegen Faktor 2,3–3,5 entfernt, 1 % ist unkritisch. CFG1 abs. max. 3,8 V (nur Widerstand, kein Pull-up).
+          CFG2/CFG3: im Einzelwiderstandsmodus „can be left floating“ (§5.2.1, §6.1.1; interne Pull-ups 7–15 kΩ). Dabei ist
+            automatisch I²C aktiv (Adresse 0x22/0x23, §5.2.3) – hier ungenutzt.
+          DP/DM: nur für BC1.2/QC am USB-Datenpaar; die 6-Pin-Buchse hat keine D+/D− → offen (nur PD).
+          CC1/CC2: direkt an die Buchse, keine externen Rd (Referenzschaltung).
+          PG (Pin 10): Open-Drain, aktiv low – ungenutzt.
+        F-23 (Strom im Request): [CH224] beschreibt keinen Mindeststrom und keine Prüfung des PDO-Stroms. Der verfügbare Strom
+          der aktuellen Stufe steht nur im I²C-Register 0x50 (Einheit 50 mA, §5.2.3). Ein 12-V/2-A-PDO wird also ohne Warnung
+          angenommen → Hinweis „12-V-PDO ≥ 3 A“ bleibt Pflicht (Doku). Option (nicht umgesetzt): CFG2/SCL, CFG3/SDA an den
+          I²C-Bus, Firmware liest 0x50 und warnt bei < 3 A. */}
     <chip name="U260" manufacturerPartNumber="CH224A" footprint={<Essop10Footprint />} {...at(177, 94.5, 0)} {...jlc("C42459160")}
       pinLabels={{ pin1: "VHV", pin2: "CFG2", pin3: "CFG3", pin4: "DP", pin5: "DM", pin6: "CC2", pin7: "CC1", pin8: "VBUS",
         pin9: "CFG1", pin10: "PG", pin11: "EP_GND" }}
@@ -108,54 +124,76 @@ const UsbPdV5 = () => (
     <capacitor name="C263" capacitance="100nF" footprint="0805" {...at(163.5, 107.5, 0)} {...jlc("C49678")} {...sch(-4.3, 3, 270)}
       connections={{ pin1: VBUS, pin2: GND }} />
 
-    {/* ── U261 eFuse TPS259470ARPWR (C3662799) QFN-10 2×2 ──
-        Pins lt. pcbparts.dev jlc_get_pinout(C3662799): 1 EN/UVLO, 2 OVLO, 3 PG, 4 FLT#/PGTH, 5 IN, 6 OUT, 7 DVDT,
-        8 GND, 9 ILM, 10 ITIMER.
-        Dimensionierung (TBD-VERIFY gegen TI-Datenblatt TPS25947, Schwellen hier mit 1,20 V angenommen):
-          UVLO: 1,20 V · (1 + 33k/4k3)          = 10,41 V  (AP-27 F-01: bisher 33k/4k7 = 9,63 V – Rechenfehler, korrigiert;
-                4,12k für 10,81 V gibt es nur als Extended → 4k3 Preferred C17667. Bedingung: UVLO fallend > 9,45 V
-                (9-V-PDO +5 %) und steigend < 11,4 V – Hysterese laut Datenblatt prüfen, TBD-VERIFY)
-          OVLO: 1,20 V · (1 + (100k+4k7)/10k)   = 1,20 · 11,47 = 13,76 V  (nachgerechnet, ARCH 3b: ≈ 13,8 V)
-          ILIM: R_ILM = 2,4 kΩ (C17526, Basic; 2,49k nur Extended) → 7500 A·Ω / 2400 Ω = 3,13 A (Annahme
-                I_LIM = 7500 A·Ω / R_ILM, Toleranz laut Datenblatt, TBD-VERIFY). N12: Netzteil USB-C PD 12 V / 3 A; das ILIM liegt
-                4 % über dem PDO – im Kurzschlussfall begrenzt die eFuse, die Quelle schaltet ggf. per eigener OCP ab.
-          DVDT (AP-27 F-21, Startenergie; ersetzt Rev.-B-Ziel ≥ 30 ms): Annahme TI-eFuse-Logik t_ramp = V_OUT · C_dVdt / I_dVdt
-                mit I_dVdt ≈ 2…4 µA (TBD-VERIFY, TPS25947-Datenblatt: I_dVdt bzw. Verstärkung G_dVdt nachschlagen; bei
-                G_dVdt > 1 C265 entsprechend skalieren, Ziel 10–20 ms).
-                → C265 = 3,3 nF (C1613, 0603 X7R 50 V, Basic; 0805 3,3 nF gibt es nur als Extended):
-                  t_ramp = 12 V · 3,3 nF / 4 µA = 9,9 ms … / 2 µA = 19,8 ms.
-                Ladung hinter der eFuse: ≈ 0,33 mF an V12 (C21/C19/C34 je 100 µ, C220/C266/C20 je 10 µ) + ≈ 0,25 mF hinter
-                U7/U8/U9 (≈ 8 V) → Q ≈ 0,33 mF·12 V + 0,25 mF·8 V = 5,96 mC (≈ 0,58 mF gesamt).
-                Ladestrom I_C = Q / t_ramp = 0,60 A (9,9 ms) … 0,30 A (19,8 ms).
-                Spitzenstrom (Heizung NICHT gesperrt, N12; lt. Zeitbereichsrechnung AP-27 F-22 liegt die Spitze in Rampenmitte bei ≈ 2,66 A / 2,26 A): MV89A-Kaltstart 1,5 A [DS] + Heizung 0,265 A
-                + Logik/V8 0,16 A = 1,93 A + I_C → 2,53 A (9,9 ms) … 2,23 A (19,8 ms)  ≤ 2,7 A (Vorgabe).
-                Abstand zu ILIM 3,13 A: 0,60 A (19 %) … 0,90 A; zum 3-A-PDO: 0,47 A … 0,77 A.
-                Energie in U261 während der Rampe (V_OUT linear 0 → 12 V, Abfall 12 V − V_OUT):
-                  Ladeanteil ≈ 6 V · Q ≈ 36 mJ (unabhängig von t_ramp);
-                  ohmsche Last (alles ∝ V_OUT): P̄ = 12 V · 1,93 A / 6 = 3,85 W → E ≈ 0,074 J (9,9 ms) … 0,112 J (19,8 ms);
-                  Konstantstromlast (MV89A 1,5 A + Logik 0,16 A konstant, Heizung ohmsch): P̄ = 6 V · 1,66 A + 2 V · 0,265 A
-                  = 10,5 W → E ≈ 0,140 J (9,9 ms) … 0,244 J (19,8 ms).
-                  Vergleich Rev. B (10 nF, 30–60 ms, ohne Heizung): 0,09–0,54 J → Worst Case etwa halbiert.
-                  Spitzenleistung zu Rampenbeginn (Konstantstrom): 12 V · (1,66 A + I_C) ≈ 27 W (9,9 ms) bzw. 24 W
-                  (19,8 ms) – gegen Start-up-SOA / Thermal-Shutdown der TPS25947 prüfen (TBD-VERIFY, Messung M1/M2).
-                KOMPROMISS: 2,2 nF (6,6–13,2 ms) gäbe I_C bis 0,90 A → Spitze 2,83 A > 2,7 A (verworfen); 4,7 nF (14–28 ms)
-                hielte die Spitze bei 2,14–2,35 A, aber E bis 0,33 J. 3,3 nF erfüllt beide Vorgaben (10–20 ms, ≤ 2,7 A).
-          ITIMER 10 nF (Überstrom-Blankzeit, TBD-VERIFY).
-        PG (Pin 3) offen; Pin 4 (FLT#-Ausgang bzw. PGTH-Eingang je nach Variante) über 100k auf GND – unkritisch für
-        beide Lesarten (TBD-VERIFY). */}
+    {/* ── U261 eFuse TPS259470ARPWR (C3662799, Lager 7 675) QFN-10 2 × 2 mm (RPW), gegen [TPS] geprüft ──
+        Variante [TPS] §4 Tab. „Device Comparison“: 470A = einstellbares OVLO, aktive Strombegrenzung, Pin 3 AUXOFF, Pin 4 FLT,
+          Auto-Retry (t_RST 110 ms, §6.6). Bewusst gewählt: aktive Strombegrenzung (474 = Circuit-Breaker würde im Überlastfall
+          abschalten), Auto-Retry (L = Latch-off bräuchte ein Ab-/Anstecken), OVLO statt fester OVC-Klemme (472: 13,8 V-Klemme
+          mit Dauerverlust). Alternativen bei JLC: 470L nicht gelistet, 472A C3662789, 474A C3662807, 474L C2864845.
+        Pins [TPS] Tab. 5-1/Abb. 5-1 (Draufsicht): 1 EN/UVLO, 2 OVLO, 3 AUXOFF (470x, Open-Drain), 4 FLT (470x, Open-Drain,
+          aktiv low), 5 IN, 6 OUT, 7 DVDT, 8 GND, 9 ILM, 10 ITIMER – kein Exposed Pad.
+          AP-27-Frage „Pin 4 FLT/PGTH“: PGTH gibt es nur bei 472/474; beim 470A ist Pin 4 ein Ausgang. Der frühere Pull-down
+          R271 100k hatte keine Funktion und entfällt; FLT und AUXOFF bleiben offen (zulässig, nur EN/UVLO, OVLO, ILM dürfen
+          nicht offen sein).
+        UVLO [TPS] §7.3.2 Gl. 1, §6.5 (V_UVLO(R) 1,183/1,20/1,223 V, V_UVLO(F) 1,076/1,09/1,116 V):
+          R263 33k / R264 4k3: V_ein = 1,20 V · 37,3k/4,3k = 10,41 V (10,26–10,61 V; mit 1 % R 10,08–10,80 V),
+          V_aus = 1,09 V · 8,674 = 9,46 V (9,17–9,85 V). Bedingungen: 9-V-PDO +5 % = 9,45 V < 10,08 V (schaltet nicht ein),
+          12-V-PDO −5 % = 11,4 V > 10,80 V (schaltet sicher ein). EN-Pin bei 12,6 V: 1,45 V (≤ 5 V ROC, abs. max. 6,5 V).
+          Teilerstrom 0,32 mA ≫ 20 · 0,1 µA Leckstrom (§8.2.2.2).
+        OVLO [TPS] §7.3.3 Gl. 2, §6.5 (V_OV(R)/V_OV(F) wie UVLO): R265 100k + R266 4k7 / R267 10k:
+          ein = 1,20 V · 11,47 = 13,76 V (13,57–14,03 V; mit 1 % R 13,32–14,29 V) > 12,6 V; Wiedereinschalten unter
+          12,50 V (12,12–13,04 V). OVLO-Pin bei 12 V 1,05 V (ROC 0,5–1,5 V; bei 5 V 0,44 V – dann ist die eFuse ohnehin per
+          UVLO aus). SMBJ15A V_BR ≥ 16,7 V > 14,29 V. Nach einem OVLO-Ereignis startet der 470x strombegrenzt ohne dVdt (§7.3.3).
+        ILIM [TPS] §7.3.5.3 Gl. 7: R_ILM = 3334 / I_LIM (A·Ω). Toleranz aus Tab. 6.5 (R_ILM 1,65k: 1,80/2,028/2,20 A;
+          750 Ω: 3,96/4,452/4,84 A) → −11 %/+9 %. ROC R_ILM 549–6650 Ω, UL 2367 verlangt ≥ 750 Ω.
+          FEHLER IM ALTSTAND: Annahme 7500 A·Ω/R → 2,4k sollte 3,13 A geben, echt 3334/2400 = 1,39 A (< MV89A-Kaltstart).
+          NEU R268 = 1,0 kΩ (C17513, basic): I_LIM = 3,33 A typ., 2,93 A min (−11 %, −1 % R), 3,66 A max (+9 %, +1 % R).
+          Untergrenze 2,93 A ≥ Anlaufspitze 2,54 A (Worst Case, s. u.) + 0,39 A (15 %); Warm-up 2,01 A über Minuten.
+          Schneller Abschaltpfad 2 × I_LIM ≈ 6,7 A (I_SC, §7.3.5.4), fest 22 A (I_FT). Unterhalb V_OUT 1,9 V faltet die
+          Begrenzung zurück (Foldback, Wert nicht spezifiziert). Beim Anlauf wirkt ILIM ohne ITIMER-Verzögerung (§7.3.5.3,
+          Note 3): Übersteigt der Anlaufstrom I_LIM, wird er begrenzt (Rampe verlängert sich), nicht abgeschaltet.
+          ILM-Pin < 50 pF (§7.3.6) → R268 direkt am Pin, kurze Leitung.
+        ITIMER [TPS] §7.3.5.3 Gl. 8, §6.5 (ΔV 1,286/1,51/1,741 V, I 1,2/1,8/2,5 µA): C264 10 nF → t = 1,51 V · 10 nF / 1,8 µA
+          = 8,4 ms (5,1–14,5 ms) Überstrom-Blankzeit (bis 2 × I_LIM) im Betrieb. C-Spannungsfestigkeit ≥ 4 V (ROC) – 50 V.
+        DVDT [TPS] §7.3.5.1 Gl. 4: C_dVdt [pF] = 2000 / SR [V/ms] (I_dVdt 0,81/2,21/3,82 µA, §6.5; SR ∝ I_dVdt).
+          C265 3,3 nF (C1613, 50 V ≥ V_IN + 5 V): SR = 0,606 V/ms typ. → 0 → 12 V in 19,8 ms typ., 11,5 ms (I_dVdt max)
+          … 54 ms (I_dVdt min). [TPS] §6.7: bei 12 V und 3300 pF t_R(10–90 %) 15,4 ms, t_ON 17,7 ms – passt.
+          Das Datenblatt-Beispiel §8.2.2.3 nutzt dieselben 3300 pF für 20 ms.
+        EINSCHALTVORGANG (Zeitbereich, Skript AP-27 Anhang C erweitert; C an 12 V 330 µF, an 8 V 162 µF, an 4–5 V 155 µF;
+          Heizung 0,265 A ohmsch, Logik 0,16 A, Puffer 0,03 A; I = ΣC·dV/dt + I_Last; Begrenzung auf I_LIM min 2,93 A):
+          MV89A-Modell „ohm“ (Heizung ∝ U, 1,5 A bei 12 V) / „hyb“ (1,5 A ab 6 V) / „CC“ (1,5 A ab 0 V):
+            t_Rampe 11,5 ms: I_Spitze 2,30 / 2,54 / 2,54 A, E 83 / 109 / 154 mJ, P_Spitze 11,1 / 15,5 / 22,2 W
+            t_Rampe 19,8 ms: I_Spitze 2,15 / 2,25 / 2,25 A, E 117 / 162 / 239 mJ, P_Spitze  9,1 / 13,5 / 20,4 W
+            t_Rampe 54 ms:   I_Spitze 2,03 / 2,03 / 2,03 A, E 257 / 378 / 590 mJ, P_Spitze  7,4 / 11,8 / 18,9 W
+          Spitzenstrom: Maximum in Rampenmitte (V12 ≈ 8,2 V, alle Schienen laden, F-22) bzw. bei „ohm“ am Rampenende;
+            ≤ 2,54 A ≤ 2,7 A (Vorgabe) und ≤ I_LIM min 2,93 A.
+          Thermik: Das Datenblatt gibt nur [TPS] Abb. 6-36 „Time to Thermal Shut-Down During Inrush“ (T_SD 154 °C, §6.5)
+            bei konstanter Leistung: ≈ 0,1 ms @ 90 W, 1 ms @ 20 W, 6 ms @ 10 W, 30 ms @ 8 W, 400 ms @ 6 W, 10 s @ 2,5 W.
+            Daraus Z_th(t) = 129 K / P(t) und Überlagerung über den Leistungsverlauf: ΔT_j ≈ 114–123 K („ohm“),
+            ≈ 165–175 K („hyb“), ≈ 220–245 K („CC“). Vergleich mit dem im Datenblatt gezeigten erfolgreichen Anlauf
+            [TPS] Abb. 6-42 (12 V, 470 µF, 5 Ω, 3300 pF): P_Spitze 9,0 W, E 129 mJ, gleiches Modell ΔT_j ≈ 118 K.
+            → Mit ohmschem MV89A liegt der Anlauf im vom Datenblatt belegten Bereich (Typ 19,8 ms ≈ Abb. 6-42; schnelle Ecke
+              11,5 ms ≈ +5 K). Zieht der MV89A dagegen schon bei kleiner Spannung nahezu 1,5 A („hyb“/„CC“), erreicht U261
+              T_SD während der Rampe → Auto-Retry-Schleife (110 ms). Eine andere C265 hilft nicht: ΔT_j ändert sich über
+              1–4,7 nF und alle Ecken nur um ±15 K, weil die Verlustleistung (12 V − V12)·I_Last die Rampe dominiert.
+            TBD-VERIFY (F-21, Fertigungsblocker): I(U)-Kennlinie des kalten MV89A bei 3/6/9/12 V am Labornetzteil messen.
+              Kriterium: I(U) ≤ 1,5 A · U/12 V → Auslegung bestätigt. Sonst MV89A erst nach Anlaufende zuschalten:
+              AUXOFF (Pin 3, Open-Drain, „inrush sequence complete“, §7.3.10) als Freigabe für einen High-Side-Schalter
+              in VCC_OCXO (Vorschlag, nicht umgesetzt).
+          Dauerbetrieb: 2,01 A² · 45 mΩ (R_ON max, §6.5) = 0,18 W → R_θJA 41,7 K/W (4-Lagen-Referenz) ≈ +8 K; auf 2 Lagen
+            IN/OUT-Längspads breit an Kupferflächen anbinden mit Vias (Wärme geht über IN/OUT, §8.4.1; Leiter für ≥ 2 × Laststrom). */}
     <chip name="U261" manufacturerPartNumber="TPS259470ARPWR" footprint={<Qfn10Rpw2x2Footprint />} {...at(159, 99, 0)}
       {...jlc("C3662799")}
-      pinLabels={{ pin1: "EN_UVLO", pin2: "OVLO", pin3: "PG", pin4: "FLT_PGTH", pin5: "IN", pin6: "OUT", pin7: "DVDT",
+      pinLabels={{ pin1: "EN_UVLO", pin2: "OVLO", pin3: "AUXOFF", pin4: "FLT", pin5: "IN", pin6: "OUT", pin7: "DVDT",
         pin8: "GND", pin9: "ILM", pin10: "ITIMER" }}
-      noConnect={["PG"]}
+      noConnect={["AUXOFF", "FLT"]}
       schPinArrangement={{
         leftSide: { pins: ["IN", "EN_UVLO", "OVLO"], direction: "top-to-bottom" },
-        rightSide: { pins: ["OUT", "PG", "FLT_PGTH"], direction: "top-to-bottom" },
+        rightSide: { pins: ["OUT", "AUXOFF", "FLT"], direction: "top-to-bottom" },
         bottomSide: { pins: ["DVDT", "ILM", "ITIMER", "GND"], direction: "left-to-right" },
       }}
       schWidth={2.725}
       {...sch(4, 3)}
-      connections={{ IN: VBUS, OUT: V12, EN_UVLO: EFUSE_UVLO, OVLO: EFUSE_OVLO, FLT_PGTH: EFUSE_PGTH,
+      connections={{ IN: VBUS, OUT: V12, EN_UVLO: EFUSE_UVLO, OVLO: EFUSE_OVLO,
         DVDT: EFUSE_DVDT, ILM: EFUSE_ILM, ITIMER: EFUSE_ITIMER, GND: GND }} />
     <resistor name="R263" resistance="33k" footprint="0805" {...at(155, 105, 0)} {...jlc("C17633")} {...sch(0.5, 5.5, 270)}
       connections={{ pin1: VBUS, pin2: EFUSE_UVLO }} />
@@ -167,14 +205,12 @@ const UsbPdV5 = () => (
       connections={{ pin1: EFUSE_OVLO_M, pin2: EFUSE_OVLO }} />
     <resistor name="R267" resistance="10k" footprint="0805" {...at(155, 107, 0)} {...jlc("C17414")} {...sch(-1.5, 1.5, 270)}
       connections={{ pin1: EFUSE_OVLO, pin2: GND }} />
-    <resistor name="R268" resistance="2.4k" footprint="0805" {...at(162.5, 96.2, 90)} {...jlc("C17526")} {...sch(4, -0.5, 270)}
+    <resistor name="R268" resistance="1k" footprint="0805" {...at(162.5, 96.2, 90)} {...jlc("C17513")} {...sch(4, -0.5, 270)}
       connections={{ pin1: EFUSE_ILM, pin2: GND }} />
     <capacitor name="C264" capacitance="10nF" footprint="0805" {...at(165, 96.2, 90)} {...jlc("C1710")} {...sch(5.5, -0.5, 270)}
       connections={{ pin1: EFUSE_ITIMER, pin2: GND }} />
     <capacitor name="C265" capacitance="3.3nF" footprint="0603" {...at(160, 96.2, 90)} {...jlc("C1613")} {...sch(2.5, -0.5, 270)}
       connections={{ pin1: EFUSE_DVDT, pin2: GND }} />
-    <resistor name="R271" resistance="100k" footprint="0805" {...at(163, 101, 90)} {...jlc("C149504")} {...sch(8.5, 2, 270)}
-      connections={{ pin1: EFUSE_PGTH, pin2: GND }} />
     <capacitor name="C266" capacitance="10uF" footprint="1206" {...at(156, 97.5, 90)} {...jlc("C13585")} {...sch(7, 4.5, 270)}
       connections={{ pin1: V12, pin2: GND }} />
 

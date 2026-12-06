@@ -16,7 +16,7 @@ PPS-LED wird hardwareseitig vom PPS-Signal getrieben (Arch.).
 - Netzteil **USB-C PD 12 V / 3 A** (N12). Kaltstart ≈ 1,93 A + Soft-Start-Ladestrom ≤ 0,6 A → ≤ 2,53 A < 3 A (Arch. Rev. C 3b).
 - Entfallen: Shunt R269, INA180A2 U262, R270/C270/C271, Q260 (Q_INH), R260/R261, Netze `I12_SENSE`, `HTR_INH`, `NANO_5V`,
   Firmware-Logik (I_REL/I_LOCK, Befehle v/y/z, EEPROM 980–985). eFuse-Ausgang = `V12`.
-- eFuse U261: ILIM ≈ 3,1 A (R268 2,4k), Soft-Start ≈ 10–20 ms (C265 3,3 nF), Rechnung in `sheets/usbpd.tsx` (F-21).
+- eFuse U261: ILIM 3,33 A typ. (2,93–3,66 A, R268 1,0k nach TPS25947 Gl. 7), Soft-Start 19,8 ms typ. (11,5–54 ms, C265 3,3 nF), Rechnung in `sheets/usbpd.tsx` (F-21, C-PWR-3).
 
 ## Teile (aus AP-30a, sofern nicht anders vermerkt)
 - PD-Trigger: **CH224A** (C42459160) statt CH224K (nicht lieferbar) – Pinbelegung/CFG aus Datenblatt, 12-V-Einstellung belegen.

@@ -120,6 +120,18 @@ const Mv89aFootprint = () => (
   dieser Umgebung per Proxy gesperrt (403), also **nicht getestet**.
 - Eigene Footprints haben in `bom.csv` eine leere Footprint-Spalte.
 
+- **Datenblattstand eigene Footprints (C-PWR-3):** `cpwr_footprints.tsx` – ESSOP-10 (CH224A) und QFN-10 RPW (TPS25947,
+  L-förmige Eckpads aus zwei `smtpad` mit demselben Port) sind nach `docs/datasheets/` korrigiert. USB-C-Buchse,
+  SMD-Elko und das ESSOP-EPAD-Maß sind weiter TBD-VERIFY.
+
+## GNSS-Modul (J6, O13)
+
+Verwendet wird das gnss.store ELT0068 „NEO-M8N InCase PIN“ (NEO-M8N-0-12, 36 × 19 mm, SMA am Modul, 3,3-V-LDO,
+12-pol. 2×6-Stiftleiste 2,54 mm). Die Belegung der 2×6-Leiste ist nicht bekannt. J6 bleibt deshalb die 1×5-Buchsenleiste
+aus V4.2 (1 VCC_NEO 5 V, 2 GND, 3 NEO_TX, 4 NEO_RX, 5 PPS). Bis der Nutzer die Belegung liefert, gilt: **Adapterkabel**
+2×6 → J6. Danach folgt entweder dieses Kabel als Dauerlösung oder ein 2×6-Footprint statt J6, dann zusammen mit dem
+I²C-Pegelwandler für qErr (AP-27 F-11, Firmware nutzt `Wire` an A4/A5). NEO_RX hängt nur an J7 (extern, 3,3-V-Pegel).
+
 ## Leiterbahnen manuell vorgeben
 
 ```tsx

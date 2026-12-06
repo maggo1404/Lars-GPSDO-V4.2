@@ -222,9 +222,23 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 
 ### 3b) USB-C PD (N4: nur 12 V)
 
-- **Bausteine:** USB-C, nur Power, ≥ 3 A. CH224A mit CFG1 = 24 kΩ → 12 V (Datenblatt prüfen). CC1/CC2 direkt am CH224A. Alternative HUSB238.
-- **Schutzkette:** VBUS → TVS SMBJ15A → **eFuse** (TPS259470A: Ron ≤ 50 mΩ, **ILIM ≈ 3,1 A** (R_ILM 2,4k), UVLO ≈ 10,4 V, OVP ≈ 13,8 V, Soft-Start ≈ 10–20 ms mit C_dVdt 3,3 nF, Rechnung in `usbpd.tsx`, F-21) → `V12` (kein Shunt, N12).
-  - Die eFuse muss ca. 1,9 A über 15 min dauerhaft führen: Verlust ≈ 0,16 W, Thermal-Pad mit Kupfer.
+- **Bausteine:** USB-C, nur Power, ≥ 3 A. CH224A (ESSOP-10) mit CFG1 = 24 kΩ → 12 V ([CH224] Tab. 5-1, bestätigt). VHV und VBUS (Pin 1/8) direkt an VBUS mit 1 µF, CC1/CC2 direkt, CFG2/CFG3, DP/DM und PG offen ([CH224] §4, §6.1.1). Alternative HUSB238.
+  - Der CH224A prüft den Strom des 12-V-PDO **nicht** (nur lesbar über I²C-Register 0x50, [CH224] §5.2.3) → ein 12-V-PDO < 3 A wird angenommen (F-23: Hinweis „12-V-PDO ≥ 3 A“ bleibt Pflicht).
+- **Schutzkette:** VBUS → TVS SMBJ15A → **eFuse** TPS259470A (aktive Strombegrenzung, Auto-Retry, OVLO; R_ON 28 mΩ typ./45 mΩ max.) → `V12` (kein Shunt, N12). Werte nach [TPS] (Rechnung mit Quellen in `usbpd.tsx`):
+
+| Größe | Formel [TPS] | Bauteile | Ergebnis (typ., Bereich inkl. 1 % R) |
+|---|---|---|---|
+| UVLO | §7.3.2 Gl. 1, V_UVLO 1,20 V (R) / 1,09 V (F) | R263 33k / R264 4k3 | ein 10,41 V (10,08–10,80), aus 9,46 V (9,17–9,85) |
+| OVLO | §7.3.3 Gl. 2, V_OV 1,20 / 1,09 V | R265 100k + R266 4k7 / R267 10k | aus 13,76 V (13,32–14,29), wieder ein 12,50 V (12,12–13,04) |
+| ILIM | §7.3.5.3 Gl. 7: R_ILM = 3334/I_LIM, Tol. −11/+9 % (Tab. 6.5) | **R268 1,0k (C17513)** – bisher 2,4k = nur 1,39 A! | 3,33 A (2,93–3,66 A); 2 × I_LIM Schnellabschaltung |
+| dVdt | §7.3.5.1 Gl. 4: C [pF] = 2000/SR [V/ms]; I_dVdt 0,81/2,21/3,82 µA | C265 3,3 nF | 0,606 V/ms → 0–12 V in 19,8 ms (11,5–54 ms) |
+| ITIMER | §7.3.5.3 Gl. 8: t = ΔV·C/I (1,51 V, 1,8 µA) | C264 10 nF | 8,4 ms (5,1–14,5 ms) |
+| FLT/AUXOFF | Tab. 5-1 (470x): Open-Drain-Ausgänge | – (R271 entfällt) | offen |
+
+  - **Einschaltvorgang** (330 µF an 12 V, 162 µF an 8 V, ≈ 155 µF an 4–5 V; MV89A ≤ 1,5 A, Heizung 0,265 A, Logik 0,16 A): Spitze in Rampenmitte bzw. am Ende **2,03–2,54 A** (≤ 2,7 A, ≤ I_LIM min 2,93 A). Verlustenergie in U261 83–257 mJ (MV89A ohmsch) bis 154–590 mJ (MV89A Konstantstrom).
+  - **Thermik (F-21, offen):** Aus [TPS] Abb. 6-36 (Zeit bis T_SD 154 °C) folgt ΔT_j ≈ 114–123 K bei ohmschem MV89A – gleichwertig zum im Datenblatt gezeigten Anlauf Abb. 6-42 (12 V, 470 µF, 5 Ω, 3300 pF: ≈ 118 K). Zieht der MV89A schon bei kleiner Spannung ≈ 1,5 A, erreicht die eFuse T_SD während der Rampe (Auto-Retry-Schleife); C_dVdt ändert daran nichts. **Messung vor der Bestellung:** I(U) des kalten MV89A bei 3/6/9/12 V. Rückfall: VCC_OCXO über einen High-Side-Schalter erst nach AUXOFF (Pin 3, „Inrush fertig“) zuschalten.
+  - Dauerbetrieb ≈ 2,0 A: Verlust ≤ 0,18 W (R_ON max.). IN/OUT-Längspads mit Kupfer und Vias anbinden (Wärmepfad, [TPS] §8.4.1).
+  - Quellen: [CH224] `docs/datasheets/WCH_CH224_datasheet_V2.0.pdf`, [TPS] `docs/datasheets/TI_TPS25947_datasheet.pdf` (SLVSFC9C).
   - Kandidaten TPS2596x/TPS25947 o. ä. (O9). Kein Verpolschutz (N2). C21 (seit AP-27 F-02 100 µF) bleibt hinter der eFuse.
 - **Leistungsbudget @12 V:**
 
@@ -237,8 +251,8 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 | **Summe** | **≈ 1,93 A (23 W)** | **≈ 0,61 A (7,3 W)** | **≈ 0,76 A (9,1 W)** |
 
 - **Netzteilanforderung (N12, ersetzt N4/N9): USB-C PD 12 V / 3 A** (12-V-PDO ≥ 3 A, 36-W-Klasse; Gehäuseaufdruck „USB-C PD 12 V / 3 A“).
-  - Kaltstart ≈ 1,93 A (Tabelle) plus Ladestrom des Soft-Starts (≈ 0,58 mF, 0,30–0,60 A bei 20–10 ms) → Spitze am Rampenende ≈ 2,23–2,53 A
-    < 3-A-PDO (Reserve ≥ 0,47 A) < eFuse-ILIM ≈ 3,1 A.
+  - Kaltstart ≈ 1,93 A (Tabelle) plus Ladestrom des Soft-Starts (≈ 0,65 mF, 11,5–54 ms) → Spitze ≈ 2,03–2,54 A (Zeitbereich, F-22)
+    < 3-A-PDO (Reserve ≥ 0,46 A) < eFuse-ILIM min. 2,93 A (typ. 3,33 A).
   - **Keine Heizsperre, keine Strommessung** (Rev. B: Q_INH an D4, Shunt + INA180A2 an A6, Firmware-Freigabe). Mit 3 A ist
     beides unnötig; HTR_GATE wird wie in V4.2 nur vom Regler getrieben, D4/A6 bleiben frei.
 - **Ohne 12 V:**
@@ -384,11 +398,11 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 | O6 | Galvanische Trennung SMA, Masseschleife Nano-USB | DNP-Übertrager-Footprint im SMA-Pfad |
 | O7 | Durchführungen (SMA, USB-C, GPS, LEDs) | mit R6/CAD |
 | O8 | C32 X7R (mikrofonisch) | Folie/C0G, falls bei JLC verfügbar |
-| O9 | Teileauswahl/LCSC: CH224K, eFuse, Puffer-OPV, ACT244, LVC1GU04/1G04, SMA, USB-C | Hauptagent (Pcbparts) |
+| O9 | Teileauswahl/LCSC: CH224A, eFuse, Puffer-OPV, ACT244, LVC1GU04/1G04, SMA, USB-C | Hauptagent (Pcbparts) |
 | O10 | Wandtemperatur Zone O und Kaminwirkung (Annahme ≤ 8 K) | Messung V&V; Rückfall Alu-Strahlungsblech |
 | O11 | T_u der Kammer (Annahme Raum + 5 K) | Messung; R_th-Fenster 11,8–27,5 K/W gibt Reserve |
 | O12 | THT vs. JLC Economic | Handbestückungsliste |
-| O13 | SDA/SCL am NEO-Modul vorhanden? | Nutzer: Modultyp |
+| O13 | NEO-Modul: **gnss.store ELT0068 „NEO-M8N InCase PIN“** (NEO-M8N-0-12, 36 × 19 mm, SMA am Modul, 3,3-V-LDO an Bord, 2×6-Stiftleiste 2,54 mm mit TP1/TP2, EXTINT, SPI, UART, USB, I²C; Belegung **unbekannt**). J6 (1×5: VCC_NEO 5 V, GND, TX, RX, PPS) bleibt vorerst. Pegel: PPS 3,3 V → ACT244 (V_IH 2,0 V) und Q240 ok; Nano D8 (V_IH 0,6·VCC = 3,0 V) und 74HC4046 SIG_IN (selbstvorgespannt, DC-gekoppelt nominal 3,5 V) knapp, wie V4.2. NEO_RX nur von J7 (extern, 3,3-V-UART nötig, NEO nicht 5-V-tolerant). I²C wird genutzt (Firmware `Wire`, qErr per UBX TIM-TP, `apply_qErr = true`): Nano-Pull-ups 5 V gegen 3,3-V-DDC = F-11 | Nutzer liefert die 2×6-Belegung → dann Adapterkabel **oder** 2×6-Footprint statt J6 und I²C-Pegelwandler (2× BSS138 + 4k7 nach 3,3 V des Moduls/5 V), Gehäusehüllkörper „neo“ anpassen |
 | O14 | **Änderung R6.2:** Doppelwand nur noch um den Regelkern, MV89A belüftet außerhalb | Nutzer bestätigt; R6/CAD-Agent übernimmt die Maße aus 3d/3e |
 
 ---
@@ -400,5 +414,6 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 | A | 2026-12-05 | Erstfassung: Analyse V4.2, Netztabelle, MV89A nach Annahmen/[Q-BT] (36 × 27 mm [A]), Sternteiler + Squarer, PD-Budget ≈ 1,0 A, Sollwert 60 °C, Board 125 × 100 mm, Gesamtgehäuse doppelwandig |
 | B | 2026-12-05 | **[DS] Morion MV89 Rev. 1/2012 eingearbeitet:** 51 × 51 × 38 mm, Pinquadrat 40,6 mm (Koordinatentabelle, Drehsinn als BLOCKER), Us 12 V ±5 %, < 350 mA stationär / < 1,5 A Spitze, Uin 0–5 V > ±2,5·10⁻⁷, Uref 5 V, Sinus +7 ±2 dBm an 50 Ω ±5 %, Temperaturvarianten A–D. **RF:** Sternteiler ersetzt durch 49,9-Ω-Abschluss + hochohmige Abgriffe + SMA-Puffer (G = 2, +7 dBm am SMA), Squarer-Pegel neu (1,12–1,78 Vss), Rechteckoption entfernt (N6). **Power:** Spitze ≈ 1,93 A → PD ≥ 2,5 A (empf. 3 A), eFuse-ILIM 2,5 A, R80 → 10 mΩ, Heizungssperre D4 (`HTR_INH`). **Thermik:** neues Zwei-Zonen-Konzept (MV89A belüftet, Regelkern in gedämmter Kammer 70 × 62 × 34 mm, R_th ≈ 15 K/W, Platinenschlitze), **Sollwert zurück auf 51 °C**, Auslegung für 15–35 °C (N5). **Maße:** Board 185 × 110 mm, Außengehäuse ≈ 207 × 132 × 83 mm. **Korrekturen AP-02:** `VC` in beiden IPC-Listen, 189 Bauteile, RV2 PCBWay gespiegelt (JLC gilt), C32 im Original unten |
 | C | 2026-12-06 | **N12 (ersetzt N9): Netzteil USB-C PD 12 V / 3 A.** Heizsperre (Q260/R260/R261, `HTR_INH`, `NANO_5V`) und Strommessung (R269, U262 INA180A2, R270, C270, C271, `I12_SENSE`) entfallen; eFuse-Ausgang direkt `V12`; Nano D4/A6/+5V wie V4.2 frei. eFuse: ILIM 2,5 → ≈ 3,1 A (R268 3k → 2,4k), Soft-Start 30–60 → ≈ 10–20 ms (C265 10 nF → 3,3 nF, F-21: Startenergie Worst Case ≈ 0,24 J statt 0,54 J), Spitze am Rampenende ≤ 2,53 A. O1 geschlossen |
+| C.1 | 2026-12-06 | **C-PWR-3, Datenblätter CH224A/TPS25947:** CH224A-Beschaltung bestätigt (CFG1 24k = 12 V, VHV/VBUS an VBUS); TPS25947: ILIM-Formel 3334/R → R268 2,4k → **1,0k** (bisher nur 1,39 A); dVdt-Formel 2000 pF·V/ms → 3,3 nF = 19,8 ms typ.; R271 entfällt (Pin 4 ist beim 470A ein Ausgang); Footprints ESSOP-10/QFN-10 nach Land Pattern; F-21 präzisiert (Messung MV89A-I(U)); O13 Modul ELT0068 |
 
 > Nachtrag Phase B (Integration): Heizstränge haben 6 Widerstände je Strang → Netze `HTR_S{1..9}_{A..F}` (54). Offener Punkt O15: C17 steht in der Original-BOM als „22uF NPO“ – in 0805 als C0G unrealistisch, vermutlich 22 nF NPO; vor der BOM-Optimierung (AP-30) klären.

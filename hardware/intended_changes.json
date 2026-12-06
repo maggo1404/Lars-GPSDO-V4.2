@@ -549,7 +549,7 @@
       "id": "CHG-PWR-29",
       "type": "add_part",
       "ref": "R268",
-      "reason": "eFuse ILM 2,4k (≈ 3,1 A, N12)"
+      "reason": "eFuse ILM 1,0k (I_LIM = 3334/R = 3,33 A typ., TPS25947 Gl. 7, C-PWR-3)"
     },
     {
       "id": "CHG-PWR-30",
@@ -562,12 +562,6 @@
       "type": "add_part",
       "ref": "C265",
       "reason": "eFuse DVDT (Soft-Start 3,3 nF, ≈ 10–20 ms, F-21)"
-    },
-    {
-      "id": "CHG-PWR-32",
-      "type": "add_part",
-      "ref": "R271",
-      "reason": "eFuse Pin 4 (FLT#/PGTH) Pull-down"
     },
     {
       "id": "CHG-PWR-33",
