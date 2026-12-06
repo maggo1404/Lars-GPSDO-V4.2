@@ -1205,3 +1205,173 @@ Reproduktion wie oben, zusätzlich: Builds in `git archive`-Kopien beider Commit
 `check_enclosure.check_board_holes()`); `python3 -I tools/bom_check.py <v5>/circuit.json --md production/jlcpcb/parts_selection.md`
 plus unabhängige Zählung (Typ gilt als JLC, wenn eine CSV-Zeile `assembly = jlc` hat); CPWG nach Wadell/Gupta (elliptische
 Integrale, Dickenkorrektur Δ = 1,25 t/π · (1 + ln(4πw/t))).
+
+---
+
+## Re-Test 8 (Paket C-9, Commit `a614b64` gegen `e5ed059`)
+
+Prüfer: unabhängiger V&V (nicht Ersteller). Geprüft: `lib/panel_io.json`, `lib/mechanics.ts`, `lib/footprints/panel_io_sma.tsx`,
+`cpwr_footprints.tsx`, Sheets panel_io/usbpd/ocxo/dac, `enclosure/params.py`/`enclosure.py`/`check_enclosure.py`/README,
+`tools/bom_check.py`, CSV/MD, Doku 02/04/READMEs. Alle Builds in einer `git archive`-Kopie von `a614b64` im Scratchpad;
+Vorher-Stand = Re-Test-7-Builds von `06ea1e7` (Hardware identisch mit `e5ed059`, dort nur der Bericht). Repo-`dist/` und
+`enclosure/preview` unverändert. Pcbparts live 2026-12-06: C496551 (`jlc_get_part` live, `jlc_get_pinout` footprint=true),
+`cse_get_kicad` „BWSMA-KWE-Z001“ → kein ECAD-Modell; LCSC-/pcbparts-Datenblatt über den Proxy nicht erreichbar (403 bzw. Host
+nicht freigegeben) → Körpermaße bleiben auch für den Prüfer unbelegt.
+
+### Wiederholte Prüfungen
+
+| Prüfung | Ergebnis |
+|---|---|
+| `npm run typecheck` | **PASS** (Exit 0; JSON-Import über `resolveJsonModule`) |
+| `npx tsci check netlist index.tsx` | **PASS** (0 Errors, 0 Warnings) |
+| Build `check/ap27.tsx` v5 / v42 | PASS (Exit 0) |
+| v5-Diff (`intended_changes.json`, 124 Einträge) | **PASS**: 0 unerklärt, 0 fehlerhafte Einträge; 212 Netze, 688 Pins, 255 Bauteile. Export v5 alt ↔ neu: einzige Änderung `GND` + `J260.9`, `J260.10`; die Netze `unconnected-(J260-Padpin7/8_internal_1)` entfallen (214 → 212). Erklärung „nur J260.9/J260.10 neu auf GND (add_part)“ **korrekt** (CHG-PWR-16 deckt J260 als add_part; damit prüft der Diff J260-Pins nicht einzeln – unabhängig nachgesehen, s. Punkt 5) |
+| v42-Regression (`--changes none`) | **PASS**: 0 Abweichungen (nur `U8/U9.pin2_internal_1`, F-06) |
+| Vollbuild `index.tsx` v5 alt / neu | beide Exit 1; 658 → **660** (631 port_not_connected / 15 / 11 / 2 / 1). Differenz vollständig: −`J260.SH13`, −`J260.SH14`, +`J260.SH13A/SH13B/SH14A/SH14B` (je „not connected to GND by a PCB trace“, ungeroutet wie alle). **Keine** neue Overlap-/Courtyard-/Clearance-Meldung durch die Winkel-SMA, keine neue Fehlerart |
+| `check_enclosure.py` (Kopie, `build.py` vorher, fester Pfad `dist/index/circuit.json` aus dem Vollbuild) | **PASS 74/74 GRÜN**, neu „Panel-Steckverbinder“ (4 Lageprüfungen, Δ 0,000 mm; Pads ab y 0,55, Körperfront y 1,03) und 2 × „Gewinde SMA Front“ (Überstand 3,37 ≥ 3,0 mm) |
+| G-5 Negativtest (eigene JSON-Kopien) | **wirksam**: J202 +0,5 mm in x (Bauteil samt Pads) → ROT „Δ 0,50 … PANEL_IO … Stift fehlt“; J203 +0,4 mm in y → ROT; J6 −0,4 mm → ROT (PANEL_IO GPS_SMA); J202 −0,35 mm in y → ROT; J260 +0,25 mm → GRÜN (in Toleranz, richtig); J260 Rotation 0 → ROT; J203 LCSC C496549 → ROT; J202 Signalstift gelöscht → ROT; GND-Bohrungen Ø 1,5 → ROT; J204 fehlt → ROT. **Frische:** `panel_io.json` nach dem JSON berührt → beide Platinenprüfungen ROT „veraltet … neu bauen“, mtime zurückgesetzt → GRÜN; JSON fehlt → ROT. Hinweis: Nur `center` zu verschieben bleibt GRÜN – die Prüfung nutzt korrekt `footprint_origin` (das tscircuit beim Verschieben mitführt) |
+| `tools/bom_check.py` (v5-Vollbuild) | **PASS**: 73 Design-Typen, 242 Teile; „68 = 39/13/16 – stimmt“, C20917 als gemischt bestückt erkannt. Unabhängige Zählung (Typ JLC, wenn eine Zeile `assembly = jlc`): 68 = 39 basic / 13 preferred / 16 extended ✔. Stichprobe: C496551 → J202/J203 (Design und CSV, `hand`, extended, 88 k Lager, 0,52 USD) ✔; md-Szenariotabelle je +1 basic ✔ |
+| `.pyc`/`.gitignore` | keine `.pyc`/`__pycache__` mehr versioniert, `.gitignore` im Wurzelverzeichnis ✔ |
+
+### Punkt 1 – Winkel-SMA: Footprint gegen Pcbparts
+
+| Merkmal | Pcbparts (EasyEDA `SMA-TH_BWSMA-KWE-Z001`) | `SmaRightAngleFootprint` / Circuit-JSON | |
+|---|---|---|---|
+| Teil | C496551 BWSMA-KWE-Z001, BAT WIRELESS, „Style: Elbow“, 50 Ω, THT, extended, 88 k | `SMA_RA.lcsc`/`mpn`, J202/J203 `supplier_part_numbers` C496551 | ✔ |
+| Pads 1–4 | (±2,55/±2,55), Ø 2,2, Bohrung 1,6 | J202: (162,45/1,65), (162,45/6,75), (167,55/1,65), (167,55/6,75), Ø 2,2/1,6 | ✔ |
+| Pad 5 | (0/0), Ø 2,0, Bohrung 1,3 | J202 (165/4,2), J203 (149/4,2), Ø 2,0/1,3 | ✔ |
+| Restring | – | GND 0,30, SIG 0,35 mm (JLC ≥ 0,18) | ✔ |
+| Netze (Export) | Symbol nennt nur Nummern; Mittelstift = Innenleiter (SMA-Bauart) | `RF_SMA` = C225.2, **J202.5**, TP222.1; `PPS_OUT` = **J203.5**, R241–R244.2; J202.1–4/J203.1–4 = `GND` | ✔ |
+| Kantenabstand | JLC Kupfer ↔ Fräskante ≥ 0,20 mm (Pcbparts DFM; Vorgabe hier ≥ 0,3) | vordere Pads 0,55 mm, Bohrungskante 0,85 mm von y = 0 | ✔ |
+| Nachbarn | – | nächste Pads: J203 ↔ R241 2,8 mm, J202 ↔ R280 ≥ 3,9 mm (konservativ, Diagonale) | ✔ |
+
+- Der Footprint ist punktsymmetrisch, die y-Spiegelung EasyEDA ↔ tscircuit wirkungslos; Pinnummern 1–4 sind alle GND, daher
+  keine Vertauschungsgefahr. Steckgesicht −y ist im Footprint nur als Silk-Doppellinie und im Gehäusemodell abgebildet –
+  die **Lage des Körpers relativ zum Stiftquadrat** (mittig, Körperfront 3,175 mm vor Stiftmitte), die **Gewindelänge 8 mm**
+  und die **Achshöhe 3,2 mm** sind Annahmen [A]; für den Prüfer ebenfalls nicht belegbar (kein ECAD, kein Datenblatt).
+- Lage zur Kante: Körperfront y 1,03 liegt 1,0 mm **hinter** der Platinenkante, das Gewinde ragt 7,0 mm über die Kante hinaus.
+
+### Punkt 2 – Mechanik (eigene Maßkette, y in Boardkoordinaten, außen = −y)
+
+| Maß | Wert |
+|---|---|
+| Körperfront / Gewindeende [A] | y +1,03 / −6,97 |
+| Platinenkante / Panel innen / Senkungsgrund / Panel außen / Gehäuselippe | 0 / −2,0 / −3,6 / −5,0 / −7,0 |
+| Außen: Scheibe 0,5 + Mutter 2,0 ab Senkungsgrund → Mutteraußenseite | y −6,1 |
+| **Freies Gewinde vor der Außenmutter** | **0,87 mm (≈ 1,2 Gänge à 0,706 mm)** |
+| Freies Gewinde ohne Außenmutter, ab Senkungsgrund / ab Panel außen | 3,37 / 1,97 mm |
+| Raum für die Kontermutter innen: Panel innen ↔ **Platinenkante** | **2,0 mm** (Prüfung rechnet 3,03 ab Körperfront) |
+| Kontermutter SW 8, Eckmaß 9,24, Achse z = 4,8 → Unterkante z 0,18 | 1,42 mm unter der Bestückseite (z 1,6) |
+| J202 ↔ J203 Mitte–Mitte | 16 mm (≥ 12 ✔); Steg zwischen den Senkungen Ø 13 = 3 mm; LEDs x 30–54 weit weg; Seitenwand innen x 193 ✔ |
+
+- **Steckeingriff nicht berücksichtigt (→ F-59):** Die ZUS-Prüfung verlangt nur Scheibe + Mutter + 0,5 mm. Ein SMA-Stecker
+  braucht aber selbst freies Gewinde: seine Kupplungsmutter schiebt sich beim Verschrauben über die Bezugsebene der Buchse
+  hinaus auf deren Gewinde (Prüferannahme ≈ 3–4 mm für vollen Eingriff, typ. SMA-Kupplungsmutter; MIL-STD-348 nicht im Repo).
+  Mit montierter Außenmutter bleiben 0,87 mm – **der Stecker lässt sich nicht verschrauben**. Ohne Außenmutter wären 3,4 mm
+  im Senkungsraum (Ø 13 nimmt die Kupplungsmutter Ø ≈ 9,2 auf) knapp, dann geht das Anzugsmoment aber in die Lötstellen
+  (4 THT-Stifte + Platinenbefestigung), und die Frontplatte ist nicht geklemmt.
+- **Kontermutter (→ F-60):** Über der Platine (y ≥ 0) kann die Mutter nicht drehen (Ecken bzw. Flächen 0,8–1,4 mm unter der
+  Bestückseite); sie passt nur in die 2,0-mm-Lücke Platinenkante ↔ Panel – ohne Spiel und nur bei Mutterdicke ≤ 2,0 mm
+  (gängige SMA-Panelmuttern 2,0–2,4 mm [A]). Die Montagefolge „Kontermutter bis kurz vor den Körper drehen“ (enclosure/README)
+  ist so nicht ausführbar. Ohne Kontermutter zieht die Außenmutter die Buchse nach vorn (Körperfront 3 mm hinter dem Panel)
+  → Zug auf die Lötstellen.
+- **Abhängigkeit von den TBD-Maßen:** Überstand und Steckeingriff hängen 1 : 1 an Körperfront und Gewindelänge [A]; die
+  Reserve der jetzigen Prüfung beträgt 0,37 mm. Die Stiftlage (y 4,2) geht in die Gerber-Daten ein → **vor der Bestellung**
+  zu klären (Fertigungsblocker), nicht erst am Muster.
+
+### Punkt 3 – `panel_io.json` als gemeinsame Quelle
+
+- Platine: `PANEL_POS.J202/J203/J260` aus der JSON (`mechanics.ts` → `panel_io.tsx`, `usbpd.tsx`), Footprintmaße aus `SMA_RA`;
+  keine Restzahlen 165/149/175,45 in den Sheets. Gehäuse: `PANEL_IO`-x (PPS, SMA_10MHZ, USB_C, GPS_SMA), `sma_*_body`,
+  `usbc_body`-x, Achshöhe und Gewinde aus der JSON; `assert` gegen fehlende x ✔.
+- Restduplikate (→ F-61, Info): **J6** wird weiter in `controller.tsx` (`atK` J6: 175,9/73,9) platziert, die JSON führt die Lage
+  nur als Kopie (durch G-5 abgesichert, Negativtest wirksam); `usbc_body`-y, NEO-Hüllkörper und `NEO_HOLES` bleiben in
+  `params.py` von Hand (NEO_HOLES über „Bohrbild Platine“ abgesichert). `BOARD_SOURCES` erfasst `scripts/` und die
+  tscircuit-Version nicht (Frische nur für Quellen).
+- G-5-Frische und Lageprüfung nachweislich wirksam (Tabelle oben).
+
+### Punkt 4 – CPWG unabhängig nachgerechnet
+
+| Verfahren (h 1,51, εr 4,5, t 35 µm) | 1,2 / 0,3 mm |
+|---|---|
+| Wadell (konforme Abbildung, GND-Gegenlage), t → 0 | 55,3 Ω |
+| + Dickenkorrektur Gupta Δ = 0,098 mm (Δ … Δ/2, Mitte 0,75 Δ) | 49,1 … 52,3 Ω, nominal 50,8 Ω (= Ersteller) |
+| **2-D-Finite-Differenzen** (Laplace, Leiter 35 µm, Seitenmasse 3,1 mm, Gitter 10 / 7 µm) | **52,6 / 53,2 Ω** (ε_eff 2,69–2,71) |
+| Ecken w ±0,05, s ±0,05, εr 4,3–4,7, h 1,45–1,55, Δ/2…Δ zusammen | 44,4–56,7 Ω |
+
+Ergebnis: 50 Ω-Ziel **bestätigt**, die Feldrechnung liegt eher bei 52–53 Ω (Gupta-Korrektur überschätzt die Dickenwirkung
+leicht). Die angegebene Spanne 45,3–55,6 Ω enthält die Leiterbreiten-/h-Toleranz nicht; mit allen Ecken knapp ±12 % → F-62
+(Info). Bei 10 MHz und Rückwärtsterminierung funktional unkritisch; JLC-Rechner wie vorgesehen.
+
+### Punkt 5 – J260-Schirm (F-58)
+
+- Circuit-JSON: vier Langlöcher mit eigenen Ports SH13A (171,15/103,83), SH13B (179,75/103,83), SH14A (171,15/108,03),
+  SH14B (179,75/108,03); Export: `GND` enthält J260.5–J260.10; **keine** `*_internal_*`-Pads mehr an J260 (übrig nur U8/U9 v42-Erbe,
+  F-06). Fanout-Hinweis GND_A → SH13B (179,75/103,83) zielt jetzt auf ein GND-Pad ✔. Vollbuild: +2 „port not connected“ (4 statt 2
+  Schirmports) – erwartet, beim Routen anbinden.
+
+### Punkt 6 – F-55/F-57b (Doku)
+
+- F-55: Regeltabelle (Sternpunkt GND-Pin, Bezugsbahn zu C32.2/Kammerbrücke, Us-Rückstrom getrennt, CLK10M ↔ F_ADJUST/OCXO_REF5V
+  ≥ 3 mm + Guard, M3-Messpunkt) in Arch. 3e, `ocxo.tsx`, `dac.tsx` – sachlich richtig, als Layout-Vorgabe ausreichend; Nachweis
+  im Layout (Phase D).
+- F-57b: Schlitze laufen durch die Klemmlöcher, Bohrbild im selben Schritt nachziehen – festgelegt ✔.
+- Nebenbefund: `parts_selection.csv` von CRLF auf LF umgestellt (Diff 156 Zeilen für 1 inhaltliche Zeile) → F-63 (Info).
+
+### Befundliste Re-Test 8
+
+| ID | Schwere | Befund | Empfehlung |
+|---|---|---|---|
+| F-59 | **Major** (Mechanik, Fertigungsblocker) | Front-SMA-Maßkette ohne Steckeingriff: mit Scheibe + Außenmutter in der Senkung bleiben vom 8-mm-Gewinde [A] nur **0,87 mm** frei – ein SMA-Stecker braucht ≈ 3–4 mm [A]; ZUS „Gewinde SMA Front“ ist GRÜN, prüft aber nur Scheibe + Mutter + 0,5. Alle Maße hängen an unbelegten Körpermaßen (Körperfront, Gewindelänge, Achshöhe) von C496551, die über die Stiftlage y 4,2 in die Gerber eingehen | Vor Bestellung: Maßzeichnung C496551 beschaffen (LCSC-Datenblatt, Nutzer) oder Muster vermessen. Befestigungskonzept so wählen, dass ≥ 3,5 mm Gewinde vor jeder Mutter frei bleibt: z. B. Variante mit langem Gewinde (≥ 11 mm, z. B. „KWE“-Langgewinde), oder Panel nur als Durchführung ohne Mutter (Moment über Lötstellen bewusst akzeptieren), oder `GAP_FRONT`/Panel lokal dünner. ZUS-Prüfung um den Steckeingriff erweitern |
+| F-60 | Minor (Mechanik/Montage) | Kontermutter innen: Platz nur 2,0 mm (Platinenkante ↔ Panel innen), nicht 3,03 (Körperfront); über der Platine kann die SW-8-Mutter (Eckmaß 9,24, Achse 3,2 über der Bestückseite) nicht drehen. Nullspiel, Mutterdicke 2,0 [A]; Montagefolge im README nicht ausführbar. Ohne Kontermutter Zug der Außenmutter auf die Lötstellen | Mit F-59 lösen (Konzept ohne Kontermutter oder Platz schaffen); `sma_thread_check` gap_in ab Platinenkante rechnen und Mutter-Eckmaß gegen die Platine prüfen |
+| F-61 | Info (Single Source) | J6-Lage doppelt (`controller.tsx` atK und `panel_io.json`), `usbc_body`-y, NEO-Hüllkörper händisch; `BOARD_SOURCES` ohne `scripts/`/Paketversion | J6 aus `PANEL_POS` platzieren oder Duplikat bewusst dokumentieren (G-5 sichert ab) |
+| F-62 | Info (Layout-Vorgabe) | CPWG-Toleranzangabe 45,3–55,6 Ω ohne Leiterbreiten-/h-Toleranz; vollständig 44,4–56,7 Ω; Feldrechnung nominal ≈ 53 Ω | Text auf „≈ 51–53 Ω nominal, Ecken 44–57 Ω“ korrigieren; JLC-Rechner (bereits vorgesehen) |
+| F-63 | Info (Repo) | `parts_selection.csv` Zeilenenden CRLF → LF (ganze Datei im Diff) | `.gitattributes` (`*.csv text eol=lf`) oder bewusst belassen |
+
+### Status der Vorbefunde
+
+| ID | Status nach Re-Test 8 |
+|---|---|
+| F-53 | **Teilweise erledigt**: Bauform Winkel-SMA, Footprint = Pcbparts, Lage/Hüllkörper aus gemeinsamer Quelle, G-5-Abgleich wirksam, CPWG-Endpunkt nachgezogen. Offen: Maßkette/Steckeingriff → **F-59**, Kontermutter → F-60 |
+| F-54 | **Erledigt** (Tool, md, Szenariotabelle; unabhängige Zählung 68 = 39/13/16) |
+| F-55 | **Umgesetzt als Layout-Vorgabe** (Arch. 3e, Sheets); Auflage Phase D + M3-Messung |
+| F-56 | **Erledigt** (1,2/0,3 mm, unabhängig bestätigt; Textkorrektur F-62) |
+| F-57 | a **erledigt** (fester Pfad + Frische, Negativtest), b **festgelegt** (Umsetzung Phase D), c **erledigt** |
+| F-58 | **Erledigt** (4 Schirmports GND, keine netzlosen J260-Pads; Routing Phase D) |
+
+### Urteil M2/G2 nach Re-Test 8: **PASS mit Auflagen** (Fertigungsfreigabe weiter blockiert)
+
+- Netzliste PASS (einzige Änderung J260.9/10 → GND, erklärt), v42-Regression PASS, Typecheck/Netlist-Check PASS, Vollbuild ohne
+  neue Fehlerart (+2 erwartete Schirmport-Meldungen), Gehäuseprüfung 74/74 GRÜN, neue G-5-Prüfungen (Lage, Footprint, Frische)
+  nachweislich wirksam, BOM-Zählung richtig.
+- F-53 ist in Lage, Bauform und Datenfluss gelöst; der Fertigungsblocker verlagert sich auf die **Maßkette der Front-SMA**
+  (F-59): Mit dem vorgesehenen Mutter-Konzept ist kein Stecker anschließbar, und die Stiftlage hängt an unbelegten Körpermaßen.
+
+**Fertigungsblocker (konsolidiert):**
+1. **F-59 (+ F-53-Rest, F-60): Front-SMA J202/J203** – Maßzeichnung C496551 (Körperfront, Gewindelänge, Achshöhe) belegen;
+   Befestigungskonzept mit ≥ 3,5 mm freiem Gewinde für den Stecker; danach Stiftlage `panel_io.json` bestätigen und ZUS-Prüfung
+   um Steckeingriff/Kontermutter erweitern.
+2. Footprint USB-C 6P J260 (kein Herstellerdatenblatt, EasyEDA-Stand) und SMD-Elko-Polarität Pad 1 = Plus (C19, C21, C34) – `cpwr_footprints.tsx`.
+3. MV89A-Bodenauflage/Abstandsnoppen (`MV89A_STANDOFF_MM` TBD, U14/R90/C46/C47 darunter) und Gehäuse-GND; EFC-Sweet-Spot und
+   Uin-Eingangswiderstand (O3, F-07/F-08) vor Festlegung R103/R104.
+
+**Auflagen für Phase D (Layout/G3):** F-05, F-06, F-14, F-22/F-23/F-25, F-24, F-44 (Lochlage M2), F-55 (Masse-Regeln Arch. 3e),
+F-56/F-62 (CPWG 1,2/0,3 mm, JLC-Rechner, Via-Zaun, Korridor bis J202 165/4,2), F-57b (Kammerschlitze durch die Klemmlöcher,
+Bohrbild/`params.py` im selben Schritt), F-58 (vier Schirmpads J260 anbinden), F-61; nach jeder Lageänderung `npm run build` +
+`check_enclosure.py` (Frischeprüfung).
+
+**Messungen am Muster:** M2a F-35; M2b Pinlage-Plausibilität MV89A (Uref ≈ 5 V, RF am Oszilloskop, GND ↔ Gehäuse); M3 F-39
+(Thermik, Modul vermessen), F-55 (DC-Versatz GND-Pin ↔ R104.2 über den Warm-up < 50 µV), O8 (Mikrofonie C32, Klopftest), O10
+(Gehäuse-Messwerte laut enclosure/README); Front-SMA: Körpermaße bestätigen und Steckprobe mit Drehmomentschlüssel (falls F-59
+bis dahin nur rechnerisch geschlossen).
+
+**Offen, nicht blockierend:** F-07, F-08 (s. Blocker 3), F-18, F-20, F-26, F-27, F-30, F-31, F-32 (EPAD-Maß), F-33, F-63.
+
+**Erledigt durch Re-Test 8:** F-54, F-56, F-57a/c, F-58; F-53 teilweise.
+
+Reproduktion wie oben, zusätzlich: `git archive a614b64` in den Scratchpad, dort `npm run build` (Vollbuild, liefert den festen
+Pfad für G-5), `check/ap27`-Builds v5/v42, `circuit_to_netlist.mjs` + `netlist_diff.py`; Fehlerlisten alt/neu als Multimenge
+(Typ, Meldung) verglichen; `enclosure/build.py` + `check_enclosure.py` in der Kopie; Negativtest: JSON-Kopien mit verschobenem
+Bauteil (`center`, `footprint_origin`, Pads/Ports gemeinsam), geänderter LCSC/Rotation/Bohrung, gelöschtem Stift/Bauteil, sowie
+`os.utime` auf `lib/panel_io.json` (Frische), jeweils `GPSDO_CIRCUIT_JSON=…` und `check_panel_connectors()`/`check_board_holes()`;
+CPWG zusätzlich mit eigenem 2-D-FD-Löser (Energie-Methode C = ε₀ Σ ε ΔV², Z₀ = 1/(c·√(C·C_Luft))).
