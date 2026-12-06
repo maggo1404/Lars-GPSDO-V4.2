@@ -895,3 +895,143 @@ Worst Case ohne AUXOFF, eigene Simulation (C282 7,2 µF, Start 0,15 V, Schwelle 
 
 Reproduktion wie oben; Gehäuseprüfung in einer Kopie von `enclosure/` (damit `preview/*.png` im Repo unverändert bleibt).
 Pixelauswertungen (ELT-Zeichnung, AO4407C Abb. 9–11) und die OCXO_EN-Simulation liegen nur im Scratchpad; Ergebnisse oben.
+
+---
+
+## Re-Test 6 (Paket C-6, Commit `bfec8f7` gegen `d071bd2`)
+
+Prüfer: unabhängiger V&V (nicht Ersteller). Geprüft: `lib/mv89a_params.ts`, `lib/footprints/neo_elt0068.tsx`,
+`sheets/ocxo.tsx`, `controller.tsx` (U250/C251/C252, NPTH M2), `usbpd.tsx` (J260, D260), `heater.tsx` (H4),
+`enclosure/params.py`, `enclosure.py`, `check_enclosure.py`, Doku 02/03/04, BOM, `intended_changes.json` (124 Einträge).
+Lagen aus dem Circuit-JSON (`check/ap27.tsx`, alt und neu gebaut) und aus `params.py` selbst nachgemessen.
+Pcbparts live 2026-12-06: C5446 (Pinout, EasyEDA-Footprint, Teiledaten). Torex-Datenblatt nicht abrufbar (Proxy 403, nicht im Repo).
+
+### Wiederholte Prüfungen
+
+| Prüfung | Ergebnis |
+|---|---|
+| `npm run typecheck` | **PASS** (Exit 0) |
+| `npx tsci check netlist index.tsx` | **PASS** (0 Errors, 0 Warnings) |
+| Build `check/ap27.tsx` v5 / v42 | PASS (Exit 0) |
+| v5-Diff `netlist_diff.py` + `intended_changes.json` (124 Einträge) | **PASS**: 0 unerklärt, 0 fehlerhafte/wirkungslose Einträge (Rohabweichungen 117); 214 Netze, 688 Pins, 255 Bauteile |
+| v42-Regression (`--changes none`) | **PASS**: 0 Abweichungen (163 Netze/478 Pins, 189 Bauteile; nur `U8/U9.pin2_internal_1` NC wie bisher). Lage v42 alt ↔ neu: alle 189 Bauteile identisch, keine Löcher |
+| Lageabgleich v5 alt ↔ neu | genau die angegebenen Teile verschoben: U200, U14, R90, C46, C47, TP1, R91, R221, C221, U203, R222, C222, C223 je −5,00 mm in x; J260 170 → 175,45; D260 (176,5/102, 90°) → (176,3/100,5, 0°); H4 (181/106) → (181/87); neu U250/C251/C252, 4 `pcb_hole` (103/60 und 167/60 Ø 3,2; 167,95/104,63 und 182,95/104,63 Ø 3,0). Keine weiteren Lageänderungen |
+| Build `index.tsx` v5 alt / neu | beide Exit 1 wie bisher. Alt 667 Fehler (623 port_not_connected, 25 footprint_overlap, 16 courtyard_overlap, 2 pad_pad_clearance, 1 autorouting), neu 671 (629/23/16/2/1). Wegfall: J260-Lasche ↔ Courtyard und H4 ↔ Courtyard. Übrige Overlaps nur umbenannt (C49/R86, C49/R21, C50/C18). Zuwachs port_not_connected = neue Ports U250/C251/C252 (Routing übersprungen: 41 statt 43 Platzierungsfehler). **Keine neue Fehlerart** |
+| `enclosure/check_enclosure.py` (Kopie im Scratchpad, `build.py` vorher, cadquery 2.8.0) | **PASS** 68/68 GRÜN. MV89A ↔ PETG min **10,4 mm** (zu den Schirmrippen im Deckel; vorher 15 mm) |
+
+### Punkt 1 – Abstände (eigene Messung)
+
+| Maß | Prüfer | Soll | |
+|---|---|---|---|
+| MV89A-Gehäuse x 109,5–160,5 ↔ NEO-Modul x0 165,95 (Umriss Ersteller) | 5,45 mm | ≥ 4,5 | ✔ |
+| dto. mit Prüfer-Pixelmessung Re-Test 5 (Versatz 0,74 mm; Breite 19 bzw. 18,2 mm) | 5,16–5,56 mm ± 0,5 → ≥ 4,66 | ≥ 4,5 | ✔ |
+| MV89A ↔ Trennrippe (x 99) | 10,5 mm | ≥ 10 | ✔ |
+| MV89A ↔ PETG gesamt (`check_enclosure`) | 10,4 mm (Schirmrippen z ≥ 50,0 über MV89A-Oberkante 39,6) | ≥ 10 | ✔ knapp, s. F-48 |
+| Schirmblech (x 163,2, 1 mm) ↔ MV89A / Modul | 2,2 / 2,25 mm (nominal) | – | nur bei senkrechtem Blech, s. F-48 |
+| M2-Bolzen Ø 4 ↔ J260-Körper (x 170,98–179,92) | 1,03 mm je Seite | ≥ 1 | ✔ |
+| M2-Bolzen Ø 4 ↔ J260-Schirmlaschen-Pad (THT, GND) | 0,70 mm (SW 4 über Ecke 0,39 mm) | – | ✔ (Pad = GND) |
+| NPTH Ø 3,0 ↔ J260-Laschenpad | 1,20 mm | – | ✔ (Ersteller 1,2) |
+| rechter Bolzen ↔ Deckelsäule (x ≥ 186, y 95–105) | 1,05 mm (SW 4 über Ecke 0,74 mm) | ≥ 1 | ✔ (Schlüsselfläche zur Wand, wie README) |
+| MV89A-Halter 167/60 ↔ Modul (y ≥ 70,6) / J6 | ≥ 10,6 mm in y / 10,9 mm | – | ✔ |
+| H4-Kopf Ø 5,5 (181/87) ↔ R253 / R262 / C252 | 0,60 / 0,91 / 1,05 mm | – | s. F-50 |
+
+- **Montagelöcher:** Ecken (4/4), (181/4), (4/106), H4 (181/87) + MV89A (103/60), (167/60) = 6 Abstandshalter zum Boden.
+  `params.py` `HOLES_CORNER`/`HOLES_MV89A`/`NEO_HOLES` stimmen mit dem Circuit-JSON überein (0,00 mm). Ecke hinten rechts ragt
+  jetzt 23 mm frei über H4 hinaus (J260 bei y 105,6); Steckkräfte des USB-C laufen überwiegend über den Panel-Ausschnitt –
+  vertretbar, in M2b (Stecken/Ziehen unter Sicht) beobachten. **Kammerklemmlöcher fehlen → F-46.**
+- MV89A-Halterlöcher sind jetzt erstmals als NPTH auf der Platine (vorher gar nicht vorhanden) ✔.
+
+### Punkt 2 – Elektrik U250 / NEO_3V3
+
+- **Pinout C5446 (Pcbparts, live):** 1 GND, 2 Vout, 3 Vin; EasyEDA SOT-23-3: Pad 1 (1,235/0,95), Pad 2 (1,235/−0,95), Pad 3
+  (−1,235/0). Code `XC6206_PINS` = 1 GND / 2 VOUT / 3 VIN ✔ (deckt sich mit dem bekannten Torex-SOT-23-Pinout VSS/VOUT/VIN).
+- **Footprint im Export:** U250 Pad 1 (168,86/89,45), Pad 2 (168,86/87,55), Pad 3 (171,14/88,5). Umlaufsinn 1→2→3 wie EasyEDA
+  (beide gegen den Uhrzeigersinn) → **keine Spiegelung, keine VIN/VOUT-Vertauschung**; Lage = EasyEDA um 180° gedreht wie bei
+  Q250/Q251/Q261 → CPL-Rotation wie dort behandeln.
+- Netze (Export): `VCC_NEO` = U9.2, C31.1, J6.2, **U250.3**, C251.1; `NEO_3V3` = **U250.2**, C252.1, C250.1, Q250.1, Q251.1,
+  R250.1, R251.1; GND U250.1, C251.2, C252.2 ✔. `NANO_3V3` existiert nicht mehr, **A1.17 = `unconnected-(A1-Pad17)`** ✔.
+- Pegelwandler unverändert korrekt (Source NEO_SDA/SCL, Drain I2C_SDA/SCL, Gate NEO_3V3, R252/R253 an VCC_LOGIC) ✔.
+- Eingang: `VCC_NEO` = AMS1117-5.0 (U9) 5,0 V ≤ 6 V (Pcbparts „Voltage - Supply 6 V“), 1 V Reserve ✔. Last ≤ 0,66 mA + 1 µA Iq ✔.
+  C251/C252 1 µF X7R 50 V 0805 (C28323): DC-Bias bei 3,3/5 V vernachlässigbar, Torex-Vorgabe 1 µF Keramik ✔.
+- Rückspeisung (F-40a): Nano nur per USB → `VCC_NEO` = `NEO_3V3` = 0; BSS138 mit V_GS = 0 sperrt, Body-Diode (Anode Source
+  0 V, Kathode Drain 5 V) in Sperrrichtung, R250/R251 ziehen nach 0 V → kein Strom ins Modul ✔. F-40b (Klon-3V3) entfällt ✔.
+- Basic-Teil, 670 k Lager, aktiv ✔. Doku 02/04, M2b (NEO_3V3 3,3 V ±2 %, ≥ 3,0 V unter Last, Rückspeiseprobe) ✔.
+
+### Punkt 3 – RF-, EFC- und Us-Wege nach der −5-mm-Verschiebung
+
+| Weg | vorher | jetzt | Regel (02 §3e) |
+|---|---|---|---|
+| RF-Pin (155,3/39,7) → R91 | 7,2 mm | 7,2 mm | ≤ 10 ✔ |
+| RF-Pin → Abgriffe C223 / R221 | 9,7 / 9,7 mm | 9,7 / 9,7 mm | ≤ 10 ✔ |
+| RF-Pin → U203 (Squarer) | 15,7 mm | 15,7 mm | „≤ 10 mm“ (Zone O) ✗ unverändert |
+| RF-Pin → U206 +IN (Puffer, nicht verschoben) | 14,2 mm | **17,0 mm** | „≤ 10 mm“ ✗ schlechter; C223 → R223 (hochohmiger Knoten `RF_TAP_BUF`, 4k7 ∥ 3 pF) 3,5 → 7,5 mm |
+| U206 → SMA 10 MHz | unverändert | | ≤ 30 ✔ |
+| EFC: C32 (83,5/45) → Uin (114,7/39,7), Mitte–Mitte | 36,6 mm | **31,6 mm** (Kante–Kante ≈ 29,7, geroutet ≈ 33) | ≤ 30 mm mit Guard: besser, aber noch nicht sicher eingehalten |
+| Us (114,7/80,3) → C33 10 nF | 7,7 mm | 7,6 mm | Pin liegt 5,2 mm innerhalb der Gehäusekante; ≈ 6 mm wäre das Minimum |
+| Us → C34 100 µF / C220 10 µF | 12,2 / 16,0 mm | 14,5 / 20,1 mm | Bulk, unkritisch; Us-Gruppe wurde nicht mitgezogen |
+
+Bewertung: Die Verschiebung verbessert EFC (−5 mm) und lässt die RF-Abgriffe unverändert. Der Puffer-Abgriff wird 2,8 mm länger,
+die Bulk-Kondensatoren an Us 2–4 mm weiter weg. Für C33 bringt das Zone-P-Layout nichts mehr (Gehäusekante). → F-51 (Phase D).
+
+### Punkt 4 – Kammerklemmlöcher
+
+Die vier Klemmschrauben M3 × 50 der Doppelwandkammer (`HOLES_CHAMBER` (10,5/28,5), (89,5/28,5), (10,5/99,5), (89,5/99,5),
+02 §3e „Montagelöcher … Kammerklemmung“) gehen durch die Platine. Im Circuit-JSON gibt es dort **kein Loch** (alt und neu; nur
+H1–H4 und die 4 neuen `pcb_hole`). Die Stellen sind heute noch frei (nächstes Pad: H3 2,3 mm vom Ø-5,8-Kopf an (10,5/99,5), sonst
+≥ 4,7 mm), Autorouting läuft aber noch nicht – ohne Löcher/Keepouts legt der Router Bahnen hindurch. `check_enclosure.py` G-5
+vergleicht die Bohrbilder nur mit `params.py`, nicht mit der Platine, und kann das daher nicht erkennen. → **F-46**.
+
+### Punkt 5 – Aufdruck Rückplatte
+
+`build_panel()` setzt den Text „USB-C PD 12 V / 3 A“ fest bei x 112, z 16 (`enclosure.py` Z. 361, nicht aus `PANEL_IO`). Die
+Buchse sitzt jetzt bei x 175,45 → Aufdruck 63 mm neben der Buchse, mittig unter nichts. Alle anderen Rückwandbeschriftungen folgen
+`PANEL_IO`. Text ≈ 50 mm breit bei 4 mm Schrift → zentriert über der Buchse ragt er über die Panelkante (x ≤ 194). → F-47.
+
+### Befundliste Re-Test 6
+
+| ID | Schwere | Befund | Empfehlung |
+|---|---|---|---|
+| F-46 | **Major** (Fertigung/Mechanik, vorbestehend) | 4 Kammerklemmlöcher fehlen auf der Platine (Circuit-JSON alt und neu); 02 §3e führt sie als Montagelöcher; G-5 prüft nur `params.py` gegen Gehäuse, nicht gegen `circuit.json` | NPTH Ø 3,4 (`CH_SCREW_HOLE_D`) an den 4 Stellen + Keepout (Kopf Ø 5,8, Mutter SW 5,5 + 1 mm) vor dem Autorouting; Prüfskript-Zusatz: alle `pcb_hole`/`H*` aus `circuit.json` ↔ `HOLES_*`/`NEO_HOLES` ± 0,3 mm |
+| F-47 | Minor (Gehäuse, vor Druck) | Netzteil-Aufdruck auf der Rückplatte fest bei x 112, Buchse bei x 175,45 | Lage aus `PANEL_IO["USB_C"]` ableiten, z. B. zweizeilig „USB-C PD / 12 V 3 A“ über bzw. links neben dem Ausschnitt (Steg zum GPS-Loch beachten) oder kleinere Schrift unter der Buchse |
+| F-48 | Minor (Option Schirm) | (a) Schlitz nur 4,6 mm tief (z 50,0–54,6), Spiel 0,4 mm (1-mm-Blech) bzw. 0,9 mm (0,5-mm-Blech) → Blechunterkante (48,5 mm tiefer) kann ±4,2 bzw. ±9,5 mm auspendeln, Luft je Seite nur 2,2 mm → Blech kann MV89A **und** Modul berühren (Wärmebrücke, schlechter als ohne Schirm). (b) PETG-Abstand MV89A sinkt 15 → 10,4 mm; `MV89A_STANDOFF_MM` = TBD (Noppen/U14 darunter) hebt die Oberkante, dann < 10 mm | Blech unten führen (z. B. isolierter Abstandshalter am Modul oder Halter auf der Platine bei x 163,2) oder als Alu-Klebeband auf der Modulflanke ausführen; Rippen-Unterkante an `MV89A_STANDOFF_MM` koppeln (≥ Oberkante + Noppen + 10 mm) |
+| F-49 | Minor (Layout Phase D) | D260 (SMB) liegt 0,74 mm vor der J260-Padreihe: K-Pad (VBUS) vor GND_B/VBUS_B/CC1, A-Pad (GND) teilweise vor VBUS_A → 3 von 6 Pins ohne direkten Ausgang auf der Oberseite; Routbarkeit unbelegt (Autorouting weiter übersprungen) | D260 ≥ 2 mm weiter nach −y oder quer neben J260; VBUS-Führung (3 A) beim Layout prüfen |
+| F-50 | Minor (Mechanik) | H4 (181/87): Schraubenkopf Ø 5,5 0,6 mm von R253-Pad (VCC_LOGIC/SCL), 0,9 mm von R262, 1,05 mm von C252; eine M3-Scheibe Ø 7 überdeckt R253 (−0,15 mm). Montageanleitung lässt die Scheibe nur an (4/106) weg. H4 sitzt unter dem Modul → vor dem Modul montieren | „H4 ohne Scheibe“ in README/Montage ergänzen oder R253/R262/C252 ≥ 1,5 mm abrücken (Keepout Ø 8); Reihenfolge: H4 → Modul/M2-Bolzen → Rückplatte |
+| F-51 | Minor (Layout Phase D) | RF-Pin → U206 +IN 14,2 → 17,0 mm (R223/U206 nicht mitgezogen), U203 15,7 mm – Zone-O-Regel „Squarer und Puffer ≤ 10 mm“ weiter verletzt; EFC C32 → Uin 31,6 mm Mitte–Mitte (vorher 36,6), ≤ 30 mm geroutet noch nicht sicher; Us-Bulk C34/C220 2–4 mm weiter weg | In Phase D: R223/U206-Gruppe 3–5 mm nach −x, Us-Gruppe (R80, FB5/FB220, C33, C34, C220, TP220/221) −5 mm; L1/C32 an die Kammerinnenwand x ≈ 85, EFC-Länge nach dem Routing messen |
+| F-52 | Info (BOM, vorbestehend) | 6 LCSC-Typen im Design fehlen in `parts_selection.csv` (C29823 C262, C17633 R263, C17667 R264, C17398 R273, C17477 R276, C17655 R224/R225); Typenzahl in md (63 = 36/11/16) aus CSV nicht nachvollziehbar (62 = 35/11/16, alt 61) | CSV ergänzen, Zählung aus CSV generieren |
+
+### Status der Vorbefunde
+
+| ID | Status nach Re-Test 6 |
+|---|---|
+| F-39 | **Layout erledigt** (Spalt 5,45 mm nominal, ≥ 4,66 mm mit Prüfermaßen; Trennrippe 10,5 mm). Offen als Auflage: M3 (NEO/Batterie ≤ 45 °C bei 35 °C, Deckel zu – Abnahme in 03 ergänzt ✔) und reales Modul vermessen (Umriss, Lochlage M2) vor Layout-Freeze. Kein Fertigungsblocker mehr |
+| F-40 | **Erledigt** (U250 XC6206P332MR, NEO_3V3; Pinout/Footprint geprüft; A1.17 frei; M2b ergänzt) |
+| F-41 | **Erledigt** (SEL-Brücke in M2b und Footprint-Kommentar) |
+| F-42 | **Erledigt** (`usbpd.tsx`: 2,4/2,8/3,2 K/W, ΔT_j 67 K, T_j ≤ 117 °C) |
+| F-43 | **Erledigt** (USB-C x 175,45 = J260, `usbc_body` 170,98–179,92, `zone_p` bis x 165 + `zone_p_neo` ≤ 3,5 mm); Rest-Aufdruck → F-47 |
+| F-44 | **Teilweise erledigt:** 2 × M2-Bolzen 11 mm, NPTH Ø 3,0, Kollisionen frei (s. Punkt 1). Lochlage aus Foto (TBD-VERIFY) → Auflage: am Modul messen vor Layout-Freeze/Druck |
+| F-45 | **Erledigt** (Szenario R80 = 0 Ω, R283-Satz) |
+
+### Urteil M2/G2 nach Re-Test 6: **PASS mit Auflagen** (Fertigungsfreigabe weiter blockiert)
+
+- Netzliste PASS (0 unerklärt, 124 Einträge), Regression v42 PASS (Netze und Lage unverändert), Typecheck/Netlist-Check PASS,
+  Gehäuseprüfung GRÜN, Build ohne neue Fehlerart (zwei Overlaps weniger).
+- U250 elektrisch und im Footprint korrekt (keine VIN/VOUT-Drehung), Rückspeisung beseitigt. F-39-Geometrie erfüllt.
+- Neu: F-46 (fehlende Kammerklemmlöcher, vorbestehend) ist Fertigungsblocker; F-47–F-51 vor Druck bzw. in Phase D.
+
+**Fertigungsblocker (aktualisiert):**
+1. MV89A-Drehsinn/Pinlage (O2/N11) – `lib/mv89a_params.ts`, `lib/footprints/mv89a.tsx`
+2. **F-46: Kammerklemmlöcher (4 × Ø 3,4) + Keepouts auf der Platine** – ersetzt Blocker F-39
+3. Footprints USB-C 6P (kein Datenblatt) und SMD-Elko-Polarität Pad 1 = Plus (C19, C21, C34) – `cpwr_footprints.tsx`
+4. Ohne Marke, aber blockierend: MV89A-Gehäuse/GND und Abstandsnoppen (U14 darunter; jetzt auch für F-48b); EFC-Sweet-Spot und
+   Uin-Eingangswiderstand (O3, F-07/F-08) vor Festlegung R103/R104
+
+**Erledigt durch Re-Test 6:** F-40, F-41, F-42, F-43, F-45; F-39 (Layout).
+
+**Auflagen Phase D/G3:** F-05, F-06, F-14, F-24, F-22/F-23/F-25, F-35 (Test M2a), F-39 (M3-Thermik, Modul vermessen), F-44
+(Lochlage M2), F-47, F-48, F-49, F-50, F-51.
+
+**Offen, nicht blockierend:** F-07, F-08, F-18, F-20, F-26, F-27, F-30, F-31, F-32 (EPAD-Maß), F-33, F-52.
+
+Reproduktion wie oben. Zusätzlich: Lageabgleich alt ↔ neu aus `pcb_component.center` beider `check/ap27`-Builds; Vollbuild
+`npx tsci build index.tsx --disable-parts-engine` in Kopien beider Commits (Scratchpad), `errors.json` nach Typ/Meldung verglichen;
+Gehäuseprüfung in einer Kopie von `enclosure/` (`preview/*.png` im Repo unverändert).
