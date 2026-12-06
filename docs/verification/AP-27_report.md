@@ -474,3 +474,109 @@ Reproduktion wie oben, Ausgaben in `check/ap27.tsx`.
   - C12 = 330 µF, C8 = 162 µF, C5 = 155 µF.
   - `I(t) = ΣC·dV/dt + I_Last(V)`.
   - `E = ∫(12 V − V12)·I dt`.
+
+---
+
+## Re-Test 3 (Datenblattabgleich, Commit `e3fa199` gegen `aec349b`)
+
+Prüfer: unabhängiger V&V (nicht Ersteller). Primärquellen: [CH224] `docs/datasheets/WCH_CH224_datasheet_V2.0.pdf`,
+[TPS] `docs/datasheets/TI_TPS25947_datasheet.pdf` (SLVSFC9C). Text per `pdftotext -layout`, Zeichnungen
+([TPS] S. 18 Abb. 6-36, S. 72/73 RPW0010A, [CH224] S. 17 §9.1) per `pdftoppm` gerendert und nachgemessen.
+
+### Wiederholte Prüfungen
+
+| Prüfung | Ergebnis |
+|---|---|
+| `npm run typecheck` | **PASS** (Exit 0) |
+| `npx tsci check netlist index.tsx` | **PASS** (0 Errors, 0 Warnings) |
+| Build `check/ap27.tsx` v5 / v42 | PASS (Exit 0) |
+| v5-Diff `netlist_diff.py` + `intended_changes.json` (94 Einträge) | **PASS**: 0 unerklärte Abweichungen, 0 fehlerhafte/wirkungslose Einträge (Rohabweichungen 90, alle erklärt) |
+| v42-Regression (`--changes none`) | **PASS**: 0 Abweichungen (161 Netze, 476 Pins, 189 Bauteile) |
+| Netze U260/U261 (Export) | VBUS = J260.3/4, U260.1/8, U261.5, D260, C260/C262/C263, R263/R265/R273; `EFUSE_ILM` = R268.1–U261.9; U261.3 (AUXOFF), U261.4 (FLT), U260.2/3/4/5/10 offen; R271 und `EFUSE_PGTH` vollständig entfernt |
+| Pads im Circuit-JSON | U261: 14 Pads, Eckpads je 2 Rechtecke mit demselben Port; U260: 11 Pads – Lage = Footprint-Quelle |
+| Pcbparts (live 2026-12-06) | C17513 0805W8F1001T5E 1k 1 % basic, 35,4 M Lager ✔; C3662799 TPS259470ARPWR extended, 7 627 Lager, Active ✔ |
+
+### Datenblattabgleich der Behauptungen
+
+| Behauptung | Quelle | Prüfergebnis |
+|---|---|---|
+| ILIM: R_ILM = 3334/I_LIM, Tol. −11/+9 % | [TPS] Gl. 7; Tab. 6.5: 1,65k → 1,800/2,028/2,200 A (−11,2/+8,5 %), 750 Ω → 3,960/4,452/4,840 A (−11,0/+8,7 %) | ✔ 1k → 3,33 A typ., 2,93–3,66 A inkl. 1 % R. Alte Annahme 7500/R war falsch (2,4k = 1,39 A < MV89A-Kaltstart) – **wesentliche, richtige Korrektur**. ROC 549–6650 Ω, UL 2367 ≥ 750 Ω ✔ |
+| Pin 4 = FLT (Open-Drain, aktiv low), Pin 3 = AUXOFF, Variante A = Auto-Retry | [TPS] §4 Tab., Tab. 5-1, §6.6 t_RST 110 ms | ✔. R271 war funktionslos, Entfall korrekt. Offene FLT/AUXOFF sind zulässig (Testbedingung Tab. 6.5 „Open“; „do not leave floating“ gilt nur EN/UVLO, OVLO, ILM) |
+| UVLO 1,20/1,09 V → 10,41 V ein / 9,46 V aus; OVLO 13,76 V | [TPS] Gl. 1/2, Tab. 6.5 | ✔ (nachgerechnet; mit Toleranzen 10,08–10,80 V ein, 13,32–14,29 V OVLO) |
+| dVdt Gl. 4 C[pF] = 2000/SR → 3,3 nF ≈ 19,8 ms (11,5–54 ms) | [TPS] Gl. 4, I_dVdt 0,81/2,21/3,82 µA, Bsp. §8.2.2.3 (3300 pF ≙ 20 ms) | ✔. C1613 50 V ≥ V_IN + 5 V ✔ |
+| ITIMER 10 nF → 8,4 ms | [TPS] Gl. 8, ΔV 1,286/1,51/1,741 V, I 1,2/1,8/2,5 µA | ✔ (5,1–14,5 ms) |
+| ILIM beim Anlauf ohne ITIMER-Verzögerung | [TPS] §7.3.5.3 Note 3 (Abb. 7-10) | ✔ (Zitat „Note 3“ bezieht sich auf die Notes unter Abb. 7-10, nicht unter Gl. 7 – nur Zitierungenauigkeit) |
+| Anlaufspitze 2,03–2,54 A | eigene Überschlagsrechnung | ✔ plausibel (ohmsches Modell 11,5 ms: 2,30 A am Rampenende; CC-Modell ≈ 2,5 A in Rampenmitte) |
+| Thermik nach Abb. 6-36 / 6-42: ohmscher MV89A ok, CC-MV89A → TSD | [TPS] Abb. 6-36 (gelesen: ≈ 1 ms @ 20 W, ≈ 6 ms @ 10 W, ≈ 0,1 ms @ 90 W), Abb. 6-42 | CC-Fall ✔ (Spitze 20–28 W → TSD in ≈ 1 ms sicher). **Ohm-Fall nicht belastbar**, s. F-28 |
+| CH224A ESSOP-10 Pinbelegung, CFG1 24k = 12 V, VHV/VBUS an VBUS | [CH224] Tab. 3-1, 4-1, 5-1, §6.1.1, 8.1.1 | ✔ alle Pins identisch. Widerspruch §7.1 („VBUS 3,8 V tolerant“) zu Tab. 8.1.1 (V_IOHV VBUS 32 V) und Tab. 4-1/§6.1.1 („shorted to VHV“): Lesart des Erstellers geteilt (F-31) |
+| CFG2/3 offen → I²C aktiv – Kollision mit Einzelwiderstand? | [CH224] §5.2.1, §5.2.3, §6.1.1 | **Keine Kollision.** §5.2.3: „When the chip is configured as a single resistor, the I²C configuration function is automatically enabled.“ Maßgeblicher Modus ist der Einzelwiderstand (CFG1 24k → 12 V); I²C ist nur zusätzlich verfügbar und bleibt ohne Busmaster wirkungslos (interne Pull-ups 7–15 kΩ, Register 0x0A ist nur schreibbar). Restrisiko nur im Fehlerfall, s. F-30 |
+| Footprint QFN-10 RPW | [TPS] S. 73 Example Board Layout | ✔ nachgemessen (≈ 189 px/mm): Seitenpads 0,6 × 0,25 bei x ±0,9 / y ±0,225; IN/OUT 0,3 × 2,4 bei x ∓0,25; Eckpads waagerecht 0,6 × 0,3 Mitte (±0,9; ±0,70), senkrecht 0,25 × 0,65 bei x ±0,725, y 0,55…1,20 (Maß 4X (0,65), 4X (0,475), (1,45), (1,8), (2,4)). Pin 1 oben links, 1–4 links abwärts, 7–10 rechts aufwärts, 5 links/6 rechts ✔. Kein EP ✔. Pad-Abstände überall 0,20 mm |
+| Footprint ESSOP-10 | [CH224] §9.1 | ✔ Raster 1,00, Spannweite 6,0, Fuß 0,5, Pin 0,43 → Pad 0,6 × 1,4 bei ±2,8 (2,1…3,5) deckt Fuß 2,5…3,0 inkl. ±0,2 mm. Pinfolge gegen Uhrzeigersinn, Pin 1 an Pin-1-Marke ✔. EPAD in §9.1 nur gestrichelt, **Zeichnung nicht maßstäblich** (Körper 3,9 × 5,0 mm erscheint fast quadratisch) → jede Abschätzung aus der Zeichnung ist wertlos; EasyEDA 3,3 × 2,1 mm bleibt TBD (F-32) |
+| NEO-M8N ELT0068, O13 | Netzliste: PPS → J6.5, R85→D8 (ICP), U13.14 (SIG_IN), R240→ACT244, Q240 | Bewertung plausibel: ACT244 V_IH 2,0 V ✔, Q240 (V_th ≤ 1,45 V) ✔, D8 V_IH 3,0 V bei 5 V knapp (NEO V_OH min ≈ VCC − 0,4 V) wie V4.2 ✔. NEO_TX geht nur an J6/J7 (nicht an den Nano) ✔. I²C 5-V-Pull-ups gegen 3,3-V-DDC = F-11 bleibt offen ✔ |
+
+### Befundliste Re-Test 3
+
+| ID | Schwere | Befund | Empfehlung |
+|---|---|---|---|
+| F-28 | **Major** (Fertigungsblocker, ersetzt F-21) | **Thermische Anlaufreserve auch mit ohmschem MV89A nicht belastbar.** Die eigene Abschätzung in `usbpd.tsx` ergibt ΔT_j ≈ 114–123 K gegen 129 K (T_SD 154 °C − 25 °C). Das sind nur 6–15 K Reserve, und zwar aus einer **typischen** Kurve (Abb. 6-36), gemessen auf TI-Board bei vermutlich 25 °C. Das Projekt hat 2 Lagen und T_A bis 35 °C (N5) → Reserve ≈ 0. Zusätzlich: unterhalb V_OUT = 1,9 V faltet die Strombegrenzung zurück (Foldback, Wert nicht spezifiziert, [TPS] §7.3.5.3 Note 2) – eine Last, die schon bei < 2 V nennenswert Strom zieht, kann den Anlauf blockieren. Eine I(U)-Messung des MV89A kann das Risiko nicht ausräumen, nur bestätigen. | MV89A **unabhängig vom Messergebnis** erst nach Anlaufende zuschalten (Lösungsvorschlag unten). Dann sinkt die Anlaufleistung in U261 auf ≈ 0,4–0,6 A Last (Spitze ≈ 7 W zu Rampenbeginn, ≈ 50–70 mJ) – deutlich unter Abb. 6-42 (9 W/129 mJ). I(U)-Messung bleibt als Inbetriebnahmeprüfung sinnvoll |
+| F-29 | Minor | **AUXOFF als Freigabe** (Vorschlag in `usbpd.tsx`/Arch. 3b): AUXOFF ist laut [TPS] Tab. 5-1 ein **Ausgang** (Open-Drain, high = Eingang gültig und Inrush beendet, §7.3.10) – als Freigabesignal grundsätzlich richtig. Aber: (a) Pull-up nur an ≤ 5 V (ROC, abs. max 6,5 V), nicht direkt an V12; (b) AUXOFF bleibt bei Übertemperatur, Überstrom und Auto-Retry **high** (Tab. 7-4: nur UVLO/UVP/OVLO/Verpolung setzen es zurück) → nach einem TSD-Retry würde der MV89A-Schalter nicht neu sequenziert; (c) ohne Versorgung kein aktiver Pull-down. AUXOFF allein ist daher nicht ausreichend | Freigabeknoten zusätzlich über eine Diode an V12 entladen (s. Vorschlag), damit jeder V12-Einbruch die Sequenz zurücksetzt |
+| F-30 | Info (ergänzt F-20) | Einzelfehler **R262 kurzgeschlossen** (CFG1 = 0 V) bei offenen CFG2/3 (interne Pull-ups = 1/1) entspricht im I/O-Pegelmodus Tab. 5-2 „0 1 1“ = **20 V**. Ob der Chip den Kurzschluss als Widerstand oder als Pegel interpretiert, ist im Datenblatt nicht beschrieben. Folge wie F-20: OVLO schützt V12, SMBJ15A wird überlastet | Bei Erstinbetriebnahme VBUS vor dem Zuschalten messen (ist Teil von M1). Optional bei WCH erfragen, ob CFG2 an GND im Einzelwiderstandsmodus zulässig ist (dann ergäbe ein CFG1-Kurzschluss „0 0 1“ = 12 V) |
+| F-31 | Info | [CH224] §7.1 nennt „VBUS of CH224A has 3.8 V tolerant voltage“, Tab. 8.1.1 dagegen 32 V für VBUS, und Tab. 4-1/§6.1.1/§7.2.1 verlangen VBUS = VHV. Lesart des Erstellers (Kopierfehler in §7.1) ist plausibel, aber nicht bewiesen | Bei Erstmuster VBUS-Pin mit 12 V prüfen bzw. WCH-Bestätigung einholen; kein Schaltungsänderungsbedarf |
+| F-32 | Info | ESSOP-10-EPAD weiter ohne Herstellermaß (Zeichnung nicht maßstäblich). Risiko gering: CH224A ≤ 144 mW (12 V · 12 mA), Abstand EPAD–Signalpad 1,05 mm | TBD bleibt; bei Bestellung EasyEDA-/LCSC-Footprint und Bauteil vergleichen |
+| F-33 | Info | Nach einem OVLO-Ereignis startet der 470x **ohne dVdt** strombegrenzt ([TPS] §7.3.3). Mit 0,65 mF und voller Last liegt die Verlustleistung zu Beginn bei ≈ 12 V · 3,3 A ≈ 40 W → TSD nach < 1 ms, danach Auto-Retry (110 ms) mit normalem Anlauf. Unschädlich, aber ein OVLO-Ereignis erzeugt einen Retry-Zyklus | Mit der MV89A-Zuschaltung (F-28) entschärft; in Inbetriebnahme-Doku erwähnen |
+| F-34 | Minor (Doku) | Reste: `docs/04_v5_integration.md` Z. 16 („≤ 0,6 A → ≤ 2,53 A“), `intended_changes.json` CHG-PWR-31 („≈ 10–20 ms“) sind nicht auf 19,8 ms (11,5–54 ms) / 2,03–2,54 A nachgezogen. Zitat „§7.3.5.3 Note 3“ meint die Notes unter Abb. 7-10 | Text nachziehen |
+
+### Lösungsvorschlag F-28/F-29 (nicht umgesetzt): MV89A verzögert über P-FET zuschalten
+
+Prinzip: P-FET als High-Side-Schalter zwischen V12 und R80 (Shunt-/0-Ω-Platz, vor OCXO_FILT/FB5/FB220). Damit liegen
+auch C34 (100 µF) und C220 (10 µF) hinter dem Schalter, die eFuse sieht beim Anlauf nur ≈ 0,22 mF + Logik + Heizung.
+
+```
+V12 ──┬──────────── S  Q_P AO3401A  D ──── R80 ── OCXO_FILT ── FB ── VCC_OCXO (MV89A)
+      │            G│
+      R_GS 47k      ├── C_GS 100 nF nach S (Gate-Rampe ≈ 2 ms)
+      │             │
+      └─────────────┴── R_G 47k ── D  Q_N AO3400A  S ── GND        (V_GS(Q_P) ≈ −6 V, AO3401A max ±12 V)
+                                     G
+                                     │
+V12 ── R_a 100k ──┬── OCXO_EN ───────┘
+                  ├── R_b 47k ── GND           (OCXO_EN max ≈ 3,8 V ≤ 5 V ROC AUXOFF)
+                  ├── C_d 1 µF ── GND          (τ ≈ 32 ms, Freigabe ≈ 15–25 ms nach AUXOFF-high)
+                  ├── U261.3 AUXOFF            (Open-Drain, hält OCXO_EN low bis Inrush fertig)
+                  └── D_r 1N4148W ─► V12       (Anode OCXO_EN, Kathode V12: entlädt C_d bei jedem V12-Einbruch → F-29)
+```
+
+Grobe Bewertung: Zuschaltstrom ≈ 110 µF · 12 V / 2 ms ≈ 0,66 A + MV89A 1,5 A + Rest 0,45 A ≈ 2,6 A (< I_LIM min 2,93 A,
+zusätzlich durch ITIMER-Blankzeit ≥ 5,1 ms und 2 × I_LIM gedeckt). Verlust in Q_P während der 2-ms-Rampe ≲ 30 mJ
+(Ø ≈ 6 V · 2,2 A) → **SOA-Kurve AO3401A (10-ms-/1-ms-Linie bei 6–12 V) vor Übernahme prüfen**; Dauerverlust
+1,5 A² · 60 mΩ ≈ 0,14 W (Kaltstart), stationär < 10 mW. Alternativ ohne AUXOFF nur RC an V12 mit τ ≥ 150 ms (dann
+streut die Freigabe mit V_th(Q_N)) – AUXOFF + RC + Diode ist robuster. Firmware-Freigabe über den Nano wird nicht
+empfohlen (Nano-Reset/Bootloader-Zeit, kein Schutz bei Retry).
+
+Teileliste (grob, alle Typen außer AO3401A schon in der BOM): Q_P AO3401A C15127 (basic, 1,33 M Lager);
+Q_N AO3400A C20917 (basic, vorhanden); R_GS/R_G/R_b 3 × 47k 0805 (basic, LCSC-Nr. noch wählen); R_a 100k C149504;
+C_GS 100 nF C49678; C_d 1 µF C28323; D_r 1N4148W (K8-Typ der BOM). Summe ≈ 8 Bauteile, 0 neue Extended-Typen.
+Nicht empfohlen: AO4407A C16072 (NRND, 259 Stück). Folgearbeiten: 2 neue Netze (`OCXO_EN`, Gate), Einträge in
+`intended_changes.json`, U261.3 aus `noConnect` entfernen, Rechnung in `usbpd.tsx` mit MV89A-los-Anlauf neu.
+
+### Urteil M2/G2 nach Re-Test 3: **PASS mit Auflagen** (Fertigungsfreigabe weiter blockiert)
+
+- Netzliste PASS, Regression PASS, Typecheck/Netlist-Check PASS.
+- Datenblattabgleich: alle geprüften Formeln, Schwellen, Pinbelegungen und beide Footprints **bestätigt**. Der ILIM-Fehler
+  (2,4k = 1,39 A) war fertigungskritisch und ist richtig behoben.
+- Neuer Major-Befund F-28 (Anlaufthermik, ersetzt F-21): Er verhindert G2 nicht, weil er eine bekannte, lokal begrenzte
+  Schaltungsergänzung im Paket C-PWR betrifft, ist aber **Fertigungsblocker**.
+
+**Fertigungsblocker (aktualisiert):**
+1. MV89A-Drehsinn/Pinlage (O2/N11) – `lib/mv89a_params.ts`, `lib/footprints/mv89a.tsx`
+2. **F-28: MV89A-Zuschaltung nach eFuse-Anlauf** (P-FET + AUXOFF/RC/Diode, s. o.) umsetzen und nachrechnen; danach Inbetriebnahmemessung V12/I_IN/T_case U261
+3. Footprints USB-C 6P (kein Datenblatt) und SMD-Elko-Polarität Pad 1 = Plus (C19, C21, C34) – `cpwr_footprints.tsx`
+4. Ohne Marke, aber blockierend: MV89A-Gehäuse/GND und Abstandsnoppen (U14 darunter); EFC-Sweet-Spot und Uin-Eingangswiderstand (O3, F-07/F-08) vor Festlegung R103/R104
+
+**Erledigt durch Re-Test 3:** ehemalige Blocker 2 teilweise (ESSOP-10, QFN-10 inkl. L-Eckpads), 3 (QFN-Eckpads), 5 (CH224A-Beschaltung, CFG1 24k = 12 V), 6 (TPS25947: UVLO/OVLO, ILIM-Formel/Toleranz, I_dVdt, ITIMER, Auto-Retry, Pin 4 FLT). F-21 geht in F-28 auf.
+
+**Auflagen Phase D/G3:** F-05, F-06, F-14, F-24 (I_LIM max jetzt 3,66 A: VBUS/V12-Kupfer und FB5 ∥ FB220 für ≥ 3,7 A), F-22/F-23/F-25, F-29, F-34.
+
+**Offen, nicht blockierend:** F-07, F-08, F-11, F-18, F-20, F-26, F-27, F-30, F-31, F-32 (EPAD-Maß), F-33.
+
+Reproduktion wie oben (`check/ap27.tsx`, `netlist_diff.py`); Zeichnungen: `pdftoppm -f 72 -l 73 -r 160 -png docs/datasheets/TI_TPS25947_datasheet.pdf`, `pdftoppm -f 17 -l 17 -r 200 -png docs/datasheets/WCH_CH224_datasheet_V2.0.pdf`.
