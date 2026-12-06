@@ -189,11 +189,12 @@
     },
     {
       "id": "CHG-RF-07",
-      "type": "move_pin",
-      "pin": "R80.1",
-      "from_net": "5V OCXO",
-      "to_net": "+12V",
-      "reason": "MV89A-Versorgung 12 V aus V12 (ARCH §2/3a), 5-V-OCXO-Pfad entfällt; R80 -> 10 mOhm Shunt"
+      "type": "add_net",
+      "net": "OCXO_SW",
+      "pins": [
+        "R80.1"
+      ],
+      "reason": "MV89A-Versorgung 12 V aus V12 (ARCH §2/3a), 5-V-OCXO-Pfad entfällt; R80 -> 10 mOhm Shunt. C-PWR-4 (AP-27 F-28): R80.1 hängt an OCXO_SW = Drain des High-Side-P-FET Q280 (V12 -> Q280 -> OCXO_SW), MV89A wird erst nach dem eFuse-Anlauf zugeschaltet"
     },
     {
       "id": "CHG-RF-08",
@@ -226,7 +227,7 @@
       "id": "CHG-RF-12",
       "type": "add_part",
       "ref": "TP220",
-      "reason": "Messpunkt Shunt R80 V12-Seite (ARCH 3a)"
+      "reason": "Messpunkt Shunt R80 Versorgungsseite (ARCH 3a), seit C-PWR-4 an OCXO_SW (hinter Q280)"
     },
     {
       "id": "CHG-RF-13",
@@ -561,7 +562,7 @@
       "id": "CHG-PWR-31",
       "type": "add_part",
       "ref": "C265",
-      "reason": "eFuse DVDT (Soft-Start 3,3 nF, ≈ 10–20 ms, F-21)"
+      "reason": "eFuse DVDT 3,3 nF (TPS25947 Gl. 4: 0-12 V in 19,8 ms typ., 11,5-54 ms; F-21/F-34)"
     },
     {
       "id": "CHG-PWR-33",
@@ -604,6 +605,72 @@
       "type": "add_part",
       "ref": "R276",
       "reason": "0-Ω-Brücke LED_PWR_R_K -> GND (Bicolor-LED gemeinsame Kathode, J204)"
+    },
+    {
+      "id": "CHG-PWR-40",
+      "type": "add_part",
+      "ref": "Q280",
+      "reason": "MV89A-Zuschaltung: High-Side-P-FET AO4407C V12 -> OCXO_SW (AP-27 F-28, C-PWR-4)"
+    },
+    {
+      "id": "CHG-PWR-41",
+      "type": "add_part",
+      "ref": "Q281",
+      "reason": "MV89A-Zuschaltung: N-FET AO3400A, Gate OCXO_EN, zieht Q280-Gate über R281 (C-PWR-4)"
+    },
+    {
+      "id": "CHG-PWR-42",
+      "type": "add_part",
+      "ref": "R280",
+      "reason": "Q280 Gate-Source 100k (C-PWR-4)"
+    },
+    {
+      "id": "CHG-PWR-43",
+      "type": "add_part",
+      "ref": "R281",
+      "reason": "Q280 Gate-Vorwiderstand 68k -> OCXO_GDRV (V_GS -6,8...-7,5 V, Miller-Strom, C-PWR-4)"
+    },
+    {
+      "id": "CHG-PWR-44",
+      "type": "add_part",
+      "ref": "C280",
+      "reason": "Q280 Gate-Source 4,7 uF (kapazitiver Teiler gegen Kopplung, Einschaltverzögerung, C-PWR-4)"
+    },
+    {
+      "id": "CHG-PWR-45",
+      "type": "add_part",
+      "ref": "C281",
+      "reason": "Q280 Gate-Drain 47 nF (Miller-Rampe 1,6-3,4 V/ms, C-PWR-4)"
+    },
+    {
+      "id": "CHG-PWR-46",
+      "type": "add_part",
+      "ref": "D281",
+      "reason": "1N4148W GND -> Q280-Gate: entlädt C280 bei V12-Einbruch (Retry, C-PWR-4)"
+    },
+    {
+      "id": "CHG-PWR-47",
+      "type": "add_part",
+      "ref": "R282",
+      "reason": "OCXO_EN-Teiler oben 100k an V12 (C-PWR-4)"
+    },
+    {
+      "id": "CHG-PWR-48",
+      "type": "add_part",
+      "ref": "R283",
+      "reason": "OCXO_EN-Teiler unten 47k (OCXO_EN <= 4,03 V, AUXOFF-ROC 5 V, C-PWR-4)"
+    },
+    {
+      "id": "CHG-PWR-49",
+      "type": "add_part",
+      "ref": "C282",
+      "reason": "OCXO_EN-Verzögerung 10 uF (tau 320 ms, C-PWR-4)"
+    },
+    {
+      "id": "CHG-PWR-50",
+      "type": "add_part",
+      "ref": "D280",
+      "reason": "BAT54W OCXO_EN -> V12: Rücksetzen der Freigabe bei V12-Einbruch (AP-27 F-29, C-PWR-4)"
     }
   ],
   "_examples": [

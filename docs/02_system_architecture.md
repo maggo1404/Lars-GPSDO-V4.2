@@ -38,9 +38,10 @@ Hinweis: Im Projektplan heißt die Datei `docs/02_architecture.md`, gemeint ist 
 ```mermaid
 flowchart LR
   subgraph PWR["Zone P – Power (power.tsx, usbpd.tsx)"]
-    USBC["USB-C Power"] -->|VBUS| PROT["TVS + eFuse<br/>UVLO 10,4 / OVP 13,8 V / ILIM ≈ 3,1 A"]
+    USBC["USB-C Power"] -->|VBUS| PROT["TVS + eFuse<br/>UVLO 10,4 / OVP 13,8 V / ILIM ≈ 3,33 A"]
     USBC -->|CC1/CC2| PD["CH224A 12 V"]
     PROT -->|V12| U7["U7 LM317 → V8"]
+    PROT -->|V12| QSW["Q280 P-FET<br/>Freigabe AUXOFF ∧ RC"]
     U7 --> U8["U8 → VCC_LOGIC"]
     U7 --> U9["U9 → VCC_NEO"]
   end
@@ -62,7 +63,7 @@ flowchart LR
     DRV["74ACT244 4×∥ 200 Ω"] --> SMAP["SMA 1PPS"]
     LED["J_LED: PWR gn/rt, PPS, LOCK"]
   end
-  PROT -->|V12| MV
+  QSW -->|OCXO_SW→R80→FB5| MV
   PROT -->|V12| HTR
   MV -->|OCXO_REF5V| SUM
   SUM -->|F_ADJUST→L1→EFC| MV
@@ -88,7 +89,8 @@ Status: **=** bleibt (nur umbenannt), **Δ** geändert, **−** entfällt, **+**
 |---|---|---|---|
 | `+12V` | J3/FB2/D2-Pfad, C21, C22, C15, C19, C18, C20, U5.7, U7.3, D3.1, D4.1, J11.3, R22/28/34/40/46/52/58/64/70.1 | `V12` | Δ Quelle ist die eFuse. D2, FB2, J3, J11, D3 entfallen (N2). ⊣ Heizung und OPA |
 | `NET-(J3-PIN_1)`, `NET-(D2-A)` | J3.1–FB2.1, FB2.2–D2.2 | – | − |
-| `5V?OCXO`, `NET-(D5-A)`, `NET-(J4-PIN_2)` | U6/J11, R76, R78, D3, D5, C23, C25, FB3, C27, J4, R80.1 | – | − (komplette 5-V-OCXO-Schiene). R80.1 → `V12` |
+| `5V?OCXO`, `NET-(D5-A)`, `NET-(J4-PIN_2)` | U6/J11, R76, R78, D3, D5, C23, C25, FB3, C27, J4, R80.1 | – | − (komplette 5-V-OCXO-Schiene). R80.1 → `OCXO_SW` (seit C-PWR-4, hinter Q280) |
+| – (neu) | Q280.D, R80.1, TP220, C281 | `OCXO_SW` | + geschaltete MV89A-Versorgung (Q280 AO4407C, F-28); lokal `OCXO_SW_G`, `OCXO_GDRV`, `OCXO_EN` (U261.3 AUXOFF, Q281.G) |
 | `NET-(FB5-PAD1)` | R80.2, FB5.1 | `OCXO_FILT` | = |
 | `VCC?OCXO` | FB5.2, C33, C34, R81.1, U10.2, U11.3 | `VCC_OCXO` | Δ 12 V an MV89A **Us**. R81 kommt **nicht** mehr an dieses Netz (sonst 6 V Bias am HC390) |
 | `+8V`, `NET-(D6-A)` | U7, R79, D4, D6, C26, C42, C28, C29, A1.30, U8.3, U9.3, R93.1; U7.1, R77, R79.2, D6.2, C24 | `V8`, `V8_ADJ` | = ⊣ (REF-Speisung) |
@@ -169,10 +171,12 @@ Weiter gelten als [Q-BT]: intern L4940V10, Außenofen ca. 80 °C, Innenofen ca. 
 - Das Gehäuse wiegt geschätzt [A] 100–150 g. Deshalb kommt links und rechts neben das Gehäuse je ein M3-Loch für einen Haltebügel oder Kabelbinder.
 
 **Versorgung**
-- V12 → R80 → FB5 (BLM41PF800SN1L, 6 A) → `VCC_OCXO`.
+- V12 → **Q280 AO4407C** (High-Side-P-FET, C-PWR-4/F-28: MV89A erst nach dem eFuse-Anlauf, Schaltung 3b) → `OCXO_SW`
+  → R80 → FB5 ∥ FB220 (2 × BLM18PG121SN1D) → `VCC_OCXO`.
   - C34 100 µF/25 V (SMD-Elko/Polymer), C33 10 nF, neu 10 µF/25 V X7R 1206.
   - R80 wird **10 mΩ 2512** (15 mV/225 µW bei 1,5 A; Messshunt mit Testpunkten; 0 Ω zulässig).
-- Abfall-Budget bei 1,5 A: eFuse ≈ 45 mΩ, Buchse/Leitung ≈ 30 mΩ, R80 + FB5 ≈ 20 mΩ, zusammen ≈ 0,15 V.
+- Abfall-Budget bei 1,5 A: eFuse ≈ 45 mΩ, Buchse/Leitung ≈ 30 mΩ, R80 + FB5 ≈ 20 mΩ, Q280 ≈ 26 mΩ (heiß, Annahme bis
+  Datenblattprüfung), zusammen ≈ 0,19 V; stationär (0,35 A) ≈ 0,05 V.
   Bei einer PD-Quelle am Untergrenzwert 11,4 V läge Us während des Warm-ups knapp unter der Toleranz. Messpunkt in der V&V (Us am Pin, Warm-up, PD-Netzteil der Zielklasse).
 - Der 5-V-OCXO-Pfad (U6, J11, R76, R78, D3, D5, C23, C25, FB3, C27, J4) entfällt.
 
@@ -235,8 +239,21 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 | ITIMER | §7.3.5.3 Gl. 8: t = ΔV·C/I (1,51 V, 1,8 µA) | C264 10 nF | 8,4 ms (5,1–14,5 ms) |
 | FLT/AUXOFF | Tab. 5-1 (470x): Open-Drain-Ausgänge | – (R271 entfällt) | offen |
 
-  - **Einschaltvorgang** (330 µF an 12 V, 162 µF an 8 V, ≈ 155 µF an 4–5 V; MV89A ≤ 1,5 A, Heizung 0,265 A, Logik 0,16 A): Spitze in Rampenmitte bzw. am Ende **2,03–2,54 A** (≤ 2,7 A, ≤ I_LIM min 2,93 A). Verlustenergie in U261 83–257 mJ (MV89A ohmsch) bis 154–590 mJ (MV89A Konstantstrom).
-  - **Thermik (F-21, offen):** Aus [TPS] Abb. 6-36 (Zeit bis T_SD 154 °C) folgt ΔT_j ≈ 114–123 K bei ohmschem MV89A – gleichwertig zum im Datenblatt gezeigten Anlauf Abb. 6-42 (12 V, 470 µF, 5 Ω, 3300 pF: ≈ 118 K). Zieht der MV89A schon bei kleiner Spannung ≈ 1,5 A, erreicht die eFuse T_SD während der Rampe (Auto-Retry-Schleife); C_dVdt ändert daran nichts. **Messung vor der Bestellung:** I(U) des kalten MV89A bei 3/6/9/12 V. Rückfall: VCC_OCXO über einen High-Side-Schalter erst nach AUXOFF (Pin 3, „Inrush fertig“) zuschalten.
+  - **MV89A-Zuschaltung (C-PWR-4, AP-27 F-28/F-29, Rechnung in `usbpd.tsx`):** Q280 AO4407C (SOIC-8) schaltet V12 → `OCXO_SW`
+    (C34/C220 liegen dahinter). Gate: R280 100k + C280 4,7 µF nach Source, R281 68k über Q281 AO3400A nach GND (V_GS ≈ −7 V),
+    C281 47 nF Gate–Drain → Miller-Rampe 1,6–3,4 V/ms (0 → 12 V in 3,7–7,2 ms), D281 1N4148W entlädt C280 bei V12-Einbruch.
+    Freigabe `OCXO_EN` (Gate Q281) = R282 100k an V12 / R283 47k / C282 10 µF (≤ 4,03 V, AUXOFF-ROC 5 V) ∧ U261 AUXOFF
+    (Open-Drain, low bis „Inrush fertig“, [TPS] §7.3.10/Tab. 7-4) ∧ D280 BAT54W nach V12 (Rücksetzen bei jedem V12-Einbruch,
+    auch bei Überstrom-/TSD-Retry, bei dem AUXOFF high bleibt). Zeitablauf: eFuse-Rampe 11,5–54 ms → AUXOFF high → Q281 nach
+    36–167 ms → Q280-Gate 39–123 ms → Rampe 3,7–7,2 ms. Ohne AUXOFF (Retry) beginnt der MV89A-Strom frühestens ≈ 38 ms nach
+    Ende der langsamsten Rampe. 5-V-Quelle: eFuse aus, V12 = 0, MV89A stromlos.
+  - **Einschaltvorgang eFuse** (221 µF an 12 V, 162 µF an 8 V, ≈ 155 µF an 4–5 V; Heizung 0,265 A, Logik + Puffer 0,19 A;
+    MV89A abgetrennt): Spitze **0,50–0,93 A**, 3,3–7,2 W, 48–119 mJ.
+  - **Thermik U261 (F-28 erledigt):** Mit [TPS] Abb. 6-36 (Zeit bis T_SD 154 °C, Z_th = 129 K/P, Überlagerung) ΔT_j ≈ **48–73 K**
+    (Reserve ≥ 56 K, bei 35 °C ≥ 46 K) – unter dem Datenblattfall Abb. 6-42 (≈ 120 K). Vorher mit MV89A an V12 114–245 K.
+  - **Zuschaltereignis:** I_eFuse ≤ **2,46 A** (schnelle Ecke; typ. 2,27 A) < I_LIM min 2,93 A, kein ITIMER-Ablauf, U261 ≈ 0,27 W
+    für ≤ 7 ms; Q280 21–71 mJ, P_Spitze 5–24 W (MV89A ohmsch … Konstantstrom). TBD-VERIFY: SOA/R_DS(on) AO4407C laut Datenblatt,
+    Inbetriebnahme: V12, OCXO_SW, I_IN am Oszilloskop, T_case U261/Q280.
   - Dauerbetrieb ≈ 2,0 A: Verlust ≤ 0,18 W (R_ON max.). IN/OUT-Längspads mit Kupfer und Vias anbinden (Wärmepfad, [TPS] §8.4.1).
   - Quellen: [CH224] `docs/datasheets/WCH_CH224_datasheet_V2.0.pdf`, [TPS] `docs/datasheets/TI_TPS25947_datasheet.pdf` (SLVSFC9C).
   - Kandidaten TPS2596x/TPS25947 o. ä. (O9). Kein Verpolschutz (N2). C21 (seit AP-27 F-02 100 µF) bleibt hinter der eFuse.
@@ -251,8 +268,8 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 | **Summe** | **≈ 1,93 A (23 W)** | **≈ 0,61 A (7,3 W)** | **≈ 0,76 A (9,1 W)** |
 
 - **Netzteilanforderung (N12, ersetzt N4/N9): USB-C PD 12 V / 3 A** (12-V-PDO ≥ 3 A, 36-W-Klasse; Gehäuseaufdruck „USB-C PD 12 V / 3 A“).
-  - Kaltstart ≈ 1,93 A (Tabelle) plus Ladestrom des Soft-Starts (≈ 0,65 mF, 11,5–54 ms) → Spitze ≈ 2,03–2,54 A (Zeitbereich, F-22)
-    < 3-A-PDO (Reserve ≥ 0,46 A) < eFuse-ILIM min. 2,93 A (typ. 3,33 A).
+  - Kaltstart ≈ 1,93 A (Tabelle). eFuse-Anlauf ohne MV89A ≤ 0,93 A; MV89A-Zuschaltung (Q280) danach ≤ 2,46 A inkl. Ladestrom
+    C34/C220 (Zeitbereich, F-22/F-28) < 3-A-PDO (Reserve ≥ 0,54 A) < eFuse-ILIM min. 2,93 A (typ. 3,33 A).
   - **Keine Heizsperre, keine Strommessung** (Rev. B: Q_INH an D4, Shunt + INA180A2 an A6, Firmware-Freigabe). Mit 3 A ist
     beides unnötig; HTR_GATE wird wie in V4.2 nur vom Regler getrieben, D4/A6 bleiben frei.
 - **Ohne 12 V:**
@@ -415,5 +432,6 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 | B | 2026-12-05 | **[DS] Morion MV89 Rev. 1/2012 eingearbeitet:** 51 × 51 × 38 mm, Pinquadrat 40,6 mm (Koordinatentabelle, Drehsinn als BLOCKER), Us 12 V ±5 %, < 350 mA stationär / < 1,5 A Spitze, Uin 0–5 V > ±2,5·10⁻⁷, Uref 5 V, Sinus +7 ±2 dBm an 50 Ω ±5 %, Temperaturvarianten A–D. **RF:** Sternteiler ersetzt durch 49,9-Ω-Abschluss + hochohmige Abgriffe + SMA-Puffer (G = 2, +7 dBm am SMA), Squarer-Pegel neu (1,12–1,78 Vss), Rechteckoption entfernt (N6). **Power:** Spitze ≈ 1,93 A → PD ≥ 2,5 A (empf. 3 A), eFuse-ILIM 2,5 A, R80 → 10 mΩ, Heizungssperre D4 (`HTR_INH`). **Thermik:** neues Zwei-Zonen-Konzept (MV89A belüftet, Regelkern in gedämmter Kammer 70 × 62 × 34 mm, R_th ≈ 15 K/W, Platinenschlitze), **Sollwert zurück auf 51 °C**, Auslegung für 15–35 °C (N5). **Maße:** Board 185 × 110 mm, Außengehäuse ≈ 207 × 132 × 83 mm. **Korrekturen AP-02:** `VC` in beiden IPC-Listen, 189 Bauteile, RV2 PCBWay gespiegelt (JLC gilt), C32 im Original unten |
 | C | 2026-12-06 | **N12 (ersetzt N9): Netzteil USB-C PD 12 V / 3 A.** Heizsperre (Q260/R260/R261, `HTR_INH`, `NANO_5V`) und Strommessung (R269, U262 INA180A2, R270, C270, C271, `I12_SENSE`) entfallen; eFuse-Ausgang direkt `V12`; Nano D4/A6/+5V wie V4.2 frei. eFuse: ILIM 2,5 → ≈ 3,1 A (R268 3k → 2,4k), Soft-Start 30–60 → ≈ 10–20 ms (C265 10 nF → 3,3 nF, F-21: Startenergie Worst Case ≈ 0,24 J statt 0,54 J), Spitze am Rampenende ≤ 2,53 A. O1 geschlossen |
 | C.1 | 2026-12-06 | **C-PWR-3, Datenblätter CH224A/TPS25947:** CH224A-Beschaltung bestätigt (CFG1 24k = 12 V, VHV/VBUS an VBUS); TPS25947: ILIM-Formel 3334/R → R268 2,4k → **1,0k** (bisher nur 1,39 A); dVdt-Formel 2000 pF·V/ms → 3,3 nF = 19,8 ms typ.; R271 entfällt (Pin 4 ist beim 470A ein Ausgang); Footprints ESSOP-10/QFN-10 nach Land Pattern; F-21 präzisiert (Messung MV89A-I(U)); O13 Modul ELT0068 |
+| C.2 | 2026-12-06 | **C-PWR-4, AP-27 F-28/F-29/F-34:** MV89A wird über High-Side-P-FET Q280 AO4407C (C469397) erst nach dem eFuse-Anlauf zugeschaltet (neues Netz `OCXO_SW` vor R80, TP220 dorthin). Miller-Rampe 3,7–7,2 ms (C281 47 nF, R281 68k, C280 4,7 µF, R280 100k, D281), Treiber Q281 AO3400A, Freigabe `OCXO_EN` = RC 100k/47k/10 µF ∧ U261 AUXOFF ∧ D280 BAT54W (Rücksetzen bei V12-Einbruch). eFuse-Anlauf jetzt ≤ 0,93 A, ΔT_j 48–73 K (vorher 114–245 K); Zuschaltspitze ≤ 2,46 A. AO3401A aus dem Prüfervorschlag verworfen (R_DS(on)/Us-Budget, SOA im SOT-23, V_GS(th) min 0,5 V). Mermaid ergänzt (Q280), ILIM im Diagramm 3,33 A |
 
 > Nachtrag Phase B (Integration): Heizstränge haben 6 Widerstände je Strang → Netze `HTR_S{1..9}_{A..F}` (54). Offener Punkt O15: C17 steht in der Original-BOM als „22uF NPO“ – in 0805 als C0G unrealistisch, vermutlich 22 nF NPO; vor der BOM-Optimierung (AP-30) klären.

@@ -170,7 +170,10 @@ const PowerV5 = () => (
   <>
     <schematicsection name="POWER" displayName="Power V5: V12-Puffer, V8, VCC_LOGIC, VCC_NEO" />
     {/* ── V12-Puffer am eFuse-Ausgang: C21 100 µF statt 330 µF (AP-27 F-02, Option K7) – senkt den Ladestrom
-        beim Soft-Start; Einschaltstrom-Rechnung siehe U261/C265 in usbpd.tsx ───────────────────── */}
+        beim Soft-Start; Einschaltstrom-Rechnung siehe U261/C265 in usbpd.tsx.
+        C-PWR-4 (AP-27 F-28): C34/C220 (VCC_OCXO) und der MV89A liegen jetzt hinter Q280 (usbpd.tsx). An V12 hängen beim
+        eFuse-Anlauf nur noch ≈ 221 µF (C19, C21 je 100 µF, C20, C266 je 10 µF, C15 1 µF, 100-nF-Abblockung) + Logik/Heizung:
+        Spitze 0,50–0,93 A, ΔT_j(U261) 48–73 K statt 114–245 K. ─────────────────────────────────────── */}
     <capacitor name="C21" {...schV5(-5, 3, 270)} capacitance="100uF" polarized footprint={<ElkoSmdD63Footprint />}
       {...at(137, 104, 0)} {...jlc("C2836437")} connections={{ pin1: V12, pin2: GND }} />
     <capacitor name="C22" {...schV5(-3.5, 3, 270)} capacitance="100nF" footprint="0805" {...at(137, 98.5, 0)} {...jlc("C49678")}

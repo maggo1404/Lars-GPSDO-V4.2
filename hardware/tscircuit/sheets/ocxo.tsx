@@ -123,7 +123,8 @@ export const OcxoSheet = ({ variant }: SheetProps) => (
  * production/jlcpcb/parts_selection.{md,csv}. Alle SMD oben (JLC Economic), grobe Platzierung nach Zonenplan 3e
  * (Feinlayout Phase D). Entfallen gegenüber V4.2: U10, U11, C35, R81, R82 und der 5-V-OCXO-Pfad (V5_OCXO).
  *
- * Versorgung MV89A (Us 12 V ±5 % [DS]): V12 → R80 10 mΩ 2512 (Messshunt, TP220/TP221) → OCXO_FILT →
+ * Versorgung MV89A (Us 12 V ±5 % [DS]): V12 → Q280 AO4407C (usbpd.tsx, C-PWR-4: Zuschaltung nach eFuse-Anlauf, AP-27
+ *   F-28) → OCXO_SW → R80 10 mΩ 2512 (Messshunt, TP220 an OCXO_SW / TP221) → OCXO_FILT →
  *   FB5 ‖ FB220 (2× 120 Ω/2 A 0603, K3) → VCC_OCXO (C33 10 nF, C34 100 µF Elko SMD, C220 10 µF/50 V 1206).
  * EFC: F_ADJUST (Hybrid-Teiler + R102 im DAC-Sheet) → L1 10 µH (K4) → EFC = MV89A Uin; C32 4,7 µF (C1779), TP1.
  *   MV89A Uref → OCXO_REF5V (Teiler-Top über JP220/REFSEL im DAC-Sheet).
@@ -142,6 +143,7 @@ export const OcxoSheet = ({ variant }: SheetProps) => (
 /** Netze v5 (Namen ARCH §2; RF_SMA/RF_TAP_BUF/OCXO_REF5V/EFC sheetübergreifend). */
 const V5N = {
   V12: net.V12,
+  OCXO_SW: net.OCXO_SW, // C-PWR-4: V12 über Q280 (usbpd.tsx) geschaltet, MV89A erst nach eFuse-Anlauf (AP-27 F-28)
   V8: net.V8,
   VCC_LOGIC: net.VCC_LOGIC,
   GND: net.GND,
@@ -194,10 +196,10 @@ const V5Parts = () => (
 
     {/* ---------------- Versorgung (Zone P, hinter dem Gehäuse am Us-Pin) ---------------- */}
     <resistor name="R80" resistance="0.01" footprint="2512" supplierPartNumbers={jlc("C5375464")}
-      pcbX={112} pcbY={92} pcbRotation={0} connections={{ pin1: V5N.V12, pin2: V5N.OCXO_FILT }}
+      pcbX={112} pcbY={92} pcbRotation={0} connections={{ pin1: V5N.OCXO_SW, pin2: V5N.OCXO_FILT }}
       schSectionName="V5_OCXO_PWR" schX={38} schY={10} schRotation={270} />
     <testpoint name="TP220" doNotPlace footprintVariant="pad" padShape="circle" padDiameter="1.5mm" pcbX={108} pcbY={95}
-      connections={{ pin1: V5N.V12 }} schSectionName="V5_OCXO_PWR" schX={36} schY={12} />
+      connections={{ pin1: V5N.OCXO_SW }} schSectionName="V5_OCXO_PWR" schX={36} schY={12} />
     <testpoint name="TP221" doNotPlace footprintVariant="pad" padShape="circle" padDiameter="1.5mm" pcbX={116} pcbY={95}
       connections={{ pin1: V5N.OCXO_FILT }} schSectionName="V5_OCXO_PWR" schX={40} schY={9.5} />
     <chip name="FB5" footprint="0603" manufacturerPartNumber="BLM18PG121SN1D"

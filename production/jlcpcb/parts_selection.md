@@ -1,6 +1,6 @@
 # GPSDO V5 – JLCPCB-Teileauswahl (AP-30a)
 
-Stand der Daten: 2026-12-05, Nachtrag 2026-12-06 (N12: Netzteil 12 V / 3 A, Heizsperre und Strommessung entfallen; eFuse-Werte F-21; C-PWR-3: Datenblätter CH224A/TPS25947 eingearbeitet, R268 1k, R271 entfällt, F-26 korrigiert). Quelle: pcbparts.dev-MCP (JLCPCB-Snapshot und Live-Abfrage, Lebenszyklus von DigiKey/Mouser).
+Stand der Daten: 2026-12-05, Nachtrag 2026-12-06 (N12: Netzteil 12 V / 3 A, Heizsperre und Strommessung entfallen; eFuse-Werte F-21; C-PWR-3: Datenblätter CH224A/TPS25947 eingearbeitet, R268 1k, R271 entfällt, F-26 korrigiert; C-PWR-4: MV89A-Zuschaltung Q280 AO4407C + Treiber/Freigabe, AP-27 F-28). Quelle: pcbparts.dev-MCP (JLCPCB-Snapshot und Live-Abfrage, Lebenszyklus von DigiKey/Mouser).
 Ziel: JLC **Economic PCBA**, nur Oberseite. Basic- und Preferred-Teile bevorzugt, Extended-Teile minimiert (ca. 3 USD Rüstgebühr pro Typ).
 Die Teileliste steht in `parts_selection.csv` (eine Zeile pro Gruppe, `assembly` = jlc/hand).
 
@@ -27,13 +27,17 @@ Entfallen gegenüber V4.2: J3, FB2, FB3, D2 (SS54), D3, D5, U6/J11, R76, R78, R8
 | C04–C07 | 1 µF / 10 nF / 1 nF / 100 pF | | C28323 / C1710 / C46653 / C1790 | basic | | | jlc |
 | C08 | **C17** | 22 µF (s. 3.) | C45783 | basic | | | jlc, kritisch |
 | C09 | **C32** | 4,7 µF X5R | C1779 | basic | 2,1 M | 0,020 | jlc, kritisch |
+| C14 | C280 (Q280 Gate-Source) | 4,7 µF 25 V X5R 0805 | C1779 | basic | 2,1 M | 0,020 | jlc (Typ wie C32) |
+| C15 | C281 (Q280 Miller-C) | 47 nF 50 V X7R 0805 | C53134 | basic | 101 k | 0,025 | jlc (C-PWR-4; 68 nF nur ext) |
+| R24 | R283 (OCXO_EN-Teiler) | 47k 1 % 0805 | C17713 | basic | 1,4 M | 0,004 | jlc (C-PWR-4); R280/R282 100k (R02), R281 68k (R20), C282 10 µF (C01) |
 | C13 | C265 (eFuse dVdt) | 3,3 nF X7R 50 V **0603** | C1613 | basic | 347 k | 0,0088 | jlc (TPS25947 Gl. 4: 19,8 ms typ.; 0805 nur ext) |
 | (R03) | R268 (eFuse ILM) | 1k 0805 → I_LIM 3,33 A | C17513 | basic | 35 M | 0,0028 | jlc (C-PWR-3; 2k4 C17526 entfällt, gab nur 1,39 A) |
 | C10 | C19 C34 C42 | 100 µF 35 V Elko SMD | C2836437 | ext | 416 k | 0,049 | jlc |
 | FB1 | FB4 FB6 FB7 | 600 Ω 0805 | C1017 | basic | 587 k | 0,015 | jlc |
 | FB2 | FB5 (2× parallel) | 120 Ω 2 A 0603 | C14709 | basic | 1,5 M | 0,015 | jlc |
 | L1 | L1 | 10 µH 0805 | C1046 | basic | 277 k | 0,041 | jlc |
-| D01 | D4 D6 | 1N4148W SOD-123 | C81598 | basic | 3,7 M | 0,012 | jlc |
+| D01 | D4 D6 D281 | 1N4148W SOD-123 | C81598 | basic | 3,7 M | 0,012 | jlc |
+| D04 | D280 (OCXO_EN-Rücksetzen) | BAT54W SOD-123 | C7502705 | pref | 105 k | 0,008 | jlc (C-PWR-4, F-29: V_F bei µA ≈ 0,1 V) |
 | D02 | D7 | BAT54C | C37704 | pref | 586 k | 0,014 | jlc |
 | D03 | D9 (D8 entfällt) | BZX84C7V5 | C22379470 | pref | 42 k | 0,019 | jlc |
 | U01 | U4 U14 | LM45CIM3X | C129975 | ext | **38** | 1,56 | jlc, **Problem** |
@@ -45,7 +49,8 @@ Entfallen gegenüber V4.2: J3, FB2, FB3, D2 (SS54), D3, D5, U6/J11, R76, R78, R8
 | U07 | U15 | DAC8531E/2K5 | C57186 | ext | **242** | 6,57 | jlc |
 | U08 | U16 | REF5040AIDR | C46274 | ext | 15,6 k | 1,71 | jlc |
 | Q01 | Q1–Q9 | AO3400A | C20917 | basic | 1,05 M | 0,075 | **Hand, Unterseite** |
-| Q02 | Q261 (PWR-LED-FET) | AO3400A | C20917 | basic | | | jlc (Q_INH entfällt, N12) |
+| Q02 | Q261 (PWR-LED-FET), Q281 (Q280-Treiber) | AO3400A | C20917 | basic | | | jlc (Q_INH entfällt, N12) |
+| Q03 | **Q280** (MV89A-High-Side-Schalter, C-PWR-4) | AO4407C P-MOSFET −30 V SOIC-8 | C469397 | ext | 46,6 k | 0,143 | jlc (AP-27 F-28; AO3401A C15127 verworfen: R_DS(on)/Us-Abfall, SOA; AO4407A C16072 NRND) |
 | U201 | U201 | CH224A | C42459160 | ext | 14,6 k | 0,44 | jlc |
 | U202 | U202 | TPS259470ARPWR | C3662799 | ext | 7 675 | 1,43 | jlc |
 | D201 | TVS | SMBJ15A | C19077569 | pref | 54 k | 0,055 | jlc |
@@ -105,21 +110,22 @@ Kritische Teile (REF5040, DAC8531, OPA1641, 74HC390, 74HC4046, LM45, C17, C32, E
 
 ## 4. Kostenschätzung (5 Boards, Economic, Oberseite)
 
-Gezählt sind eindeutige LCSC-Typen, die JLC bestückt. Laut CSV sind das **57** (34 basic / 8 preferred / 15 extended; Stand C-PWR-3: −2k4 C17526 (R268 jetzt 1k C17513, vorhandener Typ), −330 µF C7471878 (K7 umgesetzt, F-26)).
+Gezählt sind eindeutige LCSC-Typen, die JLC bestückt. Laut CSV sind das **61** (36 basic / 9 preferred / 16 extended; C-PWR-4: +AO4407C C469397 (ext), +47 nF C53134, +47k C17713 (basic), +BAT54W C7502705 (pref); Stand C-PWR-3: −2k4 C17526 (R268 jetzt 1k C17513, vorhandener Typ), −330 µF C7471878 (K7 umgesetzt, F-26)).
 
 | Szenario | Basic | Preferred | Extended | Rüstgebühr (≈3 USD/Ext.) |
 |---|---|---|---|---|
-| **CSV wie bestückt** (R80-Shunt 10 mΩ, C21 = 100 µF) | 34 | 8 | **15** | ≈ 45 USD |
-| R80 als 0 Ω (C17477) | 34 | 8 | **14** | ≈ 42 USD |
+| **CSV wie bestückt** (R80-Shunt 10 mΩ, C21 = 100 µF, Q280 AO4407C) | 36 | 9 | **16** | ≈ 48 USD |
+| R80 als 0 Ω (C17477) | 36 | 9 | **15** | ≈ 45 USD |
+| Q280 als AO3401A C15127 (basic, nicht empfohlen, F-28) | 37 | 9 | 15 | ≈ 45 USD |
 | Ohne Konsolidierung (2× LVC, 330 µF, 47 µH) | 34 | 8 | 18 | ≈ 54 USD |
 
-Die 14 Extended-Typen mit R80 = 0 Ω (mit 10-mΩ-Shunt zusätzlich C5375464): RV2, Elko 100 µF, LM45, OPA1641, 74HC390, 74HC4046, DAC8531, REF5040, CH224A, TPS259470, LVC2GU04, 74ACT244, OPA690, USB-C.
+Die 15 Extended-Typen mit R80 = 0 Ω (mit 10-mΩ-Shunt zusätzlich C5375464): RV2, Elko 100 µF, LM45, OPA1641, 74HC390, 74HC4046, DAC8531, REF5040, CH224A, TPS259470, LVC2GU04, 74ACT244, OPA690, USB-C, AO4407C.
 
-**Bauteilkosten JLC-bestückt** (1-Stk-Preise × 5, ohne Ausschuss-Zuschlag): ≈ **122 USD** (N12: −0,85 USD INA180A2, neue Passive < 0,1 USD), also ≈ 24,4 USD pro Board.
+**Bauteilkosten JLC-bestückt** (1-Stk-Preise × 5, ohne Ausschuss-Zuschlag): ≈ **123 USD** (N12: −0,85 USD INA180A2, neue Passive < 0,1 USD; C-PWR-4: +0,21 USD/Board für Q280/Q281/D280/D281 und 7 Passive), also ≈ 24,6 USD pro Board.
 Die größten Posten pro Board: DAC8531 6,57; LM45 2×1,56; OPA690 2,76; OPA1641 1,85; REF5040 1,71; eFuse 1,43; RV2 1,08; 74HC4046 0,90; 74HC390 0,87. Alle Passive zusammen kosten < 1,5 USD.
 Hinzu kommen JLC-Grundgebühren (Setup, Schablone, Economic-Pauschale). Die sind nicht Teil dieser Schätzung.
 
-**Gesamt grob:** 122 USD Teile + 42–45 USD Rüstgebühr ≈ **164–167 USD** für 5 Boards (ohne PCB, Grundgebühr, Versand und Hand-Teile).
+**Gesamt grob:** 123 USD Teile + 45–48 USD Rüstgebühr ≈ **168–171 USD** für 5 Boards (ohne PCB, Grundgebühr, Versand und Hand-Teile).
 
 ## 5. Handbestückungsliste (nicht über JLC-PCBA)
 
