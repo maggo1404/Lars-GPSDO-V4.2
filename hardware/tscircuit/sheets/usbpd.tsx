@@ -22,6 +22,7 @@
  * DATENBLÄTTER (Paket C-PWR-3, jetzt im Repo):
  *  [CH224]  docs/datasheets/WCH_CH224_datasheet_V2.0.pdf (WCH CH224Q/CH224A, V2.0)
  *  [TPS]    docs/datasheets/TI_TPS25947_datasheet.pdf (TI SLVSFC9C, Rev. Mai 2026)
+ *  [AO]     docs/datasheets/AOS_AO4407C_datasheet.pdf (AOS AO4407C, Rev. 1.0 Nov. 2019; Q280, C-5/AP-27 F-36)
  * Die USB-C-Buchse J260 hat weiterhin kein Datenblatt (TBD-VERIFY in cpwr_footprints.tsx).
  *
  * MV89A-Zuschaltung (C-PWR-4, AP-27 F-28/F-29): Q280 AO4407C schaltet V12 → OCXO_SW (vor R80/FB5/C34/C220) erst nach
@@ -34,6 +35,7 @@
 import type { SheetProps } from "../lib/config"
 import { net } from "../lib/config"
 import { Essop10Footprint, Qfn10Rpw2x2Footprint, UsbC6pFootprint } from "../lib/footprints/cpwr_footprints"
+import { Soic8IpcFootprint } from "../lib/footprints/soic8_ipc"
 
 // --- Netze ------------------------------------------------------------------------------------------
 const GND = net.GND
@@ -159,7 +161,7 @@ const UsbPdV5 = () => (
           eFuse-Anlauf selbst (ohne MV89A) ≤ 0,93 A; Warm-up 2,01 A über Minuten.
           Schneller Abschaltpfad 2 × I_LIM ≈ 6,7 A (I_SC, §7.3.5.4), fest 22 A (I_FT). Unterhalb V_OUT 1,9 V faltet die
           Begrenzung zurück (Foldback, Wert nicht spezifiziert). Beim Anlauf wirkt ILIM ohne ITIMER-Verzögerung (§7.3.5.3,
-          Note 3): Übersteigt der Anlaufstrom I_LIM, wird er begrenzt (Rampe verlängert sich), nicht abgeschaltet.
+          Abb. 7-10, Note 3 unter der Abbildung; AP-27 F-38e): Übersteigt der Anlaufstrom I_LIM, wird er begrenzt (Rampe verlängert sich), nicht abgeschaltet.
           ILM-Pin < 50 pF (§7.3.6) → R268 direkt am Pin, kurze Leitung.
         ITIMER [TPS] §7.3.5.3 Gl. 8, §6.5 (ΔV 1,286/1,51/1,741 V, I 1,2/1,8/2,5 µA): C264 10 nF → t = 1,51 V · 10 nF / 1,8 µA
           = 8,4 ms (5,1–14,5 ms) Überstrom-Blankzeit (bis 2 × I_LIM) im Betrieb. C-Spannungsfestigkeit ≥ 4 V (ROC) – 50 V.
@@ -169,8 +171,8 @@ const UsbPdV5 = () => (
           Das Datenblatt-Beispiel §8.2.2.3 nutzt dieselben 3300 pF für 20 ms.
         EINSCHALTVORGANG (C-PWR-4, Zeitbereich, Skript wie AP-27 Anhang C / Re-Test 3; I = ΣC·dV/dt + I_Last):
           Der MV89A hängt seit C-PWR-4 hinter Q280 und ist während der eFuse-Rampe abgetrennt (AUXOFF hält OCXO_EN low).
-          C an V12 jetzt 221 µF (C19/C21 je 100 µ, C20/C266 je 10 µ, C15 1 µ, 100-nF-Abblockung; C34/C220 liegen hinter
-          Q280), an 8 V 162 µF, an 4–5 V 155 µF; Last Heizung 0,265 A ohmsch, Logik + Puffer 0,19 A.
+          C an V12 jetzt ≈ 220 µF (C19/C21 je 100 µ, C20/C266 je 10 µ, C15 10 nF (nicht 1 µF, AP-27 F-38a), 100-nF-Abblockung;
+          C34/C220 liegen hinter Q280), an 8 V 162 µF, an 4–5 V 155 µF; Last Heizung 0,265 A ohmsch, Logik + Puffer 0,19 A.
             t_Rampe 11,5 ms: I_Spitze 0,93 A, E  48 mJ, P_Spitze 7,2 W, ΔT_j ≈ 73 K
             t_Rampe 19,8 ms: I_Spitze 0,70 A, E  62 mJ, P_Spitze 5,2 W, ΔT_j ≈ 61 K
             t_Rampe 54 ms:   I_Spitze 0,50 A, E 119 mJ, P_Spitze 3,3 W, ΔT_j ≈ 48 K
@@ -244,44 +246,71 @@ const UsbPdV5 = () => (
         Schaltung:  V12 ─ Q280 S │ Q280 D ─ OCXO_SW ─ R80 10 mΩ ─ OCXO_FILT ─ FB5∥FB220 ─ VCC_OCXO (C34, C220, C33, MV89A)
           Gate OCXO_SW_G: R280 100k + C280 4,7 µF nach V12 (Source), C281 47 nF nach OCXO_SW (Drain, Miller-C),
           R281 68k nach OCXO_GDRV = Drain Q281 AO3400A (Source GND), D281 1N4148W GND → Gate (Entladung C280 bei V12-Einbruch).
-          OCXO_EN (Gate Q281): R282 100k von V12, R283 47k + C282 10 µF nach GND, U261.AUXOFF (Open-Drain, Wired-AND),
+          OCXO_EN (Gate Q281): R282 100k von V12, R283 43k + C282 10 µF nach GND, U261.AUXOFF (Open-Drain, Wired-AND),
           D280 BAT54W OCXO_EN → V12 (Rücksetzen bei V12-Einbruch, F-29).
-        Teilewahl Q280 (statt AO3401A aus dem Prüfervorschlag): AO4407C (AOS, C469397, SOIC-8, extended, Active, Lager 46 k):
-          −30 V, V_GS ±25 V, R_DS(on) 11,5 mΩ @ −10 V (LCSC), V_GS(th) ≈ −2,3 V. AO3401A (SOT-23) verworfen: R_DS(on) ≤ 60 mΩ
+        Teilewahl Q280 (statt AO3401A aus dem Prüfervorschlag): AO4407C (AOS, C469397, SOIC-8, extended, Active, Lager 46 k).
+          Datenblatt [AO] S. 1/2: V_DS −30 V, V_GS ±25 V, I_DM −56 A, P_D 3,1 W (T_A 25 °C, t ≤ 10 s), R_θJA 59/75 K/W (typ./max,
+          stationär, 1 in² 2-oz-Cu), R_θJL 24 K/W; R_DS(on) ≤ 11,5 mΩ @ −10 V/−14 A, ≤ 18,5 mΩ @ −4,5 V/−10 A (typ. 9,5/14,7);
+          V_GS(th) −1,3/−1,8/−2,3 V (min/typ/max @ −250 µA); I_DSS ≤ 1 µA (5 µA @ 55 °C), I_GSS ≤ ±100 nA; C_iss 2,05 nF.
+          AO3401A (SOT-23) verworfen: R_DS(on) ≤ 60 mΩ
           @ −4,5 V (heiß ≈ 75 mΩ) → +0,11 V Abfall bei 1,5 A (Us-Budget ARCH 3a ≤ 0,1 V, Bestand schon 0,15 V); V_GS(th) nur
           −0,5 V min → kaum Abstand zur kapazitiven Kopplung; SOA im SOT-23 bei bis zu 24 W Spitze (MV89A-Konstantstrommodell)
-          ohne Datenblatt nicht belegbar. AO4407A C16072 ist NRND. Pinbelegung AO4407C (jlc_get_pinout): 1–3 S, 4 G, 5–8 D.
-          TBD-VERIFY (Datenblatt per Proxy nicht ladbar): R_DS(on) @ −4,5 V, V_GS(th)-Spanne, SOA-Abb. 10 ms bei 12 V.
+          nicht belegbar. AO4407A C16072 ist NRND. Pinbelegung AO4407C [AO] S. 1 (und jlc_get_pinout): 1–3 S, 4 G, 5–8 D.
+          Footprint: IPC-Land-Pattern lib/footprints/soic8_ipc.tsx (AP-27 F-37).
         Gate-Spannung ein: V_GS = −V12 · 100k/168k = −6,8 … −7,5 V (11,4–12,6 V), |V_GS| < 25 V.
-        Miller-Rampe (Gate-Strom bei Plateau V_pl ≈ 1,7–3,5 V für 1,6–2,0 A, Annahme):
+        Miller-Rampe (Gate-Strom bei Plateau V_pl ≈ 1,7–3,5 V für 1,6–2,0 A; [AO] Abb. 2: typ. ≈ 2,5 V bei 2 A, mit V_GS(th)-
+          Streuung ±0,5 V → 2,0–3,0 V, liegt in der Annahme):
           I_G = (V12 − V_pl)/R281 − V_pl/R280 = 81 µA (11,4 V; 3,5 V) … 115 µA (typ.) … 143 µA (12,6 V; 1,7 V)
           dU/dt = I_G / C281 (47 nF ±10 %) = 1,57 … 2,44 … 3,39 V/ms → 0 → 12 V in 3,7 … 4,9 … 7,2 ms.
           Ladestrom C34 + C220 + C33 (110 µF, Elko +20 % → 130 µF): ≤ 130 µF · 3,39 V/ms = 0,44 A.
           Strom Q280 (MV89A ohmsch / „hyb“ 1,5 A ab 6 V / konstant 1,5 A): ≤ 2,01 A; I_eFuse = + Heizung 0,265 + Logik 0,19
-          = ≤ 2,46 A (schnelle Ecke) / 2,27 A (typ.) / 2,16 A (langsam) < I_LIM min 2,93 A (Reserve 16 %) < 3-A-PDO.
+          = ≤ 2,46 A (schnelle Ecke; mit C281-DC-Bias bis ≈ 2,5 A, AP-27 F-38b) / 2,27 A (typ.) / 2,16 A (langsam) < I_LIM min
+          2,93 A (Reserve ≥ 15 %) < 3-A-PDO. Netzteil mit hoher Quellimpedanz kann beim Zuschalten unter UVLO (9,17–9,85 V)
+          fallen → Hiccup ≈ 0,3–0,5 s statt Betrieb (F-38d, Diagnosehinweis docs/03_verification_plan.md §3).
           Verlust Q280 während der Rampe: E = 21–28 mJ (ohmsch), 30–44 mJ (hyb), 44–71 mJ (konstant), P_Spitze 5–24 W,
-          Ø ≤ 10 W über ≤ 7,2 ms. SO-8-Trench mit R_θJA ≈ 75 K/W, Z_th(10 ms) ≈ 3–4 K/W (Annahme, TBD-VERIFY) → ΔT_j ≈ 30–40 K.
-          Dauerverlust: R_DS(on) ≈ 20 mΩ @ −6,8 V (Annahme) · 1,3 (heiß) = 26 mΩ → 1,5 A: 39 mV / 59 mW; 0,35 A: 9 mV / 3 mW.
-          Us-Abfallbudget (ARCH 3a) damit ≈ 0,15 + 0,04 = 0,19 V bei 1,5 A Warm-up, stationär ≈ 0,05 V.
+          Ø ≤ 10 W über ≤ 7,2 ms.
+          SOA-NACHWEIS [AO] (AP-27 F-36), Kurven gelten für 1 in² 2-oz-Cu, T_A 25 °C, Einzelpuls, T_J ≤ 150 °C (Note F):
+            Abb. 9 (SOA, V_GS ≤ −4,5 V) bei V_DS 12 V abgelesen: 1 ms ≈ 8,8 A (≈ 105 W), 10 ms ≈ 3,4 A (≈ 41 W),
+              100 ms ≈ 1,1 A (≈ 13 W), DC ≈ 0,14 A. Gegenprobe Abb. 10 (Einzelpuls-Leistung): 1 ms 100 W, 10 ms ≈ 40 W,
+              100 ms ≈ 13 W – stimmt überein. Abb. 11: Einzelpuls r(5 ms) ≈ 0,025, r(10 ms) ≈ 0,033 → Z_th 1,9 / 2,5 K/W.
+            Fall: P_Spitze 24 W, E 41–71 mJ, Dauer ≤ 7,2 ms. Ungünstig als Rechteck 24 W × 7,2 ms (173 mJ, > 2 × E):
+              ΔT_j ≤ 24 W · 2,3 K/W ≈ 55 K → bei T_A 50 °C (Gehäuse) T_j ≤ 105 °C < 150 °C. SOA bei 50 °C mit
+              (150 − 50)/125 = 0,8 abgewertet: 10-ms-Linie ≈ 33 W ≥ 24 W (Faktor 1,4, bezogen auf die echte Energie > 3).
+              Realistisch (E ≤ 71 mJ): ΔT_j ≈ 15–30 K. Kleineres Cu als 1 in² ändert Z_th im ms-Bereich kaum (Gehäuse dominiert).
+            Ergebnis: SOA belegt, Q280 passend. Kein TBD-VERIFY mehr.
+          R_DS(on) bei V_GS −6,8 … −7,5 V [AO] Abb. 5 (I_D −14 A): typ. ≈ 11 mΩ (25 °C), ≈ 15 mΩ (125 °C); Grenzwert hochgerechnet
+            11 · 11,5/9,5 ≈ 13,3 mΩ, obere Schranke 18,5 mΩ (Max. @ −4,5 V, |V_GS| ist größer). Warm (T_j ≤ 75 °C, Abb. 4 ≈ 1,2):
+            ≤ 16 mΩ (Schranke 22 mΩ) → 1,5 A: 24 mV (≤ 33 mV) / 36 mW; 0,35 A: 6 mV / 2 mW. Bisherige Annahme 26 mΩ war konservativ.
+          Us-Abfallbudget (ARCH 3a) damit ≈ 0,15 + 0,024 ≈ 0,17 V bei 1,5 A Warm-up (≤ 0,18 V mit Schranke), stationär ≈ 0,04 V.
         Kopplung während der eFuse-Rampe (Q281 aus): V12 steigt, C281 koppelt das Gate gegen den Drain (≈ 0 V). Kapazitiver
           Teiler C281/(C280 + C281) begrenzt |V_GS| ≤ 12,6 V · 51,7 nF/(4,23 µF + 51,7 nF) = 0,15 V (Toleranzecken), dazu
-          R280·C280 = 0,47 s ≫ 54 ms → Q280 bleibt sicher aus (V_GS(th) ≈ −1,5 … −3 V).
+          R280·C280 = 0,47 s ≫ 54 ms → Q280 bleibt sicher aus (V_GS(th) −1,3 … −2,3 V [AO]).
         Ausschalten / Rücksetzen: Fällt V12 (eFuse aus: UVLO, OVLO, TSD-/Überstrom-Retry), hält C280 die −7 V; das Gate würde
           unter GND laufen. D281 klemmt das Gate auf ≥ −0,45 V → C280 wird mit V12 entladen, Rest-|V_GS| ≤ 0,45 V (+ 0,15 V
           Kopplung ≤ 0,6 V ≪ |V_GS(th)|) beim Wiederanlauf. Ohne D281 bliebe Q280 nach t_RST 110 ms eingeschaltet (τ 0,47 s).
-          Ein Abschalten von OCXO_EN bei anliegender V12 kommt nur zusammen mit dem Ausfall von V12 vor (AUXOFF low nur bei
-          UVLO/OVLO → eFuse aus) – das langsame Abschalten (τ 0,47 s) liegt dann nicht in einem Linearbetrieb mit voller V12.
+          TEIL-EINBRUCH (AP-27 F-35): D281 wirkt erst, wenn V12 unter |V_GS| − V_F ≈ 6–7 V fällt. Bricht VBUS nur kurz unter
+          UVLO (9,17–9,85 V) ein oder erzeugt eine kurze OVLO-Spitze einen Aus-Impuls, gehen AUXOFF/OCXO_EN low und Q281 aus,
+          Q280 bleibt aber über C280 (τ = R280·C280 = 0,47 s) eingeschaltet, solange V12 nicht unter ≈ 6 V fällt. Der folgende
+          eFuse-Neustart (nach OVLO ohne dVdt) läuft dann einmal MIT angeschlossenem MV89A (Altzustand F-28, bis ≈ 20 W bei
+          Start aus 3–6 V). Folge höchstens TSD → Auto-Retry t_RST 110 ms → V12 fällt vollständig (D281/D280 setzen C280/C282
+          zurück) → nächster Anlauf in sauberer Sequenz. Selbstheilend, keine Schädigung (TSD schützt). Nachweis in der
+          Inbetriebnahme: VBUS-Einbruch 12 → 9 V für 5/20/50 ms (docs/03_verification_plan.md §3, V12, OCXO_SW, FLT/Retry).
+          Optional (Phase D, nur bei auffälligem Messergebnis): aktive Gate-Rückführung von Q280 bei OCXO_EN low.
         Freigabe OCXO_EN ([TPS] §7.3.10, Tab. 7-4; Abs. Max. AUXOFF −0,3…6,5 V, ROC ≤ 5 V, §6.1/6.3):
-          Endwert 12 V · 47k/147k = 3,84 V (4,03 V bei 12,6 V; ≤ 5 V ROC). AUXOFF low: senkt 126 µA (V_PGD 0 V bei VIN > UVP).
-          AUXOFF-Leckstrom high ≤ 3 µA → −0,1 V. Q281 AO3400A V_GS(th) 0,65–1,45 V @ 250 µA; wirksame Schwelle (≈ 10 µA,
-          50 °C) ≥ 0,45 V. τ = (100k ∥ 47k) · 10 µF = 320 ms (C282 X5R ±10 %: 288–352 ms).
-          Normalanlauf: AUXOFF low während der Rampe („Inrush L“), high nach Rampenende → Q281 leitet 36–167 ms später,
-            danach Q280-Gate-Verzögerung τ_on = (68k ∥ 100k) · 4,75 µF = 192 ms (173–211 ms) bis V_GS(th) 1,5–3 V:
-            39–123 ms, dann Miller-Rampe 3,7–7,2 ms. MV89A liegt ≈ 0,08–0,3 s nach Ende der eFuse-Rampe an.
-          Worst Case ohne AUXOFF (F-29: AUXOFF bleibt bei Überstrom/TSD-Retry high): V12-Rampe 11,5/19,8/54 ms, C282 −10 %,
-            Start 0 V: Q281-Schwelle 0,45 V nach 42/46/63 ms (= 30/26/9 ms nach Rampenende); mit Restspannung 0,15 V (BAT54W
-            bei µA nach V12-Einbruch) 30/35/53 ms (+19/+15/−1 ms). Q280 leitet erst ≥ 39 ms danach → MV89A-Strom frühestens
-            ≈ 38 ms nach Ende der langsamsten Rampe.
+          R283 47k → 43k (C-5, AP-27 F-38c, C17695 preferred): Endwert 12 V · 43k/143k = 3,61 V (3,79 V bei 12,6 V; an der
+          OVLO-Obergrenze 14,29 V 4,30 V + heißer BAT54W-Sperrstrom ≈ 10 µA · 30k = 4,6 V – Reserve 0,4 V zu 5 V ROC).
+          AUXOFF low: senkt 12,6 V/100k = 126 µA (V_PGD 0 V bei VIN > UVP). AUXOFF-Leckstrom high ≤ 3 µA → −0,09 V
+          (11,4 V: 3,34 V). Q281 AO3400A V_GS(th) 0,65–1,45 V @ 250 µA; wirksame Schwelle (≈ 10 µA, 50 °C) ≥ 0,45 V; bei 11,4 V
+          Endwert 3,34 V ≫ 1,45 V. τ = (100k ∥ 43k) · 10 µF = 301 ms (C282 X5R ±10 %: 271–331 ms; mit DC-Bias bis ≈ 240 ms).
+          Normalanlauf: AUXOFF low während der Rampe („Inrush L“), high nach Rampenende → Q281 leitet 34–189 ms später
+            (vorher mit 47k 36–167 ms), danach Q280-Gate-Verzögerung τ_on = (68k ∥ 100k) · 4,75 µF = 192 ms (173–211 ms) bis
+            |V_GS(th)| 1,3/1,8/2,3 V [AO]: 33 ms (12,6 V, τ min) / 56 ms (typ.) / 87 ms (11,4 V, τ max), dann Miller-Rampe
+            3,7–7,2 ms. MV89A liegt ≈ 0,07–0,28 s nach Ende der eFuse-Rampe an.
+          Worst Case ohne AUXOFF (F-29: AUXOFF bleibt bei Überstrom/TSD-Retry high), numerisch (V12-Rampe 0 → 12,6 V,
+            C282 7,2 µF (−10 %, DC-Bias), OCXO_EN-Start 0,15 V (BAT54W-Rest), Q281-Schwelle 0,45 V, |V_GS(th)| min 1,3 V):
+            Q281 leitet nach 24,6/29,0/46,7 ms (Rampe 11,5/19,8/54 ms), Q280 erreicht 1,3 V aus 0 V 46/42/26 ms nach
+            Rampenende, mit Gate-Rest 0,6 V (D281-Klemmung + Kopplung, ungünstig addiert) 32/28/11 ms. Der MV89A liegt also
+            auch hier nie in der eFuse-Rampe. R283 43k statt 47k verschiebt diese Zeiten um < 0,2 ms.
           D280 BAT54W statt 1N4148W: V_F bei µA ≈ 0,1–0,15 V statt 0,35–0,45 V – mit 1N4148W läge OCXO_EN nach dem
             Einbruch schon an der Q281-Schwelle. Sperrstrom ≤ 2 µA @ 25 V/25 °C (heiß ≈ 10 µA → +0,3 V an OCXO_EN, unkritisch).
           5-V-Quelle (kein 12-V-PDO): eFuse bleibt per UVLO aus, V12 = 0 → OCXO_EN 0, Q280 aus (MV89A stromlos).
@@ -291,7 +320,7 @@ const UsbPdV5 = () => (
           Drain-Pads (5–8) und Source-Pads (1–3) auf je ≥ 2 cm²
           Kupfer (Wärme und ≥ 3,7 A, F-24), Leiterbahnen V12 → Q280 → R80 ≥ 1,5 mm; C281 direkt zwischen Pin 4 und
           Pin 5–8; C280/R280 direkt Pin 4 ↔ Pin 1–3; D281 nahe Pin 4. OCXO_EN-Leitung von U261 Pin 3 kurz, fern von RF. */}
-    <chip name="Q280" manufacturerPartNumber="AO4407C" footprint="soic8" {...at(148, 107, 0)} {...jlc("C469397")}
+    <chip name="Q280" manufacturerPartNumber="AO4407C" footprint={<Soic8IpcFootprint />} {...at(149.5, 107, 0)} {...jlc("C469397")}
       pinLabels={{ pin1: "S1", pin2: "S2", pin3: "S3", pin4: "G", pin5: "D1", pin6: "D2", pin7: "D3", pin8: "D4" }}
       schPinArrangement={{
         leftSide: { pins: ["S1", "S2", "S3", "G"], direction: "top-to-bottom" },
@@ -322,7 +351,7 @@ const UsbPdV5 = () => (
       {...sch(26, -2.5)} connections={{ G: OCXO_EN, S: GND, D: OCXO_GDRV }} />
     <resistor name="R282" resistance="100k" footprint="0805" {...at(145, 90, 0)} {...jlc("C149504")} {...sch(20.5, -1, 270)}
       connections={{ pin1: V12, pin2: OCXO_EN }} />
-    <resistor name="R283" resistance="47k" footprint="0805" {...at(148.7, 90, 0)} {...jlc("C17713")} {...sch(20.5, -4.5, 270)}
+    <resistor name="R283" resistance="43k" footprint="0805" {...at(148.7, 90, 0)} {...jlc("C17695")} {...sch(20.5, -4.5, 270)}
       connections={{ pin1: OCXO_EN, pin2: GND }} />
     <capacitor name="C282" capacitance="10uF" footprint="0805" {...at(145, 87.4, 0)} {...jlc("C15850")} {...sch(22, -4.5, 270)}
       connections={{ pin1: OCXO_EN, pin2: GND }} />

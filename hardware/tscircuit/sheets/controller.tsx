@@ -26,11 +26,16 @@
  *  - J2 bleibt als DNP-Footprint (Arch. §3a, CLK10M/PPS/GND).
  *  - Grobe Platzierung nach Zonenplan (Arch. §3e), alles oben: Zone D (Nano liegend, USB zur linken Kante, J8, J10,
  *    R83/R84/R85 + Analog-RC unter dem Modul), Zone H (74HC390/4046, TIC), Zone O (U14 unter dem MV89A),
- *    Zone IO (J5 LM35 + Versorgung), Zone P (J6 NEO aufrecht an der Rückkante, J7). Feinlayout Phase D.
+ *    Zone IO (J5 LM35 + Versorgung), Zone P (J7). Feinlayout Phase D.
+ *  - C-5 (AP-27 F-11, O13): J6 → 2×6-Buchse für gnss.store ELT0068 (Belegung [ELT] docs/datasheets/Eltehs_ELT0068_NEO-M8N.pdf),
+ *    Modul liegend rechts neben dem MV89A, SMA zur Rückwand; I²C-Pegelwandler Q250/Q251 BSS138 (Block 250–259).
+ *    Pegel (O13): TIMEPULSE 3,3 V → PPS: 74ACT244 V_IH 2,0 V ✔, Q240 ✔, Nano D8 (V_IH 3,0 V) und 74HC4046 SIG_IN knapp
+ *    wie V4.2; TX → NEO_TX nur J7 (nicht an den Nano, Nano-UART D0/D1 = J8/USB); RX nur von J7 (3,3-V-Pegel).
  */
 import { Fragment } from "react"
 import { fromKicadPos, type SheetProps } from "../lib/config"
 import { NanoSocketFootprint } from "../lib/footprints/controller_nano"
+import { Elt0068SocketFootprint } from "../lib/footprints/neo_elt0068"
 
 type Side = { bottom?: boolean }
 /** KiCad/IPC-Koordinate (x, y wie .pos/IPC: y negativ) → Board-Props */
@@ -95,12 +100,34 @@ const NETS: Record<string, string[]> = {
   ROOM_TEMP_RC: ["C1.pin2", "R2.pin2"], // NET-(C1-PAD2)
 }
 
-/** V5: J9 entfällt (→ J204 im PANEL_IO-Sheet), neue Nano-Pins (04_v5_integration „Nano-Pinbelegung V5“). */
+/**
+ * V5: J9 entfällt (→ J204 im PANEL_IO-Sheet), neue Nano-Pins (04_v5_integration „Nano-Pinbelegung V5“).
+ * J6 ist in v5 die 2×6-Buchsenleiste für das ELT0068 (lib/footprints/neo_elt0068.tsx, Pinnummern und Skizze dort):
+ *   J6.1 RX ← NEO_RX (nur J7, extern, 3,3-V-UART: NEO-M8N nicht 5-V-tolerant), J6.2 +5V = VCC_NEO, J6.3 TX → NEO_TX
+ *   (J7, wie V4.2 nicht an den Nano), J6.4 SCL / J6.6 SDA → NEO_SCL/NEO_SDA (3,3-V-Seite des Pegelwandlers),
+ *   J6.10 TIMEPULSE → PPS, J6.12 GND; J6.5 EXTINT1, J6.7/8 USB D+/D−, J6.9 EXTINT0, J6.11 TIMEPULSE2 offen.
+ * I²C-Pegelwandler (AP-27 F-11, C-5): 2 × BSS138 (Q250 SDA, Q251 SCL), Standard-Bidirektionalschaltung (Gate an 3,3 V,
+ *   Source = 3,3-V-Seite NEO, Drain = 5-V-Seite Nano A4/A5 + J205). 3,3-V-Referenz: Nano-Pin 3V3 (A1.17, in V4.2 frei) –
+ *   Last nur die Pull-ups R250/R251 10k (≤ 0,33 mA je Leitung bei low, im Mittel ≪ 0,1 mA) + C250 100 nF.
+ *   5-V-Seite: R252/R253 4k7 nach VCC_LOGIC (gelten auch für externe Teilnehmer an J205).
+ */
+const J6_NC = ["J6.pin5", "J6.pin7", "J6.pin8", "J6.pin9", "J6.pin11"]
 const NETS_V5: Record<string, string[]> = {
-  ...Object.fromEntries(Object.entries(NETS).map(([n, pins]) => [n, pins.filter((p) => !p.startsWith("J9."))])),
+  ...Object.fromEntries(
+    Object.entries(NETS).map(([n, pins]) => [n, pins.filter((p) => !p.startsWith("J9.") && !p.startsWith("J6."))]),
+  ),
+  VCC_NEO: ["J6.pin2"],
+  NEO_RX: ["J6.pin1", "J7.pin3"],
+  NEO_TX: ["J6.pin3", "J7.pin2"],
+  PPS: [...NETS.PPS.filter((p) => !p.startsWith("J6.")), "J6.pin10"],
+  GND: [...NETS.GND.filter((p) => !p.startsWith("J6.") && !p.startsWith("J9.")), "J6.pin12", "C250.pin2"],
   V12_OK: ["A1.pin5"], // D2 ← Teiler 100k/68k (usbpd.tsx)
-  I2C_SDA: ["A1.pin23"], // A4 → J205
-  I2C_SCL: ["A1.pin24"], // A5 → J205
+  I2C_SDA: ["A1.pin23", "Q250.pin3", "R252.pin2"], // A4 → J205, 5-V-Seite Pegelwandler
+  I2C_SCL: ["A1.pin24", "Q251.pin3", "R253.pin2"], // A5 → J205, 5-V-Seite Pegelwandler
+  VCC_LOGIC: [...NETS.VCC_LOGIC, "R252.pin1", "R253.pin1"],
+  NANO_3V3: ["A1.pin17", "Q250.pin1", "Q251.pin1", "R250.pin1", "R251.pin1", "C250.pin1"], // Nano 3V3 (Referenz)
+  NEO_SDA: ["J6.pin6", "Q250.pin2", "R250.pin2"],
+  NEO_SCL: ["J6.pin4", "Q251.pin2", "R251.pin2"],
 }
 
 /** V5-Grobplatzierung [x, y, Rotation] in Boardkoordinaten (Ursprung vorne links), alles Oberseite. */
@@ -118,13 +145,17 @@ const V5_PLACE: Record<string, [number, number, number]> = {
   U14: [140, 60, 0], R90: [135, 56, 90], C46: [145, 56, 90], C47: [145, 64, 90],
   // Zone IO – J5 (LM35 extern) mit Versorgung
   J5: [178, 22, 0], R94: [171, 22, 90], C2: [171, 17, 90], C3: [174, 17, 90],
-  // Zone P – NEO aufrecht an der Rückkante, J7 daneben
-  J6: [128, 104, 0], J7: [140, 104, 0],
+  // NEO ELT0068 liegend rechts neben dem MV89A (C-5): J6-Mitte (175,9/73,9), Modul x 165,95–184,95 / y 70,6–106,6,
+  // SMA-Achse x ≈ 174,7 durch die Rückwand; Pegelwandler unter dem Modul. J7 bleibt in Zone P.
+  J6: [175.9, 73.9, 0], J7: [140, 104, 0],
+  Q250: [170, 80.5, 0], Q251: [170, 85, 0], R250: [174, 80.5, 90], R251: [174, 85, 90],
+  R252: [177, 80.5, 90], R253: [177, 85, 90], C250: [180.5, 80.5, 90],
 }
 
 /** LCSC laut production/jlcpcb/parts_selection.csv (nur v5). */
 const V5_LCSC: Record<string, string> = {
-  A1: "C2932676", J6: "C541852", J2: "C2337", J5: "C2337", J7: "C2337", J8: "C2337", J10: "C2337",
+  A1: "C2932676", J6: "C541855",
+  Q250: "C7420339", Q251: "C7420339", R250: "C17414", R251: "C17414", R252: "C17673", R253: "C17673", C250: "C49678", J2: "C2337", J5: "C2337", J7: "C2337", J8: "C2337", J10: "C2337",
   U12: "C5440882", U13: "C6542", U14: "C129975", D7: "C37704", FB6: "C1017", FB7: "C1017",
   R1: "C4275", R2: "C4275", R88: "C4275", R89: "C4275", R83: "C4310", R84: "C17408", R85: "C17408", R92: "C17408",
   R86: "C17614", R87: "C17513", R90: "C17415", R94: "C17415",
@@ -135,6 +166,14 @@ const V5_LCSC: Record<string, string> = {
 
 /** V5-Footprintwechsel (parts_selection: 75R nur in 0603 basic; K2 Ferrite 0805). */
 const V5_FOOTPRINT: Record<string, string> = { R1: "0603", R2: "0603", R88: "0603", R89: "0603", FB6: "0805", FB7: "0805" }
+
+/** J6 v5 (ELT0068), Pinnummern siehe lib/footprints/neo_elt0068.tsx */
+const J6_V5_PINS = {
+  pin1: "RX", pin2: "V5", pin3: "TX", pin4: "SCL", pin5: "EXTINT1", pin6: "SDA",
+  pin7: "USB_DP", pin8: "USB_DM", pin9: "EXTINT0", pin10: "TIMEPULSE", pin11: "TIMEPULSE2", pin12: "GND",
+} as const
+/** BSS138 SOT-23 (LCSC C7420339, EasyEDA-Symbol): 1 = G, 2 = S, 3 = D */
+const BSS138_PINS = { pin1: "G", pin2: "S", pin3: "D" } as const
 
 const NANO_PINS = {
   pin1: "D1_TX", pin2: "D0_RX", pin3: "RESET", pin4: "GND", pin5: "D2", pin6: "D3", pin7: "D4", pin8: "D5",
@@ -226,9 +265,34 @@ export const ControllerSheet = ({ variant }: SheetProps) => {
       {...at("D7", atK(87.771, -119.101, 180))} schSectionName="CTRL_PLL" schX={0} schY={9} />
 
     {/* ---------------- NEO / Stiftleisten ---------------- */}
-    <pinheader name="J6" pinCount={5} pitch="2.54mm" gender="female" footprint="pinrow5_female"
+    {/* v42: 1×5-Buchse (VCC_NEO, GND, TX, RX, PPS). v5: 2×6-Buchse für ELT0068, Belegung/Skizze lib/footprints/neo_elt0068.tsx */}
+    {!v5 && <pinheader name="J6" pinCount={5} pitch="2.54mm" gender="female" footprint="pinrow5_female"
       manufacturerPartNumber="NEO 6M/8M/8T" {...at("J6", atK(124.399, -151.095, 90))}
-      schSectionName="CTRL_IO" schX={-14} schY={-4} />
+      schSectionName="CTRL_IO" schX={-14} schY={-4} />}
+    {v5 && <chip name="J6" manufacturerPartNumber="PM254V-12-12-H85 (2x6 Buchse, ELT0068 NEO-M8N)"
+      footprint={<Elt0068SocketFootprint />} pinLabels={J6_V5_PINS} noConnect={J6_NC.map((p) => J6_V5_PINS[p.slice(3) as keyof typeof J6_V5_PINS])}
+      schPinArrangement={{
+        leftSide: { pins: ["RX", "TX", "EXTINT1", "USB_DP", "EXTINT0", "TIMEPULSE2"], direction: "top-to-bottom" },
+        rightSide: { pins: ["V5", "SCL", "SDA", "USB_DM", "TIMEPULSE", "GND"], direction: "top-to-bottom" },
+      }}
+      {...at("J6", atK(124.399, -151.095, 90))} schSectionName="CTRL_IO" schX={-14} schY={-4} />}
+    {/* I²C-Pegelwandler NEO (3,3 V) ↔ Nano A4/A5 (5 V), AP-27 F-11 – nur v5 */}
+    {v5 && <>
+      <chip name="Q250" manufacturerPartNumber="BSS138" footprint="sot23" pinLabels={BSS138_PINS}
+        {...at("Q250", atK(0, 0, 0))} schSectionName="CTRL_IO" schX={-8} schY={-12} />
+      <chip name="Q251" manufacturerPartNumber="BSS138" footprint="sot23" pinLabels={BSS138_PINS}
+        {...at("Q251", atK(0, 0, 0))} schSectionName="CTRL_IO" schX={-8} schY={-15} />
+      <resistor name="R250" resistance="10k" footprint="0805" {...at("R250", atK(0, 0, 0))}
+        schSectionName="CTRL_IO" schX={-11} schY={-12} schRotation={90} />
+      <resistor name="R251" resistance="10k" footprint="0805" {...at("R251", atK(0, 0, 0))}
+        schSectionName="CTRL_IO" schX={-11} schY={-15} schRotation={90} />
+      <resistor name="R252" resistance="4.7k" footprint="0805" {...at("R252", atK(0, 0, 0))}
+        schSectionName="CTRL_IO" schX={-5} schY={-12} schRotation={90} />
+      <resistor name="R253" resistance="4.7k" footprint="0805" {...at("R253", atK(0, 0, 0))}
+        schSectionName="CTRL_IO" schX={-5} schY={-15} schRotation={90} />
+      <capacitor name="C250" capacitance="100nF" footprint="0805" {...at("C250", atK(0, 0, 0))}
+        schSectionName="CTRL_IO" schX={-13} schY={-13.5} schRotation={270} />
+    </>}
     <pinheader name="J7" pinCount={3} pitch="2.54mm" footprint="pinrow3" manufacturerPartNumber="NEO Serial"
       {...at("J7", atK(130.048, -151.13, 90))} schSectionName="CTRL_IO" schX={-14} schY={-8} />
     <pinheader name="J8" pinCount={3} pitch="2.54mm" footprint="pinrow3" manufacturerPartNumber="NANO Serial"

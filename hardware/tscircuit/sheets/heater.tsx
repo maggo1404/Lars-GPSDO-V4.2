@@ -20,6 +20,7 @@
  * Rotationen: Oberseite = .pos-Rotation, Unterseite = botRot(.pos-Rotation); alle Pad-Lagen am Build gegen die
  * IPC-356-Padkoordinaten geprüft (Abweichung ≤ 0,33 mm, nur Padgrößen-Unterschiede Handsolder ↔ tscircuit).
  */
+import { Soic8IpcFootprint } from "../lib/footprints/soic8_ipc"
 import { Fragment } from "react"
 import { botRot, fromKicadPos, net, type SheetProps } from "../lib/config"
 import { MountingHoleM3Footprint, TestPointLoopFootprint } from "../lib/footprints/heater_footprints"
@@ -167,7 +168,7 @@ export const HeaterSheet = ({ variant }: SheetProps) => {
         <chip> statt <opamp>: <opamp> kennt nur 5 Pins (pin1 = +IN …), SOIC-8-Pinbelegung des OPA1641 wäre falsch. */}
     <resistor name="R19" {...lcsc("C149504")} resistance="100k" footprint="0805" {...pos(92.9, -150.114)} pcbRotation={0}
       connections={{ pin1: HTR_SENSE, pin2: HTR_FB }} {...sch("HTR_CTRL", 13.5, -0.5)} />
-    <chip name="U5" {...lcsc("C2057597")} manufacturerPartNumber="OPA1641" footprint="soic8" {...pos(98.8, -150.4)} pcbRotation={0}
+    <chip name="U5" {...lcsc("C2057597")} manufacturerPartNumber="OPA1641" footprint={v5 ? <Soic8IpcFootprint /> : "soic8"} {...pos(98.8, -150.4)} pcbRotation={0}
       pinLabels={{ pin1: "NULL1", pin2: "IN_N", pin3: "IN_P", pin4: "VN", pin5: "NULL5", pin6: "OUT", pin7: "VP", pin8: "NC" }}
       schPinArrangement={{
         leftSide: { pins: ["IN_P", "IN_N"], direction: "top-to-bottom" },

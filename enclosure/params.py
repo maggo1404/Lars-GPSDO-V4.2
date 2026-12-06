@@ -171,7 +171,8 @@ NANO_USB_CUT = (11.0, 8.5, 1.0)      # b × h × r
 NANO_USB_SCREW_PITCH = 28.0
 NANO_USB_SCREW_D = 3.2
 # GPS: Schott-SMA (Pigtail vom NEO-Modul) [ARCH 3c] oder direkte Durchführung
-GPS_MODE = "bulkhead"    # "bulkhead" (D-Abflachung) oder "direct"
+# C-5: ELT0068 liegend, Modul-SMA geht direkt durch die Rückwand (Gewinde ragt ≈ 3,3 mm heraus [M]) [ARCH 3c Rev. C.3]
+GPS_MODE = "direct"      # "bulkhead" (D-Abflachung) oder "direct"
 GPS_BULKHEAD_FLAT = 5.9  # Schlüsselfläche der Schott-SMA [A]
 GPS_DIRECT_HOLE_D = 9.5  # direkte Durchführung inkl. Mutterfreiraum [A]
 # LEDs: 3- oder 5-mm-Lichtleiter oder LED-Fassung
@@ -196,7 +197,7 @@ PANEL_IO = {
     "PPS":       ("front", 125.0, None, "pps"),     # z aus Bauform
     "SMA_10MHZ": ("front", 160.0, SMA_BOARD_AXIS_Z, "sma"),
     "USB_C":     ("back", 112.0, USBC_AXIS_Z, "usbc"),
-    "GPS_SMA":   ("back", 132.0, 30.0, "gps"),
+    "GPS_SMA":   ("back", 174.7, BOARD_TOP + 15.8, "gps"),   # Achse Modul-SMA ELT0068 [ELT, M] (C-5)
     "NANO_USB":  ("back", 50.0, 42.0, "nano_usb"),
     "LM35":      ("back", 80.0, 42.0, "cable"),     # J5, optional [ARCH 3c]
 }
@@ -227,9 +228,13 @@ ENVELOPES = {
     "nano": (20.0, 2.5, BOARD_TOP, 65.0, 20.5, BOARD_TOP + 15.0),
     # Mini-USB-Stecker + Knickschutz zur linken Kante (Winkelstecker empf.)
     "nano_usb_plug": (4.0, 7.0, BOARD_TOP + 8.0, 20.0, 16.0, BOARD_TOP + 17.0),
-    # NEO-Modul aufrecht an der Rückkante, 35 × 25 mm, eigene SMA oben
-    "neo": (145.0, 100.0, BOARD_TOP, 180.0, 108.0, BOARD_TOP + 8.5 + 25.0),
-    "neo_sma": (159.0, 101.0, BOARD_TOP + 33.5, 167.0, 107.0, BOARD_TOP + 44.0),
+    # NEO-Modul gnss.store ELT0068, 36 × 19 × 1,6 mm, LIEGEND auf J6 (2×6-Buchse 8,5 mm + Stiftleisten-Kunststoff 2,5 mm
+    # → Modulunterseite BOARD_TOP + 11,0), J6-Mitte (175,9/73,9), Modul x 165,95–184,95 / y 70,63–106,63 [ELT, C-5].
+    # z: Batteriehalter CR621 unter dem Modul ab ≈ BOARD_TOP + 7 [A], NEO-M8N 2,4 mm über dem Modul → BOARD_TOP + 15,0 (+0,2).
+    "neo": (165.95, 70.63, BOARD_TOP + 7.0, 184.95, 106.63, BOARD_TOP + 15.2),
+    # Winkel-SMA auf dem Modul: Achse x 174,7 / z BOARD_TOP + 15,8 [M], Körper/Sechskant SW 8 bis 4,3 mm hinter der
+    # Modulkante (y 110,93, 1,07 mm vor der Rückwand); Gewinde durch die Rückwand = io_GPS_SMA (direct).
+    "neo_sma": (170.1, 103.0, BOARD_TOP + 11.2, 179.3, 110.93, BOARD_TOP + 20.4),
     # Regelkern in der Kammer (Höhe ≤ 20 mm) und Heizarray unten
     "chamber_parts": (16.0, 34.0, BOARD_TOP, 84.0, 94.0, BOARD_TOP + 20.0),
     "heater_array": (27.5, 44.0, -5.0, 72.5, 84.0, 0.0),

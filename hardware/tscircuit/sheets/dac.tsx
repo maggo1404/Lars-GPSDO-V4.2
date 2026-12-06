@@ -17,6 +17,7 @@
  * Variante v5 (Paket C-RF, AP-22): siehe DacV5 unten – EFC-Hybrid (ARCH 3a), Teiler-Top OCXO_REF5V über JP220 (REFSEL),
  * neue Werte R103 56k / RV2 10k / R104 62k, FB4 → 600 Ω 0805 (K2), LCSC-Nummern, grobe Platzierung in Zone H.
  */
+import { Soic8IpcFootprint } from "../lib/footprints/soic8_ipc"
 import { fromKicadPos, net, type SheetProps } from "../lib/config"
 import { Dac3224wFootprint } from "../lib/footprints/dac_3224w"
 
@@ -122,7 +123,7 @@ const DacV5 = () => (
     <capacitor name="C50" schSectionName="DAC_REF" schX={-3} schY={-11} schRotation={270} capacitance="10uF" footprint="0805"
       supplierPartNumbers={jlc("C15850")} pcbX={58.5} pcbY={47} pcbRotation={90}
       connections={{ pin1: N.REF_VIN, pin2: net.GND }} />
-    <chip name="U16" schSectionName="DAC_REF" schX={0} schY={-10} footprint="soic8" manufacturerPartNumber="REF5040AIDR"
+    <chip name="U16" schSectionName="DAC_REF" schX={0} schY={-10} footprint={<Soic8IpcFootprint />} manufacturerPartNumber="REF5040AIDR"
       supplierPartNumbers={jlc("C46274")} pcbX={65} pcbY={52} pcbRotation={0}
       pinLabels={{ pin1: "DNC1", pin2: "VIN", pin3: "TEMP", pin4: "GND", pin5: "TRIM_NR", pin6: "VOUT", pin7: "NC", pin8: "DNC8" }}
       connections={{ VIN: N.REF_VIN, GND: net.GND, TRIM_NR: N.REF_NR, VOUT: net.V_REF }} />

@@ -2,7 +2,7 @@
 
 Versionen (gepinnt in `package.json`): **tscircuit 0.0.3313**, **@tscircuit/cli 0.1.2497** (`tsci`),
 intern @tscircuit/core 0.0.2499, @tscircuit/footprinter 0.0.451, circuit-json-to-gerber 0.0.123.
-Node ≥ 20 (getestet mit Node 22.23.5, npm 10.9.9). Stand 2026-12-05.
+Node ≥ 20 (getestet mit Node 22.23.5, npm 10.9.9). Stand 2026-12-06 (C-5).
 
 ```
 index.tsx                 Top-Level: <board>, bindet je Sheet eine <group> ein, Variante v42|v5
@@ -81,6 +81,7 @@ Hinweise:
 - Getestete Footprinter-Strings (`@tscircuit/footprinter` 0.0.451):
   `0805`, `1206`, `1210`, `2512`, `soic8`, `soic16`, `vssop8` (0,65 mm Raster), `msop8`, `tssop8`, `sot23`, `sot23_5` (= `sot25`),
   `sot223`, `sot363`, `to252`, `sma`, `smb`, `pinrow5`, `pinrow15_p2.54`, `dip30_w15.24mm` (Nano-Raster 15,24 mm).
+  `soic8` nur noch in v42 (v5: `lib/footprints/soic8_ipc.tsx`).
   **Nicht vorhanden:** `sot353`/SC-70-5 (LVC1G), `essop10` (CH224K), Trimmer `3224w`, USB-C-Buchse (`usbcmidmount` ist eine
   andere Bauform), SMA-Buchse → eigener Footprint, `tsci import` oder KiCad-Konvertierung.
   Alle Namen: `node -e 'console.log(require("@tscircuit/footprinter").getFootprintNames().join(" "))'`.
@@ -124,13 +125,30 @@ const Mv89aFootprint = () => (
   L-förmige Eckpads aus zwei `smtpad` mit demselben Port) sind nach `docs/datasheets/` korrigiert. USB-C-Buchse,
   SMD-Elko und das ESSOP-EPAD-Maß sind weiter TBD-VERIFY.
 
-## GNSS-Modul (J6, O13)
+## GNSS-Modul (J6, O13 – geschlossen mit C-5)
 
-Verwendet wird das gnss.store ELT0068 „NEO-M8N InCase PIN“ (NEO-M8N-0-12, 36 × 19 mm, SMA am Modul, 3,3-V-LDO,
-12-pol. 2×6-Stiftleiste 2,54 mm). Die Belegung der 2×6-Leiste ist nicht bekannt. J6 bleibt deshalb die 1×5-Buchsenleiste
-aus V4.2 (1 VCC_NEO 5 V, 2 GND, 3 NEO_TX, 4 NEO_RX, 5 PPS). Bis der Nutzer die Belegung liefert, gilt: **Adapterkabel**
-2×6 → J6. Danach folgt entweder dieses Kabel als Dauerlösung oder ein 2×6-Footprint statt J6, dann zusammen mit dem
-I²C-Pegelwandler für qErr (AP-27 F-11, Firmware nutzt `Wire` an A4/A5). NEO_RX hängt nur an J7 (extern, 3,3-V-Pegel).
+Verwendet wird das gnss.store ELT0068 „NEO-M8N InCase PIN“ (NEO-M8N, 36 × 19 mm, SMA am Modul, 3,3-V-LDO, 5-V-Versorgung
+4,5–5,5 V/< 45 mA, 0…+50 °C; Datenblatt `docs/datasheets/Eltehs_ELT0068_NEO-M8N.pdf`). In v5 ist J6 eine **2×6-Buchsenleiste**
+(C541855) mit eigenem Footprint `lib/footprints/neo_elt0068.tsx` – dort stehen Pinnummern, ASCII-Skizze und Spiegelprobe.
+Modul liegend, Bauteilseite oben, SMA zur Rückwand; J6-Mitte (175,9/73,9), Modul x 166,0–185,0 / y 70,6–106,6.
+
+| J6 | Modul | Netz | | J6 | Modul | Netz |
+|---|---|---|---|---|---|---|
+| 1 | RX/SPI MOSI | `NEO_RX` (nur J7, 3,3 V) | | 2 | +5V | `VCC_NEO` |
+| 3 | TX/SPI MISO | `NEO_TX` (J7) | | 4 | SCL/SPI CLK | `NEO_SCL` |
+| 5 | EXTINT1 | offen | | 6 | SDA/SPI CS | `NEO_SDA` |
+| 7 | USB D+ | offen | | 8 | USB D− | offen |
+| 9 | EXTINT0 | offen | | 10 | TIMEPULSE | `PPS` |
+| 11 | TIMEPULSE2 | offen | | 12 | GND | `GND` |
+
+I²C (AP-27 F-11): Pegelwandler Q250/Q251 BSS138 (C7420339) zwischen `NEO_SDA/SCL` (3,3 V, R250/R251 10k nach `NANO_3V3` =
+Nano-Pin 3V3, A1.17) und `I2C_SDA/SCL` (5 V, Nano A4/A5, J205, R252/R253 4k7 nach `VCC_LOGIC`). J205 bleibt 5-V-Erweiterung.
+v42 behält die 1×5-Buchse (Regression unverändert).
+
+## SOIC-8 (AP-27 F-37)
+
+`soic8` aus dem footprinter hat zu kurze Pads (1,0 × 0,6 mm bei ±2,15 mm). In v5 nutzen Q280, U5 und U16
+`lib/footprints/soic8_ipc.tsx` (IPC-7351 SOIC127P600X175-8N: 1,55 × 0,6 mm bei ±2,7 mm, Pinlage wie `soic8`). v42 unverändert.
 
 ## Leiterbahnen manuell vorgeben
 

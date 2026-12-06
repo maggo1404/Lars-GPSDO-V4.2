@@ -17,8 +17,10 @@
  *    Belegung (pinrow8_rows2 zählt gegen den Uhrzeigersinn, je LED eine Spalte, Anode oben / Kathode unten):
  *      Spalte 1: 1 = PWR_G_A, 2 = GND | Spalte 2: 8 = PWR_R_A, 3 = PWR_R_K | Spalte 3: 7 = PPS_A, 4 = PPS_K |
  *      Spalte 4: 6 = LOCK_A, 5 = GND
- *  - J205 (1×4) I²C für qErr (Nano A4/A5): 1 = GND, 2 = I2C_SDA, 3 = I2C_SCL, 4 = VCC_LOGIC. Keine Pull-ups auf der
- *    Platine (NEO-I²C ist 3,3-V-Logik; Pull-ups am Modul/Kabel, O13).
+ *  - J205 (1×4) I²C, 5-V-Seite (Nano A4/A5): 1 = GND, 2 = I2C_SDA, 3 = I2C_SCL, 4 = VCC_LOGIC. Entscheidung C-5 (AP-27
+ *    F-11): Das NEO (qErr) hängt jetzt direkt über J6 und den Pegelwandler Q250/Q251 (controller.tsx, 3,3 V ↔ 5 V) am Bus.
+ *    J205 bleibt als Erweiterungsstecker für externe 5-V-I²C-Teilnehmer; die Pull-ups R252/R253 4k7 nach VCC_LOGIC sitzen
+ *    auf der Platine (externe Module ohne eigene Pull-ups oder mit ≥ 4k7, 5-V-Pegel). Ein 3,3-V-Modul gehört nicht an J205.
  *
  * Neue Refs: U205, J202–J205 laut Arch. §4; Passive/FET dieses Pakets im Block 240–249 (kollisionsfrei zu C-PWR/C-RF).
  * Platzierung v5 (grob, Feinlayout Phase D): Zone IO x 101–185 / y 0–28 (Front = y 0); J205 in Zone D (Arch. §3e).
@@ -81,7 +83,7 @@ const PanelIoV5 = () => (
     <schematicsection name="IO_RF" displayName="Panel: SMA 10 MHz" />
     <schematicsection name="IO_PPS" displayName="Panel: 1PPS-Treiber 50 Ω" />
     <schematicsection name="IO_LED" displayName="Panel: LED-Stecker J_LED" />
-    <schematicsection name="IO_I2C" displayName="Panel: J_I2C qErr" />
+    <schematicsection name="IO_I2C" displayName="Panel: J_I2C (5 V)" />
 
     {/* ---------------- SMA 10 MHz (Frontkante) ---------------- */}
     <chip name="J202" manufacturerPartNumber="BWSMA-KE-Z001" footprint={<SmaVerticalFootprint />}
@@ -163,9 +165,9 @@ const PanelIoV5 = () => (
       pcbX={111} pcbY={6} pcbRotation={0} {...lcsc(LCSC.HDR)}
       schSectionName="IO_LED" schX={23} schY={-6} />
 
-    {/* ---------------- J_I2C (qErr), Zone D neben dem Nano ---------------- */}
+    {/* ---------------- J_I2C (5-V-I²C-Erweiterung, NEO-qErr läuft über J6 + Pegelwandler), Zone D neben dem Nano ---------------- */}
     <pinheader name="J205" pinCount={4} pitch="2.54mm" footprint="pinrow4"
-      manufacturerPartNumber="J_I2C qErr"
+      manufacturerPartNumber="J_I2C 5V"
       pinLabels={["GND", "SDA", "SCL", "VCC"]}
       connections={{ GND: net.GND, SDA: N.I2C_SDA, SCL: N.I2C_SCL, VCC: net.VCC_LOGIC }}
       pcbX={62} pcbY={12} pcbRotation={0} {...lcsc(LCSC.HDR)}

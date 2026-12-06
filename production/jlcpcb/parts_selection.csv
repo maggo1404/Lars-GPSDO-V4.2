@@ -1,9 +1,9 @@
 group_id,refs,value,package,footprint_tscircuit,lcsc,mpn,manufacturer,library_type,stock,unit_price_usd,side,assembly,alternatives,note
-R01,R21,10k 1%,0805,0805,C17414,0805W8F1002T5E,UNI-ROYAL,basic,40468138,0.0031,top,jlc,C25804 (0603 basic); C84376 YAGEO 0805 (ext),
+R01,"R21 + R250 R251 (I2C-Pull-ups 3,3 V, C-5)",10k 1%,0805,0805,C17414,0805W8F1002T5E,UNI-ROYAL,basic,40468138,0.0031,top,jlc,C25804 (0603 basic); C84376 YAGEO 0805 (ext),
 R02,"R16 R19 R102 + R2xx (V12_OK-Teiler oben, neu) + R280 R282 (MV89A-Zuschaltung C-PWR-4)",100k 1%,0805,0805,C149504,0805W8F1003T5E,UNI-ROYAL,basic,3067728,0.0035,top,jlc,C25803 (0603 basic),
 R03,R15 R87 R268 (eFuse ILM),1k 1%,0805,0805,C17513,0805W8F1001T5E,UNI-ROYAL,basic,35433024,0.0028,top,jlc,C21190 (0603 basic); C11702 (0402 basic),"C-PWR-3: R268 ILM 1k -> I_LIM = 3334/1000 = 3,33 A (TPS25947 Gl. 7), ersetzt 2k4 C17526 (nur 1,39 A)"
 R04,R83,1k5 1%,0805,0805,C4310,0805W8F1501T5E,UNI-ROYAL,basic,852844,0.0028,top,jlc,C22843 (0603 basic),V5: R83 10k -> 1k5
-R05,"R95 R96 + R2xx (PWR-LED-Logik, neu, ca. 2)",4k7 1%,0805,0805,C17673,0805W8F4701T5E,UNI-ROYAL,basic,5566635,0.0024,top,jlc,C23162 (0603 basic); C17936 (1206 basic),Anzahl neuer 4k7 vorlaeufig
+R05,"R95 R96 + R2xx (PWR-LED-Logik, neu, ca. 2) + R252 R253 (I2C-Pull-ups 5 V, C-5)",4k7 1%,0805,0805,C17673,0805W8F4701T5E,UNI-ROYAL,basic,5566635,0.0024,top,jlc,C23162 (0603 basic); C17936 (1206 basic),Anzahl neuer 4k7 vorlaeufig
 R06,"R84 R85 R92 + R2xx (PPS-Serie 100R, Squarer 100R, neu)",100R 1%,0805,0805,C17408,0805W8F1000T5E,UNI-ROYAL,basic,5383422,0.0032,top,jlc,C22775 (0603 basic),
 R07,R1 R2 R14 R88 R89,75R 1%,0603,0603,C4275,0603WAF750JT5E,UNI-ROYAL,basic,1743815,0.0017,top,jlc,K1: C17408 100R 0805 basic; 75R 0805 nur extended,LM45-RC-Last (kritisch). 75R 0805 nicht basic -> Footprint 0603 oder [K1] 100R
 R08,R90 R93 R94,10R,0805,0805,C17415,0805W8F100JT5E,UNI-ROYAL,basic,3806599,0.0037,top,jlc,C22859 (0603 basic),
@@ -22,11 +22,11 @@ R20,"R2xx (V12_OK-Teiler unten, neu) + R281 (Q280-Gate C-PWR-4)",68k 1%,0805,080
 R21,"R2xx (Squarer Rf, neu)",1M 1%,0805,0805,C17514,0805W8F1004T5E,UNI-ROYAL,basic,1397964,0.0035,top,jlc,C22935 (0603 basic),
 R22,R80,10mR 1% 3W,2512,2512,C5375464,HoYLR2512-3W-10mR-1%,Milliohm,extended,216814,0.0518,top,jlc,C20608726 YLRY12-2-10F; C393070; C46961753,"Messshunt an Us (ARCH 3a, Testpunkte; 0 R C17477 basic zulaessig). N12: keine Strommessung mehr (INA180/R269 entfallen)"
 R23,R22-R75 (54x),68R 5% 1W,2512,2512,C25492,25121WJ0680T4E,UNI-ROYAL,extended,69522,0.0243,bottom,hand,C2999608 FOJAN 1%; C56322294 Hottech,"Heizung, Handbestueckung Unterseite"
-R24,"R283 (OCXO_EN-Teiler unten, C-PWR-4)",47k 1%,0805,0805,C17713,0805W8F4702T5E,UNI-ROYAL,basic,1389300,0.0036,top,jlc,C25819 (0603 basic),"AP-27 F-28: OCXO_EN <= 4,03 V (AUXOFF ROC 5 V)"
+R24,"R283 (OCXO_EN-Teiler unten, C-PWR-4/C-5)",43k 1%,0805,0805,C17695,0805W8F4302T5E,UNI-ROYAL,preferred,67422,0.0028,top,jlc,C17713 47k (basic; bisheriger Wert),"C-5/AP-27 F-38c: 47k -> 43k, OCXO_EN <= 3,79 V (12,6 V), <= 4,6 V an OVLO inkl. BAT54W-Leckstrom (AUXOFF ROC 5 V)"
 RV2,RV2,10k Trimmer,3224W SMD,3224w (neu),C81348,3224W-1-103E,Bourns,extended,10132,1.0811,top,jlc,C27974761 BOCHEN (Economic); C116322 (2k-Version) -- NICHT C27974759 (standard_only),"V5: 2k -> 10k (EFC-Abgleich, kritisch)"
 C01,C3 C11 C20 C24 C28 C29 C36 C39 C44 C47 C50 C52 C57 + C282 (OCXO_EN-Verzoegerung C-PWR-4),10uF 25V X5R,0805,0805,C15850,CL21A106KAYNNNE,Samsung,basic,8896778,0.0222,top,jlc,"C19702 (0603 basic, nur 10V); C13585 (1206 50V basic)",
 C12,"C2xx (10uF/25V 1206, neu)",10uF 50V X5R,1206,1206,C13585,CL31A106KBHNNNE,Samsung,basic,4061585,0.0833,top,jlc,"C15850 (0805 25V basic, K9); C19702 (0603 10V, ungeeignet)",neu V5; 50V-Typ -> weniger DC-Bias-Verlust bei 12V
-C02,"C2 C12 C14 C18 C22 C37 C40 C46 C49 C55 + C2xx (Abblockung neue ICs, Squarer)",100nF 50V X7R,0805,0805,C49678,CC0805KRX7R9BB104,YAGEO,basic,17374893,0.0138,top,jlc,C14663 (0603 basic); C28233 (0805 100V basic),Anzahl neue ca. 7 (vorlaeufig)
+C02,"C2 C12 C14 C18 C22 C37 C40 C46 C49 C55 + C2xx (Abblockung neue ICs, Squarer) + C250 (NANO_3V3, C-5)",100nF 50V X7R,0805,0805,C49678,CC0805KRX7R9BB104,YAGEO,basic,17374893,0.0138,top,jlc,C14663 (0603 basic); C28233 (0805 100V basic),Anzahl neue ca. 7 (vorlaeufig)
 C03,C26 C30 C31,22uF 25V X5R,0805,0805,C45783,CL21A226MAQNNNE,Samsung,basic,4393219,0.0926,top,jlc,"C12891 (1206 25V basic); C602037 CL21A226MAYNNNE 0805 (ext, active)","DigiKey-Lifecycle OBSOLETE, bei JLC 4,4 M Lager"
 C04,C1 C13 C45 C51,1uF 50V X7R,0805,0805,C28323,CL21B105KBFNNNE,Samsung,basic,3915482,0.032,top,jlc,C15849 (0603 X5R basic); C1848 (1206 X7R basic),
 C05,C15 C33,10nF 50V X7R,0805,0805,C1710,CL21B103KBANNNC,Samsung,basic,2850798,0.0066,top,jlc,C57112 (0603 basic),C35 entfaellt
@@ -55,7 +55,8 @@ U07,U15,DAC8531E/2K5,VSSOP-8,vssop8,C57186,DAC8531E/2K5,TI,extended,242,6.573,to
 U08,U16,REF5040AIDR,SOIC-8,soic8,C46274,REF5040AIDR,TI,extended,15594,1.7149,top,jlc,"C524002 REF5040IDR (3ppm, 10,49); C2876407 (VSSOP)",kritisch. V4.2 'REF5040AD' als A-Grade (8ppm/K) interpretiert
 Q01,Q1-Q9,AO3400A,SOT-23,sot23,C20917,AO3400A,AOS,basic,1053289,0.0754,bottom,hand,C22469448 HL3400 (pref); C7420348 HL3400A (pref),"Heizung, Handbestueckung Unterseite"
 Q02,"Q261 (PWR-LED-FET, neu) Q281 (Q280-Treiber C-PWR-4)",AO3400A,SOT-23,sot23,C20917,AO3400A,AOS,basic,1053289,0.0754,top,jlc,C22469448 HL3400 (pref); C7420348 HL3400A (pref),N12: Q_INH (Q260) entfaellt
-Q03,"Q280 (MV89A-High-Side-Schalter, C-PWR-4)",AO4407C P-MOSFET -30V,SOIC-8,soic8,C469397,AO4407C,AOS,extended,46561,0.143,top,jlc,C2841482 AO4407A UMW (ext); C2833150 AP4435C; AO4407A C16072 NRND; AO3401A C15127 (basic) verworfen,"AP-27 F-28: R_DS(on) 11,5 mOhm @-10V, V_GS +-25 V; Datenblatt/SOA TBD-VERIFY"
+Q03,"Q280 (MV89A-High-Side-Schalter, C-PWR-4)",AO4407C P-MOSFET -30V,SOIC-8,soic8_ipc (neu),C469397,AO4407C,AOS,extended,46561,0.143,top,jlc,C2841482 AO4407A UMW (ext); C2833150 AP4435C; AO4407A C16072 NRND; AO3401A C15127 (basic) verworfen,"AP-27 F-28/F-36: Datenblatt AOS Rev 1.0 (docs/datasheets): R_DS(on) <= 11,5/18,5 mOhm @-10/-4,5 V, V_GS(th) -1,3..-2,3 V, SOA 10 ms @ 12 V ~41 W (T_A 25 C) -> 24-W-Zuschaltspitze belegt"
+Q04,"Q250 Q251 (I2C-Pegelwandler NEO 3,3 V <-> Nano 5 V, C-5)",BSS138 N-MOSFET 50V,SOT-23,sot23,C7420339,BSS138,hongjiacheng,preferred,577471,0.0266,top,jlc,C78284 BSS138 CJ (ext); C40912 BSS138-7-F Diodes (ext); 2N7002 nicht gewaehlt (V_GS(th) bis 2,5 V bei 3,3-V-Gate knapp),"AP-27 F-11; Pinout EasyEDA 1 G, 2 S, 3 D"
 U201,U201,CH224A (USB-PD-Trigger),ESSOP-10,essop10 (neu),C42459160,CH224A,WCH,extended,14600,0.4423,top,jlc,C5125736 CH221K SOT-23-6; C46061833 CH224Q DFN-10; C7471904 HUSB238,"CH224K (C970725) Lager 0 -> CH224A. Datenblatt V2.0 geprueft (C-PWR-3): Pinbelegung = CH224K, CFG1 24k = 12 V, VHV/VBUS an VBUS"
 U202,U202,TPS259470ARPWR (eFuse),QFN-10 2x2,qfn10_2x2 (neu),C3662799,TPS259470ARPWR,TI,extended,7675,1.4332,top,jlc,C3662789 TPS259472ARPWR; C5875698 MX25947ES ESOP8; C1849463 TPS259570DSGR,"TPS259470A: aktive Strombegrenzung, Auto-Retry, OVLO, Pin3 AUXOFF/Pin4 FLT (SLVSFC9C, C-PWR-3). R268 1k -> 3,33 A; 470L nicht bei JLC"
 D201,D201 (vorl.),SMBJ15A TVS,SMB,smb,C19077569,SMBJ15A,hongjiacheng,preferred,54353,0.0554,top,jlc,C19077535 SMAJ15A (pref); C113958,
@@ -66,6 +67,6 @@ J201,J201,USB-C 6P (nur Power),SMD,usbc_6p (neu),C30167331,TYPE-C 6P WTL10.0 108
 J202,J202 J203,SMA-Buchse,THT,sma_tht (neu),C496549,BWSMA-KE-Z001,BAT WIRELESS,extended,112809,0.4046,top,hand,C530661 KH-SMA-KE8-G (Kante); C504007 -- NICHT C496550 (standard_only),THT -> Hand
 J204,J204 (Frontplatten-LED via Kabel),LED 5mm bicolor rt/gn gem. Kathode,THT,pinrow (Kabel),C52034714,5A9RGWA,Gui guang light,extended,24409,0.0412,front,hand,C779417 (3mm); SMD 0805 basic C2297 gn / C84256 rt,"an Kabel, nicht auf Board"
 J01,"A1 (Nano, 2x)",Buchsenleiste 1x15,THT 2.54,pinrow15,C2932676,KH-2.54FH-1X15P-H8.5,Kinghelm,extended,4937,0.1869,top,hand,C7499333,THT -> Hand
-J02,J6 (NEO),Buchsenleiste 1x5,THT 2.54,pinrow5,C541852,PM254V-11-05-H85,XFCN,extended,27047,0.0736,top,hand,C50950,THT -> Hand
+J02,J6 (NEO ELT0068),Buchsenleiste 2x6,THT 2.54,neo_elt0068 (neu),C541855,PM254V-12-12-H85,XFCN,extended,20093,0.1339,top,hand,C92269 DS1023-2*6SF11 (ext); C36191,"C-5: 2x6 fuer gnss.store ELT0068 (vorher 1x5 C541852); THT -> Hand"
 J03,J2 J5 J7 J8 J9 J10 J205 (I2C),Stiftleiste 1x40 (abtrennen),THT 2.54,pinrowN,C2337,2.54-1*40PStraight pin,BOOMELE,extended,49251,0.1617,top,hand,C124378 (1x4); C68234 (2x8),THT -> Hand
 X01,OCXO,MV89A,THT,-,-,MV89A,-,-,,,top,hand,-,nicht ueber JLC

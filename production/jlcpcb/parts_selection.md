@@ -1,6 +1,6 @@
 # GPSDO V5 – JLCPCB-Teileauswahl (AP-30a)
 
-Stand der Daten: 2026-12-05, Nachtrag 2026-12-06 (N12: Netzteil 12 V / 3 A, Heizsperre und Strommessung entfallen; eFuse-Werte F-21; C-PWR-3: Datenblätter CH224A/TPS25947 eingearbeitet, R268 1k, R271 entfällt, F-26 korrigiert; C-PWR-4: MV89A-Zuschaltung Q280 AO4407C + Treiber/Freigabe, AP-27 F-28). Quelle: pcbparts.dev-MCP (JLCPCB-Snapshot und Live-Abfrage, Lebenszyklus von DigiKey/Mouser).
+Stand der Daten: 2026-12-05, Nachtrag 2026-12-06 (N12: Netzteil 12 V / 3 A, Heizsperre und Strommessung entfallen; eFuse-Werte F-21; C-PWR-3: Datenblätter CH224A/TPS25947 eingearbeitet, R268 1k, R271 entfällt, F-26 korrigiert; C-PWR-4: MV89A-Zuschaltung Q280 AO4407C + Treiber/Freigabe, AP-27 F-28; C-5: J6 2×6 für ELT0068, I²C-Pegelwandler BSS138, R283 43k, AO4407C-Datenblatt). Quelle: pcbparts.dev-MCP (JLCPCB-Snapshot und Live-Abfrage, Lebenszyklus von DigiKey/Mouser).
 Ziel: JLC **Economic PCBA**, nur Oberseite. Basic- und Preferred-Teile bevorzugt, Extended-Teile minimiert (ca. 3 USD Rüstgebühr pro Typ).
 Die Teileliste steht in `parts_selection.csv` (eine Zeile pro Gruppe, `assembly` = jlc/hand).
 
@@ -29,7 +29,7 @@ Entfallen gegenüber V4.2: J3, FB2, FB3, D2 (SS54), D3, D5, U6/J11, R76, R78, R8
 | C09 | **C32** | 4,7 µF X5R | C1779 | basic | 2,1 M | 0,020 | jlc, kritisch |
 | C14 | C280 (Q280 Gate-Source) | 4,7 µF 25 V X5R 0805 | C1779 | basic | 2,1 M | 0,020 | jlc (Typ wie C32) |
 | C15 | C281 (Q280 Miller-C) | 47 nF 50 V X7R 0805 | C53134 | basic | 101 k | 0,025 | jlc (C-PWR-4; 68 nF nur ext) |
-| R24 | R283 (OCXO_EN-Teiler) | 47k 1 % 0805 | C17713 | basic | 1,4 M | 0,004 | jlc (C-PWR-4); R280/R282 100k (R02), R281 68k (R20), C282 10 µF (C01) |
+| R24 | R283 (OCXO_EN-Teiler) | **43k** 1 % 0805 | C17695 | pref | 67 k | 0,003 | jlc (C-5, F-38c: vorher 47k C17713); R280/R282 100k (R02), R281 68k (R20), C282 10 µF (C01) |
 | C13 | C265 (eFuse dVdt) | 3,3 nF X7R 50 V **0603** | C1613 | basic | 347 k | 0,0088 | jlc (TPS25947 Gl. 4: 19,8 ms typ.; 0805 nur ext) |
 | (R03) | R268 (eFuse ILM) | 1k 0805 → I_LIM 3,33 A | C17513 | basic | 35 M | 0,0028 | jlc (C-PWR-3; 2k4 C17526 entfällt, gab nur 1,39 A) |
 | C10 | C19 C34 C42 | 100 µF 35 V Elko SMD | C2836437 | ext | 416 k | 0,049 | jlc |
@@ -50,7 +50,8 @@ Entfallen gegenüber V4.2: J3, FB2, FB3, D2 (SS54), D3, D5, U6/J11, R76, R78, R8
 | U08 | U16 | REF5040AIDR | C46274 | ext | 15,6 k | 1,71 | jlc |
 | Q01 | Q1–Q9 | AO3400A | C20917 | basic | 1,05 M | 0,075 | **Hand, Unterseite** |
 | Q02 | Q261 (PWR-LED-FET), Q281 (Q280-Treiber) | AO3400A | C20917 | basic | | | jlc (Q_INH entfällt, N12) |
-| Q03 | **Q280** (MV89A-High-Side-Schalter, C-PWR-4) | AO4407C P-MOSFET −30 V SOIC-8 | C469397 | ext | 46,6 k | 0,143 | jlc (AP-27 F-28; AO3401A C15127 verworfen: R_DS(on)/Us-Abfall, SOA; AO4407A C16072 NRND) |
+| Q03 | **Q280** (MV89A-High-Side-Schalter, C-PWR-4) | AO4407C P-MOSFET −30 V SOIC-8 | C469397 | ext | 46,6 k | 0,143 | jlc (AP-27 F-28; Datenblatt/SOA belegt C-5/F-36; IPC-Footprint `soic8_ipc`; AO3401A C15127 verworfen; AO4407A C16072 NRND) |
+| Q04 | Q250 Q251 (I²C-Pegelwandler, C-5) | BSS138 SOT-23 | C7420339 | pref | 577 k | 0,027 | jlc (AP-27 F-11; Gate an Nano-3V3; R250/R251 10k (R01), R252/R253 4k7 (R05), C250 100 nF (C02)) |
 | U201 | U201 | CH224A | C42459160 | ext | 14,6 k | 0,44 | jlc |
 | U202 | U202 | TPS259470ARPWR | C3662799 | ext | 7 675 | 1,43 | jlc |
 | D201 | TVS | SMBJ15A | C19077569 | pref | 54 k | 0,055 | jlc |
@@ -60,7 +61,7 @@ Entfallen gegenüber V4.2: J3, FB2, FB3, D2 (SS54), D3, D5, U6/J11, R76, R78, R8
 | J201 | J201 | USB-C 6P (20 V) | C30167331 | ext | 35 k | 0,12 | jlc |
 | J202 | J202 J203 | SMA THT | C496549 | ext | 113 k | 0,40 | Hand |
 | J204 | LED Frontplatte | 5 mm bicolor rt/gn | C52034714 | ext | 24 k | 0,04 | Hand (Kabel) |
-| J01–J03 | Nano-, NEO-Buchsen, Stiftleisten | | C2932676 / C541852 / C2337 | ext | | | Hand |
+| J01–J03 | Nano-, NEO-Buchsen (J6 2×6 für ELT0068, C-5), Stiftleisten | | C2932676 / C541855 / C2337 | ext | | | Hand |
 | X01 | OCXO | MV89A | – | – | – | – | Hand |
 
 Lebenszyklus: Alle ICs mit Angabe sind laut DigiKey/Mouser **active**. Einzige Abweichung ist C45783 (22 µF 0805), laut DigiKey **obsolete** (LTB 2020), bei JLC aber mit 4,4 M Stück auf Lager. Ersatz: C602037 (CL21A226MAYNNNE, gleiche Daten, active, aber extended) oder C12891 (22 µF 25 V 1206, basic, active).
@@ -110,22 +111,22 @@ Kritische Teile (REF5040, DAC8531, OPA1641, 74HC390, 74HC4046, LM45, C17, C32, E
 
 ## 4. Kostenschätzung (5 Boards, Economic, Oberseite)
 
-Gezählt sind eindeutige LCSC-Typen, die JLC bestückt. Laut CSV sind das **61** (36 basic / 9 preferred / 16 extended; C-PWR-4: +AO4407C C469397 (ext), +47 nF C53134, +47k C17713 (basic), +BAT54W C7502705 (pref); Stand C-PWR-3: −2k4 C17526 (R268 jetzt 1k C17513, vorhandener Typ), −330 µF C7471878 (K7 umgesetzt, F-26)).
+Gezählt sind eindeutige LCSC-Typen, die JLC bestückt. Laut CSV sind das **62** (35 basic / 11 preferred / 16 extended; C-5: +BSS138 C7420339 (pref), R283 47k C17713 (basic) → 43k C17695 (pref); C-PWR-4: +AO4407C C469397 (ext), +47 nF C53134, +47k C17713 (basic), +BAT54W C7502705 (pref); Stand C-PWR-3: −2k4 C17526 (R268 jetzt 1k C17513, vorhandener Typ), −330 µF C7471878 (K7 umgesetzt, F-26)).
 
 | Szenario | Basic | Preferred | Extended | Rüstgebühr (≈3 USD/Ext.) |
 |---|---|---|---|---|
-| **CSV wie bestückt** (R80-Shunt 10 mΩ, C21 = 100 µF, Q280 AO4407C) | 36 | 9 | **16** | ≈ 48 USD |
+| **CSV wie bestückt** (R80-Shunt 10 mΩ, C21 = 100 µF, Q280 AO4407C) | 35 | 11 | **16** | ≈ 48 USD |
 | R80 als 0 Ω (C17477) | 36 | 9 | **15** | ≈ 45 USD |
-| Q280 als AO3401A C15127 (basic, nicht empfohlen, F-28) | 37 | 9 | 15 | ≈ 45 USD |
+| Q280 als AO3401A C15127 (basic, nicht empfohlen, F-28) | 36 | 11 | 15 | ≈ 45 USD |
 | Ohne Konsolidierung (2× LVC, 330 µF, 47 µH) | 34 | 8 | 18 | ≈ 54 USD |
 
 Die 15 Extended-Typen mit R80 = 0 Ω (mit 10-mΩ-Shunt zusätzlich C5375464): RV2, Elko 100 µF, LM45, OPA1641, 74HC390, 74HC4046, DAC8531, REF5040, CH224A, TPS259470, LVC2GU04, 74ACT244, OPA690, USB-C, AO4407C.
 
-**Bauteilkosten JLC-bestückt** (1-Stk-Preise × 5, ohne Ausschuss-Zuschlag): ≈ **123 USD** (N12: −0,85 USD INA180A2, neue Passive < 0,1 USD; C-PWR-4: +0,21 USD/Board für Q280/Q281/D280/D281 und 7 Passive), also ≈ 24,6 USD pro Board.
+**Bauteilkosten JLC-bestückt** (1-Stk-Preise × 5, ohne Ausschuss-Zuschlag): ≈ **123,5 USD** (N12: −0,85 USD INA180A2, neue Passive < 0,1 USD; C-PWR-4: +0,21 USD/Board für Q280/Q281/D280/D281 und 7 Passive; C-5: +0,07 USD/Board für 2 × BSS138 und 5 Passive), also ≈ 24,7 USD pro Board.
 Die größten Posten pro Board: DAC8531 6,57; LM45 2×1,56; OPA690 2,76; OPA1641 1,85; REF5040 1,71; eFuse 1,43; RV2 1,08; 74HC4046 0,90; 74HC390 0,87. Alle Passive zusammen kosten < 1,5 USD.
 Hinzu kommen JLC-Grundgebühren (Setup, Schablone, Economic-Pauschale). Die sind nicht Teil dieser Schätzung.
 
-**Gesamt grob:** 123 USD Teile + 45–48 USD Rüstgebühr ≈ **168–171 USD** für 5 Boards (ohne PCB, Grundgebühr, Versand und Hand-Teile).
+**Gesamt grob:** 123,5 USD Teile + 45–48 USD Rüstgebühr ≈ **168–171 USD** für 5 Boards (ohne PCB, Grundgebühr, Versand und Hand-Teile).
 
 ## 5. Handbestückungsliste (nicht über JLC-PCBA)
 
@@ -135,13 +136,13 @@ Hinzu kommen JLC-Grundgebühren (Setup, Schablone, Economic-Pauschale). Die sind
 | AO3400A (Heizung, **Unterseite**) | Q1–Q9 | 9 | C20917 | ≈ 3,4 USD |
 | OCXO MV89A | – | 1 | – (separat beschaffen) | – |
 | Buchsenleiste 1×15 (Arduino Nano) | A1 | 2 | C2932676 | ≈ 1,9 USD |
-| Buchsenleiste 1×5 (NEO-GPS) | J6 | 1 | C541852 | ≈ 0,4 USD |
+| Buchsenleiste 2×6 (NEO ELT0068, C-5) | J6 | 1 | C541855 | ≈ 0,7 USD |
 | Stiftleiste 1×40, abtrennen | J2 J5 J7 J8 J9 J10 J205 | 1 | C2337 | ≈ 0,8 USD |
 | SMA-Buchse THT | J202 J203 | 2 | C496549 (Alt. C530661 Kante) | ≈ 4,0 USD |
 | LED 5 mm bicolor (Frontplatte, an Kabel J204) | – | 1 | C52034714 | ≈ 0,2 USD |
 | optional: RV2, Elkos, falls nicht bei JLC bestückt | | | | |
 
-Summe Handteile ≈ 17 USD für 5 Boards (ohne MV89A).
+Summe Handteile ≈ 17,3 USD für 5 Boards (ohne MV89A).
 Hinweis: Mehrere der Hand-Teile (Stiftleisten, SMA) gibt es bei JLC auch als THT-Bestückung. Das wäre aber nicht Economic. Für Economic müssen sie von Hand bestückt werden.
 
 ## 6. Problemteile / offene Punkte

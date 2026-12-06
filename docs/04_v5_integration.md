@@ -8,7 +8,8 @@ Bei Widerspruch gilt dieses Dokument für Phase C; Architektur wird nachgezogen.
 |---|---|---|---|
 | D2 | 12-V-PD vorhanden (Teiler 100k/68k) | `V12_OK` | Arch. |
 | D13 | Lock-LED (wie V4.2, R83 → 1k5) | `LOCK_DRV` | = |
-| A4/A5 | I²C qErr (J_I2C) | `I2C_SDA/SCL` | Arch. |
+| A4/A5 | I²C qErr: über Pegelwandler Q250/Q251 (BSS138) an J6 (NEO 3,3 V) und direkt an J_I2C (5 V) | `I2C_SDA/SCL` (5 V), `NEO_SDA/SCL` (3,3 V) | Arch. O13, C-5 |
+| 3V3 | Referenz/Pull-up-Quelle des Pegelwandlers (≤ 0,7 mA Spitze, Mittel ≪ 0,1 mA) | `NANO_3V3` | C-5 (AP-27 F-11) |
 | D3, D4, D6, D11, A6, A7, +5V | frei (Reserve; D4/A6/+5V nach N12 wieder wie V4.2 unbeschaltet) | – | N12 |
 PPS-LED wird hardwareseitig vom PPS-Signal getrieben (Arch.).
 
@@ -21,9 +22,21 @@ PPS-LED wird hardwareseitig vom PPS-Signal getrieben (Arch.).
   Firmware-Logik (I_REL/I_LOCK, Befehle v/y/z, EEPROM 980–985). eFuse-Ausgang = `V12`.
 - eFuse U261: ILIM 3,33 A typ. (2,93–3,66 A, R268 1,0k nach TPS25947 Gl. 7), Soft-Start 19,8 ms typ. (11,5–54 ms, C265 3,3 nF), Rechnung in `sheets/usbpd.tsx` (F-21, C-PWR-3).
 - MV89A-Zuschaltung (C-PWR-4, F-28/F-29): `V12` → Q280 AO4407C → `OCXO_SW` → R80 → FB5∥FB220 → `VCC_OCXO`.
-  Freigabe `OCXO_EN` = RC an V12 (R282 100k / R283 47k / C282 10 µF) ∧ U261 AUXOFF (Open-Drain), D280 BAT54W setzt bei
-  V12-Einbruch zurück; Miller-Rampe 3,7–7,2 ms (C281 47 nF, R281 68k, C280 4,7 µF, D281). Zuschaltung ≈ 0,08–0,3 s nach Ende
+  Freigabe `OCXO_EN` = RC an V12 (R282 100k / R283 **43k** (C-5, F-38c) / C282 10 µF) ∧ U261 AUXOFF (Open-Drain), D280 BAT54W setzt bei
+  V12-Einbruch zurück; Miller-Rampe 3,7–7,2 ms (C281 47 nF, R281 68k, C280 4,7 µF, D281). Zuschaltung ≈ 0,07–0,28 s nach Ende
   der eFuse-Rampe. Rechnung in `sheets/usbpd.tsx`. Neues globales Netz `OCXO_SW` (lib/config.ts), TP220 an `OCXO_SW`.
+  C-5 (AP-27 F-36): Q280 gegen Datenblatt AOS Rev. 1.0 belegt (SOA 10 ms @ 12 V ≈ 41 W, bei 50 °C ≈ 33 W ≥ 24 W Spitze;
+  R_DS(on) warm ≤ 16 mΩ bei −6,8 V; V_GS(th) −1,3…−2,3 V); Teil-Einbruch selbstheilend (F-35, Test M2a in 03 §3).
+  SOIC-8 von Q280, U5, U16 in v5 mit IPC-Land-Pattern `lib/footprints/soic8_ipc.tsx` (F-37).
+
+## GNSS-Modul J6 (C-5, O13 geschlossen)
+- J6 = 2×6-Buchsenleiste 2,54 mm (C541855) für gnss.store ELT0068 NEO-M8N, Modul liegend, Bauteilseite oben, SMA zur
+  Rückwand (direkt durch die Rückwand, kein Pigtail). Pinnummern/Skizze `lib/footprints/neo_elt0068.tsx`:
+  1 RX ← `NEO_RX` (nur J7), 2 +5V `VCC_NEO`, 3 TX → `NEO_TX` (J7), 4 SCL `NEO_SCL`, 6 SDA `NEO_SDA`, 10 TIMEPULSE → `PPS`,
+  12 GND; 5 EXTINT1, 7/8 USB D±, 9 EXTINT0, 11 TIMEPULSE2 offen. Lage: J6-Mitte (175,9/73,9), Modul x 166,0–185,0 /
+  y 70,6–106,6 (rechts neben dem MV89A). Q250/Q251 BSS138, R250/R251 10k (3,3 V), R252/R253 4k7 (5 V), C250 100 nF.
+- J_I2C (J205) bleibt als 5-V-Erweiterung mit den Pull-ups R252/R253 (kein 3,3-V-Modul an J205).
+- Firmware: `Wire` an A4/A5 unverändert; interne AVR-Pull-ups sind jetzt unkritisch (5-V-Seite).
 
 ## Teile (aus AP-30a, sofern nicht anders vermerkt)
 - PD-Trigger: **CH224A** (C42459160) statt CH224K (nicht lieferbar) – Pinbelegung/CFG aus Datenblatt, 12-V-Einstellung belegen.

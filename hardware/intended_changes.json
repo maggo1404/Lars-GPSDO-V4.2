@@ -671,6 +671,136 @@
       "type": "add_part",
       "ref": "D280",
       "reason": "BAT54W OCXO_EN -> V12: Rücksetzen der Freigabe bei V12-Einbruch (AP-27 F-29, C-PWR-4)"
+    },
+    {
+      "id": "CHG-IO-40",
+      "type": "move_pin",
+      "pin": "J6.1",
+      "from_net": "pin:U9.2",
+      "to_net": "pin:J7.3",
+      "reason": "J6.1 = Modul RX/SPI MOSI <- NEO_RX (nur J7, 3,3-V-UART). C-5, AP-27 F-11/O13: J6 = 2x6-Buchse ELT0068 (Pinnummern lib/footprints/neo_elt0068.tsx)"
+    },
+    {
+      "id": "CHG-IO-41",
+      "type": "move_pin",
+      "pin": "J6.2",
+      "from_net": "pin:A1.4",
+      "to_net": "pin:U9.2",
+      "reason": "J6.2 = Modul +5V = VCC_NEO. C-5, AP-27 F-11/O13: J6 = 2x6-Buchse ELT0068 (Pinnummern lib/footprints/neo_elt0068.tsx)"
+    },
+    {
+      "id": "CHG-IO-42",
+      "type": "add_net",
+      "net": "NEO_SCL",
+      "pins": [
+        "J6.4"
+      ],
+      "reason": "J6.4 = Modul SCL (3,3-V-Seite Pegelwandler Q251/R251), war NEO_RX (1x5). C-5, AP-27 F-11/O13: J6 = 2x6-Buchse ELT0068 (Pinnummern lib/footprints/neo_elt0068.tsx)"
+    },
+    {
+      "id": "CHG-IO-43",
+      "type": "add_net",
+      "net": "J6_EXTINT1_NC",
+      "pins": [
+        "J6.5"
+      ],
+      "reason": "J6.5 = Modul EXTINT1, offen (noConnect); war PPS (1x5). C-5, AP-27 F-11/O13: J6 = 2x6-Buchse ELT0068 (Pinnummern lib/footprints/neo_elt0068.tsx)"
+    },
+    {
+      "id": "CHG-IO-44",
+      "type": "add_net",
+      "net": "NEO_SDA",
+      "pins": [
+        "J6.6"
+      ],
+      "reason": "J6.6 = Modul SDA (3,3-V-Seite Pegelwandler Q250/R250), neuer Pin. C-5, AP-27 F-11/O13: J6 = 2x6-Buchse ELT0068 (Pinnummern lib/footprints/neo_elt0068.tsx)"
+    },
+    {
+      "id": "CHG-IO-45",
+      "type": "add_net",
+      "net": "J6_TIMEPULSE",
+      "pins": [
+        "J6.10"
+      ],
+      "reason": "J6.10 = Modul TIMEPULSE, neuer Pin (mit CHG-IO-46 an PPS). C-5, AP-27 F-11/O13: J6 = 2x6-Buchse ELT0068 (Pinnummern lib/footprints/neo_elt0068.tsx)"
+    },
+    {
+      "id": "CHG-IO-46",
+      "type": "merge_nets",
+      "nets": [
+        "pin:R85.2",
+        "J6_TIMEPULSE"
+      ],
+      "reason": "TIMEPULSE (J6.10) -> PPS (wie bisher J6.5 im 1x5). C-5, AP-27 F-11/O13: J6 = 2x6-Buchse ELT0068 (Pinnummern lib/footprints/neo_elt0068.tsx)"
+    },
+    {
+      "id": "CHG-IO-47",
+      "type": "add_net",
+      "net": "J6_GND",
+      "pins": [
+        "J6.12"
+      ],
+      "reason": "J6.12 = Modul GND, neuer Pin (mit CHG-IO-48 an GND). C-5, AP-27 F-11/O13: J6 = 2x6-Buchse ELT0068 (Pinnummern lib/footprints/neo_elt0068.tsx)"
+    },
+    {
+      "id": "CHG-IO-48",
+      "type": "merge_nets",
+      "nets": [
+        "pin:A1.4",
+        "J6_GND"
+      ],
+      "reason": "J6.12 -> GND. C-5, AP-27 F-11/O13: J6 = 2x6-Buchse ELT0068 (Pinnummern lib/footprints/neo_elt0068.tsx)"
+    },
+    {
+      "id": "CHG-IO-49",
+      "type": "add_net",
+      "net": "NANO_3V3",
+      "pins": [
+        "A1.17"
+      ],
+      "reason": "Nano 3V3 (in V4.2 frei) = Gate-/Pull-up-Referenz des I2C-Pegelwandlers (C-5, AP-27 F-11)"
+    },
+    {
+      "id": "CHG-IO-50",
+      "type": "add_part",
+      "ref": "Q250",
+      "reason": "BSS138 Pegelwandler SDA (Gate 3V3, Source NEO_SDA, Drain I2C_SDA) (C-5, AP-27 F-11)"
+    },
+    {
+      "id": "CHG-IO-51",
+      "type": "add_part",
+      "ref": "Q251",
+      "reason": "BSS138 Pegelwandler SCL (Gate 3V3, Source NEO_SCL, Drain I2C_SCL) (C-5, AP-27 F-11)"
+    },
+    {
+      "id": "CHG-IO-52",
+      "type": "add_part",
+      "ref": "R250",
+      "reason": "10k Pull-up NEO_SDA nach NANO_3V3 (C-5, AP-27 F-11)"
+    },
+    {
+      "id": "CHG-IO-53",
+      "type": "add_part",
+      "ref": "R251",
+      "reason": "10k Pull-up NEO_SCL nach NANO_3V3 (C-5, AP-27 F-11)"
+    },
+    {
+      "id": "CHG-IO-54",
+      "type": "add_part",
+      "ref": "R252",
+      "reason": "4k7 Pull-up I2C_SDA nach VCC_LOGIC (5-V-Seite, auch J205) (C-5, AP-27 F-11)"
+    },
+    {
+      "id": "CHG-IO-55",
+      "type": "add_part",
+      "ref": "R253",
+      "reason": "4k7 Pull-up I2C_SCL nach VCC_LOGIC (5-V-Seite, auch J205) (C-5, AP-27 F-11)"
+    },
+    {
+      "id": "CHG-IO-56",
+      "type": "add_part",
+      "ref": "C250",
+      "reason": "100 nF Abblockung NANO_3V3 am Pegelwandler (C-5, AP-27 F-11)"
     }
   ],
   "_examples": [
