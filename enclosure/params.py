@@ -244,7 +244,9 @@ ENVELOPES = {
     # Modul nur flache SMD (SOT-23, 0805/1206, SMB D260 2,3 mm, ESSOP-10 U260, Schraubenkopf H4) → zone_p_neo ≤ 3,5 mm.
     "zone_p": (101.0, 90.0, BOARD_TOP, 165.0, 99.0, BOARD_TOP + 12.0),
     "zone_p_neo": (166.0, 77.0, BOARD_TOP, 185.0, 102.0, BOARD_TOP + 3.5),
-    "zone_io": (101.0, 6.0, BOARD_TOP, 185.0, 28.0, BOARD_TOP + 10.0),
+    # C-7 (N13, Us-Pin vorn rechts): Us-Versorgung mit Elko C34 (6,3 × 7,7 mm, Mitte 143,5/30,5) und Q280 jetzt vor dem
+    # MV89A → zone_io bis y 34,4 (MV89A ab 34,5) verlängert; RF/EFC-Pins hinten berühren keine Durchführung.
+    "zone_io": (101.0, 6.0, BOARD_TOP, 185.0, 34.4, BOARD_TOP + 10.0),
     # Steckverbinder auf der Platine (Körper, ohne Gewinde)
     "sma_pps_body": (121.8, 0.0, BOARD_TOP, 128.2, 8.0, BOARD_TOP + 6.4),
     "sma_10m_body": (156.8, 0.0, BOARD_TOP, 163.2, 8.0, BOARD_TOP + 6.4),

@@ -1,6 +1,6 @@
 # GPSDO V4.2 → V5: Systemarchitektur
 
-Stand 2026-12-06, **Rev. C.4** (Änderungshistorie am Ende) · Rolle: Systemarchitekt · Grundlage: `docs/00_requirements.md` inkl. N1–N12.
+Stand 2026-12-06, **Rev. C.5** (Änderungshistorie am Ende) · Rolle: Systemarchitekt · Grundlage: `docs/00_requirements.md` inkl. N1–N13.
 
 **Quellen**
 - Schaltplan-PNGs (OCXO, Heater, DAC, Controller, Power).
@@ -12,7 +12,7 @@ Stand 2026-12-06, **Rev. C.4** (Änderungshistorie am Ende) · Rolle: Systemarch
 
 Hinweis: Im Projektplan heißt die Datei `docs/02_architecture.md`, gemeint ist dieses Dokument.
 
-**Kennzeichnung:** [DS] Datenblatt · [Q-BT] Basteltagebuch · [V4.2] Originaldaten · **[A]** Annahme, nicht belegt · **[M]** am realen Bauteil messen.
+**Kennzeichnung:** [DS] Datenblatt · [Q-BT] Basteltagebuch · [V4.2] Originaldaten · [N13] Nutzerfestlegung MV89A-Pinlage · **[A]** Annahme, nicht belegt · **[M]** am realen Bauteil messen.
 
 ---
 
@@ -41,12 +41,12 @@ flowchart LR
     USBC["USB-C Power"] -->|VBUS| PROT["TVS + eFuse<br/>UVLO 10,4 / OVP 13,8 V / ILIM ≈ 3,33 A"]
     USBC -->|CC1/CC2| PD["CH224A 12 V"]
     PROT -->|V12| U7["U7 LM317 → V8"]
-    PROT -->|V12| QSW["Q280 P-FET<br/>Freigabe AUXOFF ∧ RC"]
+    PROT -->|V12| QSW["Q280 P-FET (Lage vorn am Us-Pin)<br/>Freigabe AUXOFF ∧ RC"]
     U7 --> U8["U8 → VCC_LOGIC"]
     U7 --> U9["U9 → VCC_NEO"]
   end
   subgraph ZO["Zone O – MV89A, belüftet (ocxo.tsx)"]
-    MV["MV89A 51×51×38<br/>Us·GND·Uin·Uref·RF"] -->|OCXO_RF| TERM["49,9 Ω Abschluss"]
+    MV["MV89A 51×51×38<br/>hinten RF·Uref·Uin, vorn GND·Us (N13)"] -->|OCXO_RF| TERM["49,9 Ω Abschluss"]
     TERM --> BUF["Puffer-OPV G=2 + 49,9 Ω"] -->|RF_SMA| SMA10["SMA 10 MHz Sinus"]
     TERM --> SQ["Squarer LVC1GU04+1G04"]
   end
@@ -153,23 +153,33 @@ Alle **−/+/Δ**-Zeilen gehören in `hardware/reference/intended_changes.yaml` 
 
 Weiter gelten als [Q-BT]: intern L4940V10, Außenofen ca. 80 °C, Innenofen ca. 83 °C, Koppel-C neigt zu Rissen (Pegelverlust > 4 dB). Nicht spezifiziert sind EFC-Eingangswiderstand, Sweet-Spot und Polarität der Steilheit, daher [A]/[M].
 
-**Footprint (aus der isometrischen Zeichnung abgeleitet)**
-- Die vier Pins Us, GND, RF und Uin liegen auf den Ecken eines Quadrats 40,6 × 40,6 mm. Die Bemaßung läuft Us→Uin und Uin→RF entlang der Kanten.
-- Us und RF liegen diagonal, GND sitzt an der Ecke zwischen Us und RF. Uref liegt etwa mittig auf der Kante Uin–RF (nicht bemaßt).
-- Annahme [A]: Das Quadrat ist zentriert, Randabstand (51 − 40,6)/2 = 5,2 mm.
-- Draufsicht von der Bestückseite, Ursprung Gehäusemitte, Front = −y:
+**Footprint (Pinlage nach N13, C-7)**
+- Die vier Pins Us, GND, RF und Uin liegen auf den Ecken eines Quadrats 40,6 × 40,6 mm [DS]. Us und RF liegen diagonal, GND sitzt an der Ecke zwischen Us und RF, Uref auf der Kante Uin–RF [DS].
+- **Lage festgelegt durch den Nutzer (N13)**, freigegebenes Bild `docs/review/mv89a_pinlage_freigabe.png`: Draufsicht auf die Bestückseite (MV89A bestückt, Pins durch das Gehäuse gesehen), oben = Rückkante der Platine (+y), unten = Frontkante (−y). Quadrat zentriert im 51-mm-Gehäuse (Randabstand 5,2 mm), Uref auf der Mitte der oberen Kante.
 
-| Pin | x [mm] | y [mm] | Status |
-|---|---|---|---|
-| Uin | −20,3 | −20,3 | Ecke [DS], Lage [M] |
-| Uref | 0,0 | −20,3 | **[A]/[M]**, nur geschätzt |
-| RF | +20,3 | −20,3 | [DS]-Abstand, [M] |
-| GND | +20,3 | +20,3 | [M] |
-| Us | −20,3 | +20,3 | [M] |
+```
+            Rückkante (+y)
+   ┌──────────────────────────────┐
+   │  RF ─────── Uref ─────── Uin │   y = +20,3
+   │  │                        │  │
+   │  │         MV89A          │  │   51 × 51 mm, Pinquadrat 40,6 mm
+   │  │                        │  │
+   │  GND ──────────────────── Us │   y = −20,3
+   └──────────────────────────────┘
+            Frontkante (−y)
+```
 
+| Pin | x [mm] | y [mm] | Platine absolut (Mitte 135/60) | Status |
+|---|---|---|---|---|
+| RF | −20,3 | +20,3 | (114,7/80,3) | [N13] |
+| Uref | 0,0 | +20,3 | (135,0/80,3) | [N13] |
+| Uin | +20,3 | +20,3 | (155,3/80,3) | [N13] |
+| GND | −20,3 | −20,3 | (114,7/39,7) | [N13] |
+| Us | +20,3 | −20,3 | (155,3/39,7) | [N13] |
+
+- Gegenüber der Tabelle bis Rev. C.4 („as_drawn“: Uin/Uref/RF vorne, Us/GND hinten) ist das eine **Drehung um 180°**, keine Spiegelung. Der Drehsinn-Schalter in `lib/mv89a_params.ts` entfällt; die Tabelle dort ist fest (`MV89A_PIN_POS`). Pinnummern pin1…pin5 = Us, GND, RF, Uin, Uref bleiben (Netzliste unverändert).
 - Bohrung 1,3 mm, Pad 2,3 mm. Bestückdruck: Umriss 51 × 51 mit Pinnamen. Das Gehäuse steht flach auf, U14 (SOT-23, 1,1 mm) braucht deshalb eine Ausfräsung oder wird neben das Gehäuse gesetzt [M: Ist der Boden plan? Gibt es Abstandsnoppen?].
-- **BLOCKER O2 – Drehsinn:** Ob die Reihenfolge Us→GND→RF→Uin in der Draufsicht im oder gegen den Uhrzeigersinn läuft, lässt sich aus der Untersicht nicht sicher ableiten. Bei falscher Spiegelung läge Us auf RF.
-  Prüfung am Bauteil: Pinbeschriftung im Boden lesen, Durchgang GND↔Gehäuse messen, Abstände per Messschieber, Uref im Betrieb ≈ 5 V, RF am Oszilloskop. Das Ergebnis geht in `lib/mv89a_params.ts`.
+- Weiter am Bauteil zu prüfen (Rest von O2, `MV89A_VERIFIED` bleibt false): Bodenauflage/Abstandsnoppen, Durchgang GND ↔ Gehäuse, Gewicht, Stiftmaß. Bei der Erstbestückung zusätzlich Uref im Betrieb ≈ 5 V und RF am Oszilloskop prüfen (Plausibilität der Pinlage).
 - Das Gehäuse wiegt geschätzt [A] 100–150 g. Deshalb kommt links und rechts neben das Gehäuse je ein M3-Loch für einen Haltebügel oder Kabelbinder (C-6: (103/60) und (167/60), NPTH Ø 3,2 in `sheets/ocxo.tsx`, Lage aus `MV89A_PLACEMENT_V5`).
 
 **Versorgung**
@@ -205,7 +215,8 @@ Endabgleich:
 2. Uin mit dem Labornetzteil so einstellen, dass 10 MHz ±1·10⁻⁹ anliegen.
 3. R103/R104 mit der Formel berechnen.
 
-L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerwand innen (O8: Folie oder X7R). τ ≈ 0,1 s.
+L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt **oben** (O8: Folie oder X7R). τ ≈ 0,1 s.
+**Lage seit C-7 (N13, Uin hinten rechts):** L1/C32/TP1 sitzen hinter dem Gehäuse direkt am Uin-Pin (L1 152,5/88,2, C32 156/88,2, TP1 159,5/88,2; EFC ≈ 8 mm Luftlinie). Der Mittenteiler (JP220, R103, RV2, R104) und R102 bleiben **in der Kammer**, rücken aber an deren hintere rechte Ecke (y ≈ 85–90, x 64–84), damit `OCXO_REF5V` zu Uref und `F_ADJUST` zu L1 an der Rückseite austreten. Grund: Teiler-Gleichlauf 2 × 100 ppm/K wirkt mit ≈ 2·10⁻⁴ V/K auf EFC, also ≈ 2·10⁻¹¹/K bei 1·10⁻⁷/V; außerhalb der Kammer wäre das ein Vielfaches des LSB-Ziels. Die lange Leitung ist jetzt `F_ADJUST` (Quellimpedanz ≈ 24 kΩ, ≈ 82 mm, Guard), die erst am Uin-Pin durch L1/C32 gefiltert wird; C32 liegt damit außerhalb der Kammer (Leckstrom-Temperaturgang, O8).
 
 **RF-Pfad (neu gerechnet, N6: SMA führt Sinus)**
 - **Last ±5 % [DS]:** Der Sternteiler aus Rev. A erfüllt das nicht. Bei offenem SMA sähe der OCXO 83 Ω, bei Kurzschluss 30 Ω. Auch mit 6-dB-Dämpfungsglied wären es noch 44–57 Ω. Er entfällt.
@@ -330,7 +341,7 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
    - Die Gehäuseoberfläche des MV89A wird auf 60–70 °C geschätzt [A, M]. Abstand zu PETG-Wänden ≥ 15 mm, damit die Wand ≤ 60 °C bleibt (Messung in der V&V; Rückfall: Alu-Strahlungsblech an der Wand).
    - **GNSS-Modul neben dem MV89A (C-6, AP-27 F-39):** ELT0068 nur 0…+50 °C (CR621-Batterie, TCXO). Spalt Modul ↔ MV89A-Gehäuse 5,45 mm (MV89A −5 mm in x), Modul im Zuluftstrom der rechten Seitenwand. **Option Strahlungsschirm:** Alublech 0,5–1 mm senkrecht in der Spaltmitte (x 163,2, y 66–88,5, ab 4 mm über der Platine), steckt in einem Schlitz aus zwei Deckelrippen (Rippen erst ≥ 10 mm über der MV89A-Oberkante, kein PETG am MV89A); nicht auf Modul-GND klemmen. Abnahme M3: NEO-Schirmblech und Batterie ≤ 45 °C bei 35 °C Raum, Deckel zu, nach 2 h; sonst Schirm einsetzen bzw. Rückfall Pigtail/Schott-SMA mit Modul in Zone P/D.
 2. **Zone H (Regelkern) – gedämmte Doppelwandkammer** (R6.2 gilt jetzt nur für diese Kammer, Nutzerbestätigung O14).
-   - Inhalt: REF5040, DAC8531, Teiler/RV2, L1/C32, OPA1641-Heizregler, U4, 74HC390, 74HC4046, TIC (D7, R86, C43, R87), FB6/FB7 + Abblockung. Auf der Rückseite das Heizarray.
+   - Inhalt: REF5040, DAC8531, Teiler/RV2 (hintere rechte Ecke seit C-7), OPA1641-Heizregler, U4, 74HC390, 74HC4046, TIC (D7, R86, C43, R87), FB6/FB7 + Abblockung. Auf der Rückseite das Heizarray.
    - P_int ≈ 0,1 W (OPA 22 mW, HC390/4046 ≈ 30 mW, REF/DAC ≈ 10 mW, Rest).
    - **Nano, GPS, Regler und Squarer liegen außerhalb** (Zone D/P/O).
    - Kammer: zwei gedruckte Hauben (oben/unten) klemmen die Platine. Wand 2 + **5** + 2 mm, Alu-Tape im Spalt.
@@ -366,17 +377,18 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 | H – Kammer | Footprint x 6–94 / y 24–104, innen x 15–85 / y 33–95 | wie 3d; Heizarray unten zentriert (≈ 45 × 40) |
 | D – Module | x 4–95 / y 2–21 (vor der Kammer) | Nano liegend, USB zur linken Kante → Panel-Kabel nach hinten; J8, J10, J_I2C, R84/R85/R83 |
 | Trennung | x 95–101 | frei von Bauteilen (Trennrippe) |
-| O – MV89A | Gehäuse x 109,5–160,5 / y 34,5–85,5, Mitte (135/60) (C-6/F-39: −5 mm in x; Trennrippe x 99 → 10,5 mm) | Uin/Uref/RF-Reihe vorne (Uin nahe Kammer), Us/GND hinten. R91-Abschluss, Squarer und Puffer ≤ 10 mm vom RF-Pin. U14 unter dem Gehäuse |
+| O – MV89A | Gehäuse x 109,5–160,5 / y 34,5–85,5, Mitte (135/60) (C-6/F-39: −5 mm in x; Trennrippe x 99 → 10,5 mm) | Pinlage N13 (C-7): RF/Uref/Uin-Reihe hinten (RF links), GND/Us vorne (Us rechts). Hinten links am RF-Pin: R91-Abschluss, Squarer (R221, C221, U203, R222, C222) und Puffer-Abgriff C223 (≤ 10 mm). Hinten rechts am Uin-Pin: L1/C32/TP1. Vorne rechts am Us-Pin: R80, FB5/FB220, C33/C34/C220, TP220/TP221, Q280 mit Gate-Netz (R280, C280, C281, D281, R281). U14 unter dem Gehäuse |
 | IO – Front | x 101–185 / y 0–28 | SMA 10 MHz, SMA 1PPS, 74ACT244, J_LED, J5 |
-| P – Power | x 101–185 / y 90–110 | USB-C J260 (Rückkante, x 175,45 seit C-6), TVS D260, eFuse, CH224A, C21, U7 (TO-252 + ≥ 300 mm² Cu), U8, U9, FB5/R80/C34 an Us, J7 |
+| P – Power | x 101–185 / y 90–110 | USB-C J260 (Rückkante, x 175,45 seit C-6), TVS D260, eFuse, CH224A, C21, U7 (TO-252 + ≥ 300 mm² Cu), U8, U9, J7, OCXO_EN-Glied (R282, R283, C282, D280, Q281) an U261. C-7: R80/FB5/C34 und Q280 nach vorn an den Us-Pin (Zone O/IO) |
 | N – NEO (C-5) | J6-Mitte (175,9/73,9); Modul liegend x 166,0–185,0 / y 70,6–106,6, Unterkante ≈ 11 mm über der Platine | J6 2×6, Pegelwandler Q250/Q251/R250–R253/C250 und LDO U250/C251/C252 unter dem Modul; darunter nur flache SMD (≤ 3,5 mm, H4-Schraubenkopf 3 mm). Modul 0…+50 °C: Spalt zum MV89A-Gehäuse **5,45 mm** nominal (C-6/F-39, vorher ≈ 0,15–0,45 mm; ≥ 4,5 mm auch bei −0,8 mm Modulversatz), optional Alu-Strahlungsschirm im Spalt (3d); rechts begrenzt die Deckelsäule x ≥ 186 (≥ 1 mm). SMA-Ende mit 2 × M2-Abstandsbolzen 11 mm an den Modullöchern (167,95/104,63), (182,95/104,63), Platine NPTH Ø 3,0 (F-44, Lage TBD-VERIFY am Modul). Temperatur am Modul in M3 (≤ 45 °C bei 35 °C Raum) |
 
 - **Montagelöcher (M3, Ø 3,2 mm, Pad):** Ecken (4/4), (181/4), (4/106), H4 (181/87) (C-6: vorher 181/106, Ecke belegen jetzt NEO-Bolzen und J260); MV89A-Halter (103/60), (167/60) (C-6, NPTH Ø 3,2, vorher 108/60 und 172/60); NEO-Modul 2 × M2 (NPTH Ø 3,0, s. Zone N); Kammerklemmung (10,5/28,5), (89,5/28,5), (10,5/99,5), (89,5/99,5).
 - **HF/Analog:**
-  - RF-Pin → R91 → Abgriffe ≤ 10 mm.
-  - Puffer → SMA ≤ 30 mm, CPWG 50 Ω (Leiterbreite und Spalt per Rechner für 1,6 mm FR4).
+  - RF-Pin → R91 → Abgriffe ≤ 10 mm (C-7: R91 6,8 mm, R221 8,1 mm, C223 8,2 mm, U203 12,5 mm Luftlinie Pin–Pad).
+  - Puffer → SMA ≤ 30 mm, CPWG 50 Ω (Leiterbreite und Spalt per Rechner für 1,6 mm FR4). C-7: Der Abgriff `RF_TAP_BUF` läuft jetzt von hinten links (C223) zum Puffer U206 vorn rechts (≈ 81 mm Luftlinie); Alternative für Phase D: Puffer an den RF-Pin und `RF_SMA` als CPWG nach vorn.
   - `CLK10M` geht über die Kammergrenze zu U12.
-  - `EFC` vom L1/C32 an der Kammerwand zu Uin ≤ 30 mm mit GND-Guard.
+  - `EFC` von L1/C32 zu Uin ≤ 30 mm mit GND-Guard (C-7: L1/C32 direkt am Uin-Pin, ≈ 8 mm). `F_ADJUST` (RV2/R102 in der Kammer → L1, ≈ 82 mm) und `OCXO_REF5V` (Uref → JP220, ≈ 53 mm) mit GND-Guard führen.
+  - Us-Pfad: C33 ≤ 10 mm am Us-Pin (C-7: 7,0 mm), V12 → Q280 vorn rechts ≥ 1,5 mm (z. B. Unterseite unter dem MV89A).
   - GND-Pour beidseitig je Zone mit Via-Stitching, Heizstrom-Rückleitung nicht unter EFC/V_REF.
 - **Bestückung:** Oberseite nur SMD (JLC Economic), Rückseite nur das Heizarray (63 Teile, von Hand). THT-Teile von Hand oder durch SMD-Varianten ersetzt (O12):
   - MV89A, Steckleisten, SMA, USB-C-Laschen
@@ -399,14 +411,14 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
   - `sheets/controller.tsx`
   - `sheets/heater.tsx`
   - `sheets/panel_io.tsx` (ACT244, SMAs, J_LED, J_I2C)
-- MV89A-Konstanten (Pinkoordinaten, Drehsinn-Flag, Bohrung) zentral in `lib/mv89a_params.ts`. Flag `variant: "v42" | "v5"` für das Rekonstruktions-Diff.
+- MV89A-Konstanten (Pinkoordinaten nach N13, Bohrung) zentral in `lib/mv89a_params.ts`. Flag `variant: "v42" | "v5"` für das Rekonstruktions-Diff.
 - **Netznamen:** `[A-Z][A-Z0-9_]*` laut Tabelle Abschnitt 2. Globale Netze: GND, V12, V8, VCC_LOGIC, VCC_NEO, V_REF, VBUS, V12_RF.
   Präfixe `HTR_`, `TIC_`, `DAC_`, `PD_`, `RF_`. Die V4.2-Referenzen bleiben gleich, neue Teile ab 200 (U201 CH224A, U202 eFuse, U203/U204 LVC, U205 ACT244, U206 Puffer, J201 USB-C (Q_INH entfällt seit Rev. C), J202/J203 SMA, J204 LED, J205 I2C).
 - **Footprints:**
   - Standard: 0805/1206/2512, soic16, sot23, sot223, sot23-5, Pinreihen; SOIC-8 in v5 eigener IPC-Footprint `lib/footprints/soic8_ipc.tsx` (F-37).
   - DAC8531: vssop8/msop8 prüfen.
   - JLC-Import: USB-C, SMA, CH224A, eFuse, TO-252, 3224W (Rotation gegen CPL prüfen).
-  - **Eigen:** `lib/footprints/mv89a.tsx` (5 PTH, Umriss 51 × 51, Drehsinn parametrierbar) und das Heizarray auf `layer="bottom"`.
+  - **Eigen:** `lib/footprints/mv89a.tsx` (5 PTH, Umriss 51 × 51, Pinlage N13 fest) und das Heizarray auf `layer="bottom"`.
   - Kammergrenze: Fräsung als Board-Cutouts (Slots), Keepout für Kupfer-Pour.
 - **Routing:**
   - Autorouter nur für Digital/Low-Speed und Versorgung < 100 mA.
@@ -428,7 +440,7 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 | # | Punkt | Vorschlag / Wer |
 |---|---|---|
 | O1 | PD-Mindeststrom: N4 (≥ 1,5 A) reicht nicht | **Geschlossen (N12):** USB-C PD 12 V / 3 A, Heizsperre und Strommessung entfallen. Nachweis Einschaltvorgang (Spitze, eFuse-SOA F-21) bei M1/M2 |
-| O2 | **BLOCKER:** MV89A-Drehsinn, Uref-Lage, Zentrierung, Bodenauflage | Nutzer misst (3a-Checkliste) |
+| O2 | ~~BLOCKER: MV89A-Drehsinn, Uref-Lage, Zentrierung~~ **Pinlage geschlossen (N13, C-7, Rev. C.5):** Nutzer hat die Pinlage festgelegt und `docs/review/mv89a_pinlage_freigabe.png` freigegeben (RF/Uref/Uin hinten, GND/Us vorne, zentriert). | Rest (kein Blocker fürs Layout): Bodenauflage/Abstandsnoppen (U14), Gehäuse-GND, Gewicht, Stiftmaß am Bauteil messen |
 | O3 | EFC-Steilheit/Polarität/Sweet-Spot/R_in | Messung → Hub 1,0 vs. 0,5 V, R103/R104 |
 | O4 | Temperaturvariante des Exemplars (Marking MV89x–**?**…) | Nutzer liest Typenschild; konservativ A (0…+55 °C) |
 | O5 | Heizleistung, falls gemessenes R_th < 12 K/W | 5 × 68 Ω je Strang (3,8 W) |
@@ -455,5 +467,6 @@ L1 wird SMD 47 µH (geschirmt). C32 4,7 µF sitzt jetzt **oben**, an der Kammerw
 | C.2 | 2026-12-06 | **C-PWR-4, AP-27 F-28/F-29/F-34:** MV89A wird über High-Side-P-FET Q280 AO4407C (C469397) erst nach dem eFuse-Anlauf zugeschaltet (neues Netz `OCXO_SW` vor R80, TP220 dorthin). Miller-Rampe 3,7–7,2 ms (C281 47 nF, R281 68k, C280 4,7 µF, R280 100k, D281), Treiber Q281 AO3400A, Freigabe `OCXO_EN` = RC 100k/47k/10 µF ∧ U261 AUXOFF ∧ D280 BAT54W (Rücksetzen bei V12-Einbruch). eFuse-Anlauf jetzt ≤ 0,93 A, ΔT_j 48–73 K (vorher 114–245 K); Zuschaltspitze ≤ 2,46 A. AO3401A aus dem Prüfervorschlag verworfen (R_DS(on)/Us-Budget, SOA im SOT-23, V_GS(th) min 0,5 V). Mermaid ergänzt (Q280), ILIM im Diagramm 3,33 A |
 | C.3 | 2026-12-06 | **C-5, AP-27 F-11/F-35–F-38, O13:** J6 → 2×6-Buchse für ELT0068 (C541855), Modul liegend rechts neben dem MV89A, SMA direkt durch die Rückwand; I²C-Pegelwandler 2 × BSS138 (C7420339) mit Nano-3V3 als Referenz (`NEO_SDA/SCL`, `NANO_3V3`), J_I2C bleibt 5-V-Erweiterung mit 4k7. Q280 AO4407C gegen Datenblatt belegt (SOA, R_DS(on) ≤ 16 mΩ warm, V_GS(th) −1,3…−2,3 V; F-36), Teil-Einbruch dokumentiert + Test M2a (F-35), R283 47k → 43k (C17695, OCXO_EN ≤ 3,79 V / 4,6 V an OVLO; F-38c), C15 = 10 nF, Zitat Note 3 unter Abb. 7-10 (F-38a/e). SOIC-8 Q280/U5/U16 mit IPC-Land-Pattern (F-37). O13 geschlossen |
 | C.4 | 2026-12-06 | **C-6, AP-27 F-39–F-45:** MV89A samt Halterlöchern, U14/R90/C46/C47, TP1, Abschluss-/Squarer-Reihe (R91, R221, C221, U203, R222, C222) und C223 um 5 mm nach −x (Mitte 135/60, Gehäuse x 109,5–160,5; Spalt zum NEO 5,45 mm, Trennrippe 10,5 mm; F-39), Option Alu-Strahlungsschirm im Deckelschlitz, M3-Abnahme NEO ≤ 45 °C. Eigene 3,3-V-Referenz `NEO_3V3` = U250 XC6206P332MR (C5446) + C251/C252 1 µF aus `VCC_NEO`, Nano-3V3 wieder frei (F-40). SEL-Brücke in M2b (F-41). Z_th AO4407C 2,4/2,8/3,2 K/W → ΔT_j ≈ 67 K, T_j ≤ 117 °C (F-42). Gehäuse: USB-C auf J260-Lage, `zone_p` geteilt (F-43). NEO-Modul am SMA-Ende mit 2 × M2-Bolzen 11 mm (NPTH Ø 3,0), dafür J260 → x 175,45, D260 quer (176,3/100,5), H4 → (181/87) (F-44). Doku-Reste (F-45) |
+| C.5 | 2026-12-06 | **C-7, N13 – MV89A-Pinlage festgelegt (O2 Pinlage geschlossen):** Nutzer bestätigt Draufsicht Bestückseite mit RF/Uref/Uin an der Rückkante (RF links), GND/Us an der Front (Us rechts), Quadrat 40,6 mm zentriert, Freigabebild `docs/review/mv89a_pinlage_freigabe.png`. Gegenüber Rev. C.4 um 180° gedreht. `lib/mv89a_params.ts`: feste Tabelle statt Drehsinn-Schalter, [A]/[M] für Pin- und Uref-Lage entfernt, `MV89A_VERIFIED` bleibt false (Bodenauflage, Gehäuse-GND, Gewicht, Stiftmaß offen). Netzliste unverändert. Nahbeschaltung vorläufig umplatziert (Feinlayout Phase D): RF-Kette (R91, R221, C221, U203, R222, C222, C223) hinten links am RF-Pin; L1/C32/TP1 hinten rechts am Uin-Pin (EFC ≈ 8 mm); Teiler JP220/R103/RV2/R104 und R102 bleiben in der Kammer (hintere rechte Ecke, Thermik 3d); Us-Versorgung (R80, FB5, FB220, C33, C34, C220, TP220, TP221) und Q280 mit R280/C280/C281/D281/R281 vorn rechts am Us-Pin (C33 7,0 mm). Mermaid-Beschriftung angepasst |
 
 > Nachtrag Phase B (Integration): Heizstränge haben 6 Widerstände je Strang → Netze `HTR_S{1..9}_{A..F}` (54). Offener Punkt O15: C17 steht in der Original-BOM als „22uF NPO“ – in 0805 als C0G unrealistisch, vermutlich 22 nF NPO; vor der BOM-Optimierung (AP-30) klären.

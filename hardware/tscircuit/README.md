@@ -2,7 +2,7 @@
 
 Versionen (gepinnt in `package.json`): **tscircuit 0.0.3313**, **@tscircuit/cli 0.1.2497** (`tsci`),
 intern @tscircuit/core 0.0.2499, @tscircuit/footprinter 0.0.451, circuit-json-to-gerber 0.0.123.
-Node ≥ 20 (getestet mit Node 22.23.5, npm 10.9.9). Stand 2026-12-06 (C-6).
+Node ≥ 20 (getestet mit Node 22.23.5, npm 10.9.9). Stand 2026-12-06 (C-7).
 
 ```
 index.tsx                 Top-Level: <board>, bindet je Sheet eine <group> ein, Variante v42|v5
@@ -89,8 +89,8 @@ Hinweise:
 ## Eigene Footprints (z. B. MV89A)
 
 Ein Footprint ist eine Funktion mit `<footprint>` und Pads (`portHints` = Pinnummer). Beispiel aus
-`examples/features.tsx`, parametriert aus `lib/mv89a_params.ts` (5 PTH auf dem 40,6-mm-Quadrat, Drehsinn per
-`MV89A_ORIENTATION`/`mv89aPinPos("mirrored")` umschaltbar):
+`examples/features.tsx`, parametriert aus `lib/mv89a_params.ts` (5 PTH auf dem 40,6-mm-Quadrat, Pinlage fest nach N13 in
+`MV89A_PIN_POS`; der frühere Drehsinn-Schalter entfällt seit C-7):
 
 ```tsx
 import { Fragment } from "react"
@@ -151,6 +151,17 @@ Abschluss-/Squarer-Reihe um 5 mm nach −x (`MV89A_PLACEMENT_V5`, Mitte 135/60) 
 am SMA-Ende mit 2 × M2-Abstandsbolzen 11 mm an seinen Eckbohrungen gehalten (`ELT0068_MOUNT_HOLES`, NPTH Ø 3,0 bei
 167,95/104,63 und 182,95/104,63, Lage aus dem Foto, TBD-VERIFY); dafür J260 → x 175,45, D260 → (176,3/100,5) quer,
 H4 → (181/87). SEL-Lötbrücke des Moduls muss auf UART/I²C stehen (M2b). `<hole>` ohne Ref erscheinen nicht in der Netzliste.
+
+## MV89A-Pinlage (C-7, N13)
+
+Pinlage vom Nutzer festgelegt (N13, `docs/review/mv89a_pinlage_freigabe.png`): Draufsicht Bestückseite, Rückkante (+y)
+RF links / Uref Mitte / Uin rechts, Front (−y) GND links / Us rechts, Quadrat 40,6 mm zentriert. Absolut (Mitte 135/60):
+RF (114,7/80,3), Uref (135/80,3), Uin (155,3/80,3), GND (114,7/39,7), Us (155,3/39,7). `MV89A_PIN_POS` ist eine feste
+Tabelle (vorher `as_drawn`, jetzt 180° gedreht); Pinnummern pin1..pin5 = US, GND, RF, UIN, UREF unverändert, Netzliste bitgleich.
+Nahbeschaltung vorläufig (Phase D): RF-Kette R91/R221/C221/U203/R222/C222/C223 hinten links, L1/C32/TP1 hinten rechts am Uin,
+Teiler JP220/R103/RV2/R104 + R102 an der hinteren rechten Kammerecke (bleibt in Zone H), Us-Versorgung R80/FB5/FB220/C33/C34/
+C220/TP220/TP221 und Q280 + R280/C280/C281/D281/R281 vorn rechts am Us-Pin. `MV89A_VERIFIED` bleibt false (Bodenauflage,
+Gehäuse-GND, Gewicht, Stiftmaß).
 
 ## SOIC-8 (AP-27 F-37)
 

@@ -319,11 +319,12 @@ const UsbPdV5 = () => (
           5-V-Quelle (kein 12-V-PDO): eFuse bleibt per UVLO aus, V12 = 0 → OCXO_EN 0, Q280 aus (MV89A stromlos).
           OVLO: eFuse aus, AUXOFF low, V12 fällt → Rücksetzen; Wiederanlauf strombegrenzt ohne dVdt (§7.3.3, F-33) jetzt
             nur in 0,22 mF + Logik, MV89A folgt wieder verzögert.
-        LAYOUT-VORGABE Phase D (Lage hier vorläufig im freien Feld rechts von J7): Q280 nahe R80/TP220 (Us-Pfad),
+        LAYOUT-VORGABE Phase D (C-7: Q280 + R280/C280/C281/D281/R281 vorläufig vorn rechts am Us-Pin des MV89A bei R80;
+          OCXO_EN-Glied R282/R283/C282/D280/Q281 bleibt hinten an U261, OCXO_GDRV läuft nach vorn): Q280 nahe R80/TP220 (Us-Pfad),
           Drain-Pads (5–8) und Source-Pads (1–3) auf je ≥ 2 cm²
           Kupfer (Wärme und ≥ 3,7 A, F-24), Leiterbahnen V12 → Q280 → R80 ≥ 1,5 mm; C281 direkt zwischen Pin 4 und
           Pin 5–8; C280/R280 direkt Pin 4 ↔ Pin 1–3; D281 nahe Pin 4. OCXO_EN-Leitung von U261 Pin 3 kurz, fern von RF. */}
-    <chip name="Q280" manufacturerPartNumber="AO4407C" footprint={<Soic8IpcFootprint />} {...at(149.5, 107, 0)} {...jlc("C469397")}
+    <chip name="Q280" manufacturerPartNumber="AO4407C" footprint={<Soic8IpcFootprint />} {...at(151.5, 15.5, 180)} {...jlc("C469397")}
       pinLabels={{ pin1: "S1", pin2: "S2", pin3: "S3", pin4: "G", pin5: "D1", pin6: "D2", pin7: "D3", pin8: "D4" }}
       schPinArrangement={{
         leftSide: { pins: ["S1", "S2", "S3", "G"], direction: "top-to-bottom" },
@@ -331,17 +332,17 @@ const UsbPdV5 = () => (
       }}
       {...sch(28, 4)}
       connections={{ S1: V12, S2: V12, S3: V12, G: OCXO_SW_G, D1: OCXO_SW, D2: OCXO_SW, D3: OCXO_SW, D4: OCXO_SW }} />
-    <resistor name="R280" resistance="100k" footprint="0805" {...at(146.2, 102, 0)} {...jlc("C149504")} {...sch(24, 6.5, 270)}
+    <resistor name="R280" resistance="100k" footprint="0805" {...at(158, 11.5, 0)} {...jlc("C149504")} {...sch(24, 6.5, 270)}
       connections={{ pin1: V12, pin2: OCXO_SW_G }} />
-    <capacitor name="C280" capacitance="4.7uF" footprint="0805" {...at(149.9, 102, 0)} {...jlc("C1779")} {...sch(25.5, 6.5, 270)}
+    <capacitor name="C280" capacitance="4.7uF" footprint="0805" {...at(158, 14, 0)} {...jlc("C1779")} {...sch(25.5, 6.5, 270)}
       connections={{ pin1: V12, pin2: OCXO_SW_G }} />
-    <capacitor name="C281" capacitance="47nF" footprint="0805" {...at(146.2, 99.4, 0)} {...jlc("C53134")} {...sch(31.5, 6.5, 270)}
+    <capacitor name="C281" capacitance="47nF" footprint="0805" {...at(158, 16.5, 0)} {...jlc("C53134")} {...sch(31.5, 6.5, 270)}
       connections={{ pin1: OCXO_SW, pin2: OCXO_SW_G }} />
-    <chip name="D281" manufacturerPartNumber="1N4148W" footprint="sod123" {...at(150.6, 99.4, 0)} {...jlc("C81598")}
+    <chip name="D281" manufacturerPartNumber="1N4148W" footprint="sod123" {...at(158, 19.2, 0)} {...jlc("C81598")}
       pinLabels={{ pin1: "K", pin2: "A" }}
       schPinArrangement={{ topSide: { pins: ["K"], direction: "left-to-right" }, bottomSide: { pins: ["A"], direction: "left-to-right" } }}
       schHeight={0.51} {...sch(23.5, 2)} connections={{ K: OCXO_SW_G, A: GND }} />
-    <resistor name="R281" resistance="68k" footprint="0805" {...at(146.2, 96.8, 0)} {...jlc("C17801")} {...sch(26, 1, 270)}
+    <resistor name="R281" resistance="68k" footprint="0805" {...at(158.5, 21.8, 0)} {...jlc("C17801")} {...sch(26, 1, 270)}
       connections={{ pin1: OCXO_SW_G, pin2: OCXO_GDRV }} />
     <chip name="Q281" manufacturerPartNumber="AO3400A" footprint="sot23" {...at(146.2, 94, 0)} {...jlc("C20917")}
       pinLabels={{ pin1: "G", pin2: "S", pin3: "D" }}

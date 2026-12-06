@@ -68,10 +68,18 @@ Quelle: Nutzerinterview 2026-12-05. Basis-Design: Lars Walenius & Paul Versteeg,
   Exakte Pinkoordinaten sind aus der Zeichnung nicht vollständig bemaßt → vor Fertigung am Bauteil nachmessen.
 - N9 ~~**Netzteil 12 V / 2 A mit Heizsperre**~~ **– ersetzt durch N12 (2026-12-06).** (Ersetzte ursprünglich „≥ 1,5 A“ aus N4.) Die Platinenheizung wird gesperrt (`HTR_INH`), solange der MV89A im Warm-up viel Strom zieht. Die Freigabe erfolgt **anhand des gemessenen Stromverbrauchs** (Strommessung im 12-V-Pfad, z. B. Shunt + Messverstärker auf einen ADC-Pin des Nano; Freigabe mit Hysterese, wenn I_MV89A unter eine Schwelle fällt).
 - N10 **Zwei-Zonen-Thermik bestätigt**: MV89A belüftet im Außengehäuse; nur der Regelkern (REF, DAC, TIC, Heizung) in der gedämmten Doppelwandkammer (innen ca. 70×62×34 mm), Sollwert 51 °C. Ersetzt R6.2 im Sinne von Architektur Rev. B.
-- N11 MV89A-Pinlage: Nutzer verweist auf http://ve2azx.net/technical/MV89A-1.pdf, Folien 17/18 (abrufen und auswerten; bis dahin BLOCKER O2 fürs Layout).
+- N11 MV89A-Pinlage: Nutzer verweist auf http://ve2azx.net/technical/MV89A-1.pdf, Folien 17/18 (abrufen und auswerten; bis dahin BLOCKER O2 fürs Layout). **Erledigt durch N13.**
 
 ## Nachtrag Nutzer (2026-12-06)
 - N12 **Netzteil USB-C PD 12 V / 3 A** (ersetzt N9 und „≥ 1,5 A“ aus N4). Der Nutzer akzeptiert die 36-W-Klasse, weil die
   Schaltung dadurch deutlich einfacher wird. **Heizsperre (`HTR_INH`) und Strommessung (Shunt + INA180, `I12_SENSE`) entfallen**,
   Nano D4/A6 bleiben wie in V4.2 frei. Budget Kaltstart ≈ 1,93 A (MV89A 1,5 A + Heizung 0,265 A + Logik 0,16 A) plus
   Ladestrom des Soft-Starts < 3 A (Architektur Rev. C, 3b). Gehäuse-/Doku-Aufdruck „USB-C PD 12 V / 3 A“.
+- N13 **MV89A-Pinlage festgelegt (Nutzer, 2026-12-06, ersetzt die Auswertung aus N11).** Freigegebenes Bild
+  `docs/review/mv89a_pinlage_freigabe.png`. Draufsicht auf die Bestückseite (MV89A bestückt, Pins durch das Gehäuse gesehen),
+  **oben = Rückkante der Platine (+y), unten = Frontkante (−y)**:
+  oben links **RF**, oben Mitte **Uref**, oben rechts **Uin**; unten links **GND**, unten rechts **Us**.
+  Pinquadrat 40,6 mm, zentriert im 51-mm-Gehäuse, Uref auf der Mitte der oberen Kante. Gehäusekoordinaten (Ursprung
+  Gehäusemitte, +y = Rückkante): RF (−20,3/+20,3), Uref (0/+20,3), Uin (+20,3/+20,3), GND (−20,3/−20,3), Us (+20,3/−20,3).
+  Das ist die frühere „as_drawn“-Tabelle um 180° gedreht (nicht gespiegelt). Schließt BLOCKER O2 für Pinlage und Uref-Lage;
+  Bodenauflage/Abstandsnoppen, Gehäuse-GND und Gewicht bleiben am Bauteil zu messen.

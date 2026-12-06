@@ -1,17 +1,27 @@
 /**
  * MORION MV89A – zentrale Parameterdatei (einzige Quelle für Pinout, Mechanik, Elektrik).
- * Stand: docs/02_system_architecture.md Rev. B, Abschnitt 3a/3e.
+ * Stand: docs/02_system_architecture.md Rev. C.5 (C-7, Pinlage N13), Abschnitt 3a/3e.
  *
  * Kennzeichnung (wie Architektur):
  *   [DS]    = docs/datasheets/Morion_MV89_datasheet_rev1_2012.pdf (Rev. 1, April 2012), Ordering Code „MV89–B 01 E–10.0 MHz“
  *   [Q-BT]  = docs/datasheets/Basteltagebuch-MORION-MV89A_v03.pdf (DK7JB/DL3OP)
  *   [A]     = Annahme, nicht belegt
- *   [M]     = am realen Bauteil messen (Checkliste 3a, offener Punkt O2 = BLOCKER)
+ *   [M]     = am realen Bauteil messen (Checkliste 3a, Rest von O2)
  *   [ARCH]  = Festlegung/Herleitung in der Architektur
+ *   [N13]   = Nutzerfestlegung Pinlage (docs/00_requirements.md N13, Freigabebild docs/review/mv89a_pinlage_freigabe.png)
  *
- * Gate G1 (AP-21): Footprint erst freigeben, wenn alle [A]/[M]-Werte gemessen/bestätigt sind.
+ * Gate G1 (AP-21): Footprint erst freigeben, wenn alle [A]/[M]-Mechanikwerte gemessen/bestätigt sind.
  */
 
+/**
+ * C-7: Pinlage und Uref-Lage sind mit N13 bestätigt (kein [A]/[M] mehr). MV89A_VERIFIED bleibt trotzdem false, weil
+ * folgende Mechanikwerte noch offen sind (Rest von O2, Messung am Bauteil):
+ *  1. MV89A_STANDOFF_MM – Boden plan oder Abstandsnoppen? Entscheidet, ob U14 (LM45, SOT-23 1,1 mm) unter dem Gehäuse
+ *     bleiben kann oder eine Ausfräsung/Verlegung braucht. [M]
+ *  2. MV89A_CASE_IS_GND – Gehäuse mit GND verbunden (Durchgang GND-Pin ↔ Gehäuse)? [M]
+ *  3. MV89A_MASS_G – Gewicht (Halterung M3, Abstandsbolzen). [A]
+ *  4. Stiftlänge/Durchmessertoleranz am realen Exemplar → ggf. MV89A_SLOT_EXTRA > 0. [A]
+ */
 export const MV89A_VERIFIED = false as const
 
 // ---------------------------------------------------------------------------
@@ -29,7 +39,10 @@ export const MV89A_PINS = {
 
 export type Mv89aPin = keyof typeof MV89A_PINS
 
-/** Footprint-Pinnummern pin1..pin5. [A] Zuordnung frei gewählt (Datenblatt nummeriert nicht). */
+/**
+ * Footprint-Pinnummern pin1..pin5 (Datenblatt nummeriert nicht). Reine Projektkonvention, unverändert seit AP-20, damit die
+ * Netzliste gleich bleibt; die Lage der Pins legt allein MV89A_PIN_POS (N13) fest.
+ */
 export const MV89A_PIN_ORDER: Mv89aPin[] = ["US", "GND", "RF", "UIN", "UREF"]
 
 // ---------------------------------------------------------------------------
@@ -53,33 +66,28 @@ export const MV89A_PAD = 2.3
 export const MV89A_SLOT_EXTRA = 0
 
 /**
- * Drehsinn der Pinfolge Us→GND→RF→Uin in der Draufsicht (Bestückseite). BLOCKER O2 [M].
- * "as_drawn" = Tabelle ARCH 3a; "mirrored" = an der y-Achse gespiegelt (Us ↔ GND, Uin ↔ RF, Uref bleibt).
- * Bei falscher Wahl läge Us auf RF.
+ * Pinpositionen, Draufsicht auf die Bestückseite (MV89A bestückt, Pins durch das Gehäuse gesehen), Ursprung Gehäusemitte,
+ * +y = Rückkante der Platine, −y = Frontkante. Quelle: Nutzerfestlegung **N13** (docs/00_requirements.md) und das vom
+ * Nutzer freigegebene Bild docs/review/mv89a_pinlage_freigabe.png (C-7, schließt BLOCKER O2 für die Pinlage):
+ *
+ *        Rückkante (+y)
+ *    RF ────── Uref ────── Uin        y = +20,3
+ *    │                       │
+ *    GND ─────────────────── Us       y = −20,3
+ *        Frontkante (−y)
+ *
+ * Pinquadrat 40,6 mm [DS], zentriert im 51-mm-Gehäuse (N13; Randabstand (51 − 40,6)/2 = 5,2 mm), Uref auf der Mitte der
+ * oberen Kante (N13). Topologie wie [DS]: Us und RF diagonal, GND an der Ecke zwischen Us und RF, Uref auf der Kante Uin–RF.
+ * Gegenüber der früheren „as_drawn“-Tabelle (ARCH 3a Rev. C.4) um 180° gedreht, nicht gespiegelt. Der frühere
+ * Drehsinn-Schalter (as_drawn/mirrored) entfällt: die Tabelle ist fest und nutzerbestätigt.
  */
-export type Mv89aOrientation = "as_drawn" | "mirrored"
-// TBD-VERIFY (BLOCKER O2): Quelle für die Entscheidung = Messung am Bauteil bzw. ve2azx MV89A-1.pdf Folien 17/18 (N11),
-// stehen noch aus. Umschalten wirkt auf lib/footprints/mv89a.tsx (U200 in sheets/ocxo.tsx, Variante v5).
-export const MV89A_ORIENTATION: Mv89aOrientation = "as_drawn" // [M] TBD
-
-/**
- * Pinpositionen, Draufsicht von der Bestückseite, Ursprung Gehäusemitte, Front = −y. [ARCH 3a]
- * Quadrat zentriert angenommen [A]: Randabstand (51 − 40,6)/2 = 5,2 mm.
- */
-const PIN_POS_AS_DRAWN: Record<Mv89aPin, { x: number; y: number }> = {
-  UIN: { x: -20.3, y: -20.3 }, // Ecke [DS], Lage [M]
-  UREF: { x: 0.0, y: -20.3 }, // [A]/[M] nur geschätzt (nicht bemaßt)
-  RF: { x: 20.3, y: -20.3 }, // [DS]-Abstand, Lage [M]
-  GND: { x: 20.3, y: 20.3 }, // [M]
-  US: { x: -20.3, y: 20.3 }, // [M]
+export const MV89A_PIN_POS: Readonly<Record<Mv89aPin, { x: number; y: number }>> = {
+  RF: { x: -20.3, y: 20.3 }, // N13 oben links
+  UREF: { x: 0.0, y: 20.3 }, // N13 oben Mitte
+  UIN: { x: 20.3, y: 20.3 }, // N13 oben rechts
+  GND: { x: -20.3, y: -20.3 }, // N13 unten links
+  US: { x: 20.3, y: -20.3 }, // N13 unten rechts
 }
-
-export const mv89aPinPos = (orientation: Mv89aOrientation = MV89A_ORIENTATION) =>
-  Object.fromEntries(
-    Object.entries(PIN_POS_AS_DRAWN).map(([k, p]) => [k, orientation === "mirrored" ? { x: -p.x, y: p.y } : p]),
-  ) as Record<Mv89aPin, { x: number; y: number }>
-
-export const MV89A_PIN_POS = mv89aPinPos()
 
 /** Referenzbezeichner in V5 (neue Bauteile ab 200, ARCH 4). Ersetzt U10 (CTI OC5SC25) und U11 (Bliley NV47M1008). */
 export const MV89A_DESIGNATOR = "U200" as const
@@ -87,10 +95,10 @@ export const MV89A_DESIGNATOR = "U200" as const
 /** Courtyard und Bestückdruck-Umriss = Gehäusegrundfläche 51 × 51 mm [DS] (Aufgabe C-RF). */
 export const MV89A_OUTLINE = { width: MV89A_BODY.length, height: MV89A_BODY.width } as const
 
-/** Gehäuse mit GND verbunden? [M] */
+/** Gehäuse mit GND verbunden? [M] (offen, s. MV89A_VERIFIED) */
 export const MV89A_CASE_IS_GND: boolean | "TBD" = "TBD"
 
-/** Boden plan / Abstandsnoppen? Bestimmt, ob U14 (SOT-23, 1,1 mm) darunter passt. [M] */
+/** Boden plan / Abstandsnoppen? Bestimmt, ob U14 (SOT-23, 1,1 mm) darunter passt. [M] (offen, s. MV89A_VERIFIED) */
 export const MV89A_STANDOFF_MM: number | "TBD" = "TBD"
 
 /** Gewicht in g. [A] → zwei M3-Halterlöcher links/rechts neben dem Gehäuse (ARCH 3a/3e). */

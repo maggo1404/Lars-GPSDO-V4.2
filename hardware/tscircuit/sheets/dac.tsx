@@ -99,7 +99,10 @@ const DacV42 = () => (
  *   Alternative 2–3 = V_REF für Rückfall Variante G). Teiler EFC_DIV_TOP–R103 56k–RV2 10k (Schleifer F_ADJUST)–R104 62k–GND
  *   (Beispiel Sweet-Spot 2,5 V; Endabgleich nach O3). Last auf Uref ≈ 39 µA.
  *   Feinhub: DAC8531 (VREF = VDD = V_REF 4,096 V) → DAC_OUT → R102 100k → F_ADJUST → L1/C32 (OCXO-Sheet) → EFC.
- * Platzierung grob in Zone H (Kammer innen x 15–85 / y 33–95), rechts vorne nahe L1/C32 an der Kammerwand (Phase D).
+ * Platzierung grob in Zone H (Kammer innen x 15–85 / y 33–95). C-7 (MV89A-Pinlage N13, Uref/Uin hinten): Teiler JP220/R103/
+ * RV2/R104 und R102 an der hinteren rechten Kammerecke (y 85–90), damit OCXO_REF5V (→ Uref 135/80,3) und F_ADJUST (→ L1 am
+ * Uin-Pin, ocxo.tsx) hinten austreten. Teiler bleibt bewusst in der Kammer (Gleichlauf-TK, ARCH 3a/3d). Reihe um 180° gedreht
+ * (JP220 rechts, Pin 1 = OCXO_REF5V zum Ausgang; RV2 nur Stellrichtung). Feinlayout Phase D.
  * ===================================================================================================================== */
 const jlc = (c: string) => ({ jlcpcb: [c] })
 const EFC_DIV_TOP = "net.EFC_DIV_TOP"
@@ -157,23 +160,23 @@ const DacV5 = () => (
 
     {/* ---- Ausgang: R102 + Hybridteiler EFC_DIV_TOP–R103–RV2–R104–GND (Schleifer = F_ADJUST) ---- */}
     <resistor name="R102" schSectionName="DAC_EFC" schX={4} schY={0.5} resistance="100k" footprint="0805"
-      supplierPartNumbers={jlc("C149504")} pcbX={77} pcbY={44} pcbRotation={0}
+      supplierPartNumbers={jlc("C149504")} pcbX={69} pcbY={85} pcbRotation={0}
       connections={{ pin1: N.DAC_OUT, pin2: N.F_ADJUST }} />
     {/* JP220 REFSEL: 1 = OCXO_REF5V (MV89A Uref, Default gebrückt), 2 = Teiler-Top, 3 = V_REF (Rückfall) */}
     <solderjumper name="JP220" schSectionName="DAC_EFC" schX={10} schY={5.5} footprint="solderjumper3_bridged12" doNotPlace
-      bridgedPins={[["1", "2"]]} pcbX={60} pcbY={39} pcbRotation={0}
+      bridgedPins={[["1", "2"]]} pcbX={82.5} pcbY={90} pcbRotation={180}
       connections={{ pin1: net.OCXO_REF5V, pin2: EFC_DIV_TOP, pin3: net.V_REF }} />
     <resistor name="R103" schSectionName="DAC_EFC" schX={7} schY={3} schRotation={270} resistance="56k" footprint="0805"
-      supplierPartNumbers={jlc("C17756")} pcbX={70} pcbY={39} pcbRotation={0}
+      supplierPartNumbers={jlc("C17756")} pcbX={74} pcbY={90} pcbRotation={180}
       connections={{ pin1: EFC_DIV_TOP, pin2: N.EFC_DIV_H }} />
     {/* RV2 10k Bourns 3224W-1-103E (C81348): JLC-Footprint RES-ADJ-SMD_3224W = Dac3224wFootprint um 180° gedreht
         (gleiche Padgeometrie, Enden 1/3 vertauscht → nur Stellrichtung). Pinlage wie V4.2 (RV2.1 an R103, RV2.3 an R104). */}
     <potentiometer name="RV2" schSectionName="DAC_EFC" schX={7} schY={0.5} maxResistance="10k" pinVariant="three_pin"
       footprint={<Dac3224wFootprint />} manufacturerPartNumber="3224W-1-103E" supplierPartNumbers={jlc("C81348")}
-      pcbX={75} pcbY={39} pcbRotation={0}
+      pcbX={69} pcbY={90} pcbRotation={180}
       connections={{ pin1: N.EFC_DIV_H, pin2: N.F_ADJUST, pin3: N.EFC_DIV_L }} />
     <resistor name="R104" schSectionName="DAC_EFC" schX={7} schY={-2} schRotation={270} resistance="62k" footprint="0805"
-      supplierPartNumbers={jlc("C17783")} pcbX={80} pcbY={39} pcbRotation={0}
+      supplierPartNumbers={jlc("C17783")} pcbX={64} pcbY={90} pcbRotation={180}
       connections={{ pin1: N.EFC_DIV_L, pin2: net.GND }} />
   </>
 )

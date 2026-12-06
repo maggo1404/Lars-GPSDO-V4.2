@@ -1,6 +1,6 @@
 # V5-Integration – verbindliche Festlegungen für Phase C (Hauptagent, 2026-12-05)
 
-Grundlage: 00_requirements (N1–N12), 02_system_architecture Rev. C, AP-15-Bericht, production/jlcpcb/parts_selection.md.
+Grundlage: 00_requirements (N1–N13), 02_system_architecture Rev. C.5, AP-15-Bericht, production/jlcpcb/parts_selection.md.
 Bei Widerspruch gilt dieses Dokument für Phase C; Architektur wird nachgezogen.
 
 ## Nano-Pinbelegung V5
@@ -42,6 +42,17 @@ PPS-LED wird hardwareseitig vom PPS-Signal getrieben (Arch.).
   H4 → (181/87). SEL-Brücke des Moduls auf UART/I²C (M2b, F-41). Option Alu-Schirm im Deckel (`NEO_SHIELD`), M3: Modul ≤ 45 °C.
 - J_I2C (J205) bleibt als 5-V-Erweiterung mit den Pull-ups R252/R253 (kein 3,3-V-Modul an J205).
 - Firmware: `Wire` an A4/A5 unverändert; interne AVR-Pull-ups sind jetzt unkritisch (5-V-Seite).
+
+## MV89A-Pinlage (C-7, N13 – O2 Pinlage geschlossen)
+- Nutzerfestlegung N13, Freigabebild `docs/review/mv89a_pinlage_freigabe.png`: Draufsicht Bestückseite, Rückkante RF (114,7/80,3),
+  Uref (135/80,3), Uin (155,3/80,3); Front GND (114,7/39,7), Us (155,3/39,7). Gegenüber C-6 („as_drawn“) um 180° gedreht.
+  `lib/mv89a_params.ts`: feste Tabelle `MV89A_PIN_POS`, kein Drehsinn-Schalter; `MV89A_VERIFIED` = false (offen: Bodenauflage/
+  Noppen → U14, Gehäuse-GND, Gewicht, Stiftmaß). Pinnummern/Netzliste unverändert.
+- Vorläufige Platzierung (Phase D fein): RF-Kette + C223 hinten links am RF-Pin; L1/C32/TP1 hinten rechts am Uin-Pin (EFC ≈ 8 mm);
+  Teiler JP220/R103/RV2/R104 + R102 in der Kammer an deren hinterer rechter Ecke (Thermik); Us-Versorgung (R80, FB5, FB220,
+  C33, C34, C220, TP220, TP221) und Q280 + R280/C280/C281/D281/R281 vorn rechts am Us-Pin; OCXO_EN-Glied (R282, R283, C282,
+  D280, Q281) bleibt hinten an U261. Puffer U206 bleibt am SMA 10 MHz (Abgriff RF_TAP_BUF ≈ 81 mm, Option Phase D: Puffer an
+  den RF-Pin, RF_SMA als CPWG). Guard für `F_ADJUST` (≈ 82 mm) und `OCXO_REF5V` (≈ 53 mm).
 
 ## Teile (aus AP-30a, sofern nicht anders vermerkt)
 - PD-Trigger: **CH224A** (C42459160) statt CH224K (nicht lieferbar) – Pinbelegung/CFG aus Datenblatt, 12-V-Einstellung belegen.
