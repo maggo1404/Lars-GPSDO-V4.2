@@ -721,3 +721,177 @@ Ströme stimmen überein, Energie/ΔT_j des Erstellers sind konservativer (Logik
 
 Reproduktion wie oben (`check/ap27.tsx`, `circuit_to_netlist.mjs`, `netlist_diff.py`); Rechenskripte des Prüfers
 (eFuse-Rampe mit Abb.-6-36-Z_th, OCXO_EN-Zeitablauf) liegen nur im Scratchpad und sind oben mit Ergebnissen dokumentiert.
+
+---
+
+## Re-Test 5 (Paket C-5, Commit `f5b914b` gegen `d26f6df`)
+
+Prüfer: unabhängiger V&V (nicht Ersteller). Geprüft: `lib/footprints/neo_elt0068.tsx`, `lib/footprints/soic8_ipc.tsx`,
+`sheets/controller.tsx` (J6 v5, Q250/Q251, R250–R253, C250), `usbpd.tsx` (Q280-Nachweis, R283), `dac.tsx`/`heater.tsx`
+(U16/U5), `panel_io.tsx` (J205), `enclosure/params.py`, Doku 02/03/04, BOM, `intended_changes.json` (122 Einträge).
+Primärquellen: [ELT] `Eltehs_ELT0068_NEO-M8N.pdf` (mit 300 dpi gerendert, Zeichnung pixelvermessen), [AO]
+`AOS_AO4407C_datasheet.pdf` (Abb. 9/10/11 gerendert, Kurven pixelgenau ausgelesen), [TPS]. Pcbparts live 2026-12-06:
+C541855 (EasyEDA-Footprint), C7420339 (Pinout/Footprint).
+
+### Wiederholte Prüfungen
+
+| Prüfung | Ergebnis |
+|---|---|
+| `npm run typecheck` | **PASS** (Exit 0) |
+| `npx tsci check netlist index.tsx` | **PASS** (0 Errors, 0 Warnings) |
+| Build `check/ap27.tsx` v5 / v42 | PASS (Exit 0) |
+| v5-Diff `netlist_diff.py` + `intended_changes.json` (122 Einträge) | **PASS**: 0 unerklärt, 0 fehlerhafte/wirkungslose Einträge (Rohabweichungen 114); 213 Netze, 681 Pins, 252 Bauteile |
+| v42-Regression (`--changes none`) | **PASS**: 0 Abweichungen (163 Netze/478 Pins Ziel, 189 Bauteile; nur `U8/U9.pin2_internal_1` NC wie bisher) |
+| `enclosure/check_enclosure.py` (Kopie im Scratchpad, `build.py` vorher, cadquery 2.8.0) | **PASS** 68/68 GRÜN; zusätzlich mit korrigierter USB-C-Lage x = 170 (Prüfer-Kopie) ebenfalls 68/68 GRÜN (F-43) |
+
+### Punkt 1 – J6 / ELT0068 (Spiegelprobe, unabhängig hergeleitet)
+
+- **Lage des Belegungsbilds:** Das Belegungsbild unter der Zeichnung trägt dieselbe Bestückdruck-Kontur (Achteck-Rahmen mit
+  Rauten zwischen den Spalten) wie die Draufsicht; diese Kontur gibt es nur auf der Bestückseite (Foto Unterseite: blanke
+  Löcher, kein Rahmen). Zeile 1 (+5V) liegt am LDO/Tantal-Ende der Leiste (Foto und Zeichnung). → Belegungsbild = Draufsicht
+  Bestückseite, gleiche Lage wie die Zeichnung: linke Spalte = äußere (Platinenkante), rechte = innere Spalte, Zeile 1 oben.
+- **Drehung:** Draufsicht SMA → +x. Für SMA → +y (Rückwand) wird um 90° **gegen** den Uhrzeigersinn gedreht:
+  (x, y) → (−y, x). Damit: äußere Spalte (−x) → vorn (−y), Zeile 1 (+y) → links (−x), Zeile 6 → rechts.
+  Liegend mit Bauteilseite oben und Stiftleiste nach unten ändert sich an der Draufsicht nichts (keine Spiegelung).
+  Ergebnis: hinten links **+5V**, hinten rechts **GND**, vorn links RX, vorn rechts TIMEPULSE2.
+- **Export (Circuit-JSON v5):** J6.2 `VCC_NEO` (169,55/75,17) = hinten links ✔, J6.12 `GND` (182,25/75,17) = hinten rechts ✔,
+  J6.1 RX (169,55/72,63, eckiges Pad) vorn links ✔, J6.10 TIMEPULSE → `PPS` ✔, J6.4/6.6 → `NEO_SCL/NEO_SDA` ✔, J6.3 TX →
+  `NEO_TX` (J7) ✔; J6.5/7/8/9/11 NC ✔. `VCC_NEO` = U9.2 (AMS1117-5.0), C31.1, J6.2 – getrennt von `VCC_LOGIC` ✔.
+- **Footprint gegen EasyEDA C541855:** Pad n identisch (EasyEDA y nach unten: Pad 1 (−6,35/+1,27) = vorn links,
+  ungerade vorn, gerade hinten, Pad 1 eckig, Pad 1,7 mm, Bohrung 1,1 mm) ✔ – keine Drehung/Spiegelung. Die Buchse ist
+  unpolarisiert, maßgeblich ist allein die Padlage im Footprint – sie stimmt.
+- **+5V/GND-Vertauschung:** ausgeschlossen für die Lesart „Belegungsbild = Draufsicht“. Die Pflicht-Spiegelprobe M2b
+  (Durchgang SMA-Gehäuse ↔ Stift hinten rechts, +5V ↔ LDO-Eingang) erkennt beide denkbaren Spiegelungen ✔.
+- **Modulumriss (eigene Pixelmessung, 14,9–15,2 px/mm):** Lochspalten 2,01/4,55 mm von der Kante ✔; SMA-Gewindeende 11,6 mm
+  hinter der Modulkante ✔ (Ersteller 11,7). **Abweichung:** Das Lochfeld ist quer um ≈ 0,74 mm (nicht 0,45 mm) zur
+  Zeile-6-Seite versetzt, und die gezeichnete Modulbreite ist nur 18,2 mm statt 19 mm (Zeichnung nicht maßhaltig) → Abstand
+  Modul ↔ MV89A nominal ≈ 0,15 mm, Unsicherheit ±0,4–0,5 mm, **Berührung möglich** → F-39.
+
+### Punkt 2 – I²C-Pegelwandler Q250/Q251
+
+- Export: `NANO_3V3` = A1.17, Q250.1/Q251.1 (G), R250.1/R251.1, C250.1; `NEO_SDA` = J6.6, Q250.2 (S), R250.2; `NEO_SCL` =
+  J6.4, Q251.2 (S), R251.2; `I2C_SDA` = A1.23 (A4), Q250.3 (D), R252.2, J205.2; `I2C_SCL` = A1.24 (A5), Q251.3 (D), R253.2,
+  J205.3; R252/R253.1 an `VCC_LOGIC` ✔. Standardschaltung (Source 3,3-V-Seite, Drain 5-V-Seite, Gate 3,3 V) korrekt.
+- C7420339 (Pcbparts): Pin 1 G, 2 S, 3 D ✔; EasyEDA-Pads G/S auf einer Seite, D gegenüber; tscircuit-`sot23` = EasyEDA um 180°
+  gedreht (keine Spiegelung) – CPL-Drehung wie bei den übrigen SOT-23 (Q261/Q281) behandeln. Preferred, 577 k Lager.
+- Nano-Footprint: A1.17 = „V3V3“, A1.23/24 = A4/A5 (gleiche Reihe, Raster 2,54) ✔ (Nano-Pinout: 17 = 3V3).
+- Pegel: 5-V-Seite high = 5 V ≥ V_IH AVR 3,5 V ✔ (F-11-Kern erledigt). Low-Übertragung beidseitig (Kanal/Body-Diode) ✔.
+  Anstiegszeit 10k/4k7 bei ≈ 50 pF ≪ 1 µs → 100 kHz ✔. Interne AVR-Pull-ups jetzt unschädlich (5-V-Seite).
+- **NANO_3V3 bei Klonen:** Original-Nano: FT232RL-3V3OUT (≤ 50 mA). CH340-Klone: 3V3-Stift meist am CH340-Pin V3 (interner
+  Regler, laut WCH nur Abblockpin, externe Last nicht spezifiziert). Last hier ≤ 0,66 mA (beide Leitungen low) – in der Praxis
+  meist ausreichend, aber unspezifiziert; einzelne Klonvarianten führen 3V3 anders. → F-40.
+- **Rückspeisung:** Läuft der Nano nur über USB (Programmieren, V12 aus), liegt `NANO_3V3` an, `VCC_NEO` = 0. Über R250/R251
+  fließen je ≈ 0,28 mA in die Schutzdioden des unversorgten NEO-M8N (Eingänge typ. abs. max. VCC + 0,5 V; NEO-Datenblatt nicht
+  im Repo), bei aktivem `Wire` zusätzlich der AVR-Pull-up-Strom über den leitenden BSS138-Kanal (V_GS = 3,3 V, Source ≈ 0 V).
+  Ströme ≪ Latch-up-Grenzen, aber Phantomspeisung des Moduls (undefinierter Zustand, Backup-Domäne). Beim normalen Anlauf
+  (Nano-VIN und U9 beide aus V8) ist das Fenster nur ms lang – unkritisch. → F-40.
+- SEL-Lötbrücke des ELT0068 (UART/I²C ↔ SPI, Beschriftung „RX/SPI MOSI …“) ist in M2b nicht erwähnt → F-41.
+
+### Punkt 3 – Thermik GPS-Modul
+
+- Geometrie: Modul x 165,95–184,95 (Prüfer: ≈ 165,65 ± 0,5), MV89A-Gehäuse bis x 165,5 und y 34,5–85,5 → das Modul liegt auf
+  ≈ 15 mm seiner 36 mm Länge (y 70,6–85,5) neben der MV89A-Seitenwand, Modulebene z ≈ 8,6–16,8 mm; NEO-M8N-Schirmblech ≈ 3,5–4 mm
+  von der Wand. MV89A-Oberfläche [02 §3d, A/M] 60–70 °C bei Raumtemperatur, bei 35 °C entsprechend ≈ 70–80 °C.
+- Abschätzung bei 35 °C Raum, Deckel zu: Zone-O-Luft ≤ 35 + 8 K (O10, Kamin), Modul liegt aber im Zuluftstrom der rechten
+  Seitenwand (Schlitze y 25–95, z 4–20) → Lufttemperatur am Modul ≈ 35–38 °C; Eigenerwärmung (< 0,23 W) ≈ 3–8 K; Kopplung an die
+  heiße Wand ohne Berührung (Luftspalt 0,15–0,45 mm an der Modulkante, Grenzschicht der Wand) ≈ 3–10 K → **≈ 41–56 °C**.
+  Bei Berührung leitet die GND-Kupferlage des Moduls die Wandwärme ein → sicher > 50 °C. Die 0…+50 °C-Grenze des ELT0068
+  (Batterie CR621, Tantal, TCXO-Gradient) ist damit nicht eingehalten bzw. ohne Reserve. → **F-39 (Major)**.
+- Abhilfe (Phase D, vor Layout-Freeze), Reihenfolge der Empfehlung:
+  1. **MV89A samt Haltern um 5 mm nach −x** (Gehäuse x 109,5–160,5, Halter (103/60) und (167/60)); Abstand zur Trennrippe x 99
+     dann 10,5 mm ≥ 10 mm (Nutzervorgabe) – Zone-O-Teile (U14, RF-Reihe, R91/Squarer) mitziehen. Spalt Modul ↔ MV89A ≥ 4,5 mm.
+  2. Zusätzlich Strahlungsschirm: 0,3–0,5-mm-Alublech (oder Alu-Klebeband, niedriges ε) an der MV89A-zugewandten Modulkante
+     bzw. als senkrechte Fahne zwischen Modul und MV89A, nicht auf GND des Moduls geklemmt; Modul im Zuluftstrom lassen.
+  3. Rückfall, falls 1. nicht geht: Modul mit Pigtail an anderer Stelle (Zone P/D, weg vom MV89A), Schott-SMA (`GPS_MODE =
+     "bulkhead"`).
+  Abnahme M3 ergänzen: T am NEO-Schirmblech und an der Batterie bei 35 °C Raum, Deckel zu, nach 2 h: **≤ 45 °C** (5 K Reserve).
+  Vor dem Layout das reale Modul vermessen (Lochfeld ↔ Kante, Breite, SMA-Achse, Gewindelänge).
+
+### Punkt 4 – F-36 AO4407C (eigene Ablesung)
+
+| Größe | Ersteller | Prüfer (Pixelauswertung) |
+|---|---|---|
+| Abb. 9 SOA bei 12 V: 1 ms / 10 ms / 100 ms / DC | 8,8 / 3,4 / 1,1 / 0,14 A | 8,7 / 3,3 / 1,09 / 0,15 A ✔ (10-ms-Linie bei 30 V 1,3 A → ≈ 39 W konstant) |
+| Abb. 10 Einzelpuls 10 ms | ≈ 40 W | 39 W ✔ |
+| Abb. 11 Einzelpuls r(5 / 7,2 / 10 ms) | 0,025 / – / 0,033 → 1,9 / – / 2,5 K/W | **0,032 / 0,037 / 0,043 → 2,4 / 2,8 / 3,2 K/W** |
+
+Die Z_th-Werte des Erstellers sind ≈ 25 % zu niedrig und widersprechen seiner eigenen Gegenprobe (Abb. 10: 125 K/39 W =
+3,2 K/W). Nachrechnung Rechteck-Ersatz 24 W × 7,2 ms: ΔT_j ≈ 24 · 2,8 = **67 K** (statt 55 K) → T_j ≤ 117 °C bei T_A 50 °C
+< 150 °C ✔; SOA bei 50 °C (× 0,8) ≈ 31 W ≥ 24 W ✔; realistisch (E ≤ 71 mJ, abfallende Leistung) ≈ 20–35 K. **Ergebnis bleibt:
+SOA belegt** (F-42 nur Korrektur der Zahlen). Hinweis: Abb. 9 ist nach Note F aus Z_th berechnet und für V_GS ≤ −4,5 V
+angegeben; Q280 arbeitet im Miller-Plateau (≈ −2,5 V) – bei 24 W ≪ 39 W und ≤ 7 ms unkritisch, Messung M2a (T_case Q280).
+V_GS(th) −1,3/−1,8/−2,3 V und R_DS(on) ≤ 18,5 mΩ @ −4,5 V (obere Schranke) ✔.
+
+**R283 43k:** 12 V · 43/143 = 3,61 V; 12,6 V → 3,79 V; OVLO 14,29 V → 4,30 V + 10 µA · 30,1 kΩ = 4,60 V < 5 V ROC ✔; 11,4 V →
+3,43 − 0,09 = 3,34 V ≫ V_th max 1,45 V ✔; τ = 30,1 kΩ · 10 µF = 301 ms ✔. Q281 nach AUXOFF: 0,45 V/3,79 V/271 ms → 34 ms …
+1,45 V/3,34 V/331 ms → 188 ms ✔ (Ersteller 34–189). Q280-Gate τ_on 192 ms, |V_GS(th)| 1,3/1,8/2,3 V → 33/56/87 ms ✔.
+Worst Case ohne AUXOFF, eigene Simulation (C282 7,2 µF, Start 0,15 V, Schwelle 0,45 V): 47k → 24,5/28,9/46,5 ms, 43k →
+24,7/29,0/46,7 ms (+0,1…0,2 ms) ✔.
+
+### Punkt 5 – F-37 `soic8_ipc`
+
+- [AO] enthält **keine** Package-Outline (S. 5 = Testschaltungen); Vergleich daher gegen JEDEC MS-012 (E 5,8–6,2, L 0,4–1,27,
+  b 0,31–0,51) und das bekannte IPC-7351B-Muster SOIC127P600X175-8N (TI D0008A: 8 × 1,55 × 0,6 mm, Mittenabstand 5,4 mm).
+- Footprint: 1,55 × 0,60 mm bei ±2,70 mm → Außenkante 3,475 (Zehe 0,375 mm über E_max/2 ✔), Innenkante 1,925, Padspalt quer
+  0,67 mm ✔, Breite 0,6 ≥ b_max 0,51 ✔. EasyEDA C469397 Mitte ±2,68 ✔.
+- Pinlage im Export: Q280/U5/U16 Pin 1–4 links von oben nach unten, 5–8 rechts von unten nach oben, Pin-1-Punkt (−2,7/+3,1)
+  über Pad 1 ✔ – identisch mit dem bisherigen `soic8` (v42-Build U5: gleiche Reihenfolge bei ±2,15). Netze unverändert
+  (v5-Diff 0 unerklärt, v42-Regression 0). **F-37 erledigt.**
+
+### Punkt 6 – Gehäuse
+
+- `check_enclosure.py` GRÜN (s. o.). Neue Hüllkörper `neo`/`neo_sma` kollidieren nicht mit dem Gehäuse.
+- **SMA-Durchführung:** Gewinde ≈ 7 mm (Zeichnung), Ende y ≈ 118,2 → ≈ 3,2–3,3 mm außerhalb der Rückwand (Außenfläche 115) ✔
+  wie Ersteller; Loch Ø 9,5 lässt die Überwurfmutter des Antennensteckers eintauchen → Steckereingriff möglich. Aber: keine
+  Mutter, keine Zugentlastung – Dreh-/Zugkräfte des Antennenkabels wirken über die Modul-SMA auf die reibschlüssige 2×6-Buchse
+  (Herausziehen beim Abschrauben, Lötstellen). Maßkette aus einer nicht maßhaltigen Zeichnung (±0,5 mm). → F-44.
+- **USB-C-Position veraltet:** `PANEL_IO["USB_C"]` x = 112 und Hüllkörper `usbc_body` x 107,5–116,5, im Layout sitzt J260 bei
+  **x 170**, y 105,6 (rot. 180) – direkt unter dem SMA-Ende des NEO-Moduls. Prüfer-Kopie mit x = 170: alle 68 Prüfungen GRÜN,
+  Steg zwischen USB-C-Ausschnitt (z ≤ 6,95) und GPS-Loch (z ≥ 12,65) 5,7 mm, Überwurf-Freiräume frei. Zusätzlich überlappt der
+  Hüllkörper `zone_p` (z bis 13,6) den Hüllkörper `neo` (ab 8,6) – unter dem Modul liegen U260, C260, C262, R262, D260, J260,
+  H4 (181/106), Q250–C250: alle flach (≤ 3,5 mm) ✔, aber der Hüllkörper ist widersprüchlich. → F-43.
+
+### Befundliste Re-Test 5
+
+| ID | Schwere | Befund | Empfehlung |
+|---|---|---|---|
+| F-39 | **Major** (Layout/Mechanik, vor Phase-D-Freeze) | **NEO-Modul praktisch am MV89A-Gehäuse.** Eigene Pixelmessung: Lochfeld quer 0,74 mm (nicht 0,45 mm) versetzt, Zeichnung 18,2 statt 19 mm breit → Spalt nominal ≈ 0,15 mm (±0,5) statt 0,45 mm, Berührung möglich. Thermisch bei 35 °C Raum ≈ 41–56 °C ohne, > 50 °C mit Berührung; ELT0068 nur 0…+50 °C (CR621-Batterie, TCXO) | MV89A + Halter um 5 mm nach −x (Spalt ≥ 4,5 mm, Trennrippe 10,5 mm), Alu-Strahlungsschirm, Modul im Zuluftstrom; Rückfall Pigtail/Schott-SMA mit Modul in Zone P/D. Reales Modul vor Layout vermessen. M3 ergänzen: T_NEO/Batterie ≤ 45 °C bei 35 °C, Deckel zu |
+| F-40 | Minor | **3,3-V-Referenz `NANO_3V3`:** (a) Rückspeisung ins unversorgte NEO bei Nano-USB-Betrieb ohne V12 (≈ 0,28 mA je Leitung über R250/R251, dazu AVR-Pull-up über BSS138-Kanal); (b) 3V3 bei CH340-Klonen = CH340-Pin V3, externe Last unspezifiziert (hier ≤ 0,66 mA) | 3,3 V aus `VCC_NEO` über eigenen 3,3-V-LDO (SOT-23, Basic/Preferred, Iq klein) für Gates Q250/Q251 und R250/R251 – dann schalten Modul und Referenz gemeinsam, Klon-unabhängig. Mindestens: M2b um „3V3 unter Last (SDA/SCL low) ≥ 3,0 V“ und Hinweis „Modul ziehen oder V12 an, bevor Nano per USB programmiert wird“ ergänzen |
+| F-41 | Minor (Inbetriebnahme) | SEL-Lötbrücke des ELT0068 wählt UART/I²C oder SPI; nicht in M2b | M2b: SEL-Stellung prüfen (UART + DDC), I²C-Scan 0x42 bleibt |
+| F-42 | Info | Z_th-Ablesung Abb. 11 zu niedrig (Ersteller 1,9/2,5 K/W, Prüfer 2,4/3,2 K/W bei 5/10 ms; 2,8 K/W bei 7,2 ms); ΔT_j Rechteck 67 statt 55 K, T_j ≤ 117 °C – Ergebnis unverändert | Zahlen in `usbpd.tsx` und 02 §3 korrigieren |
+| F-43 | Minor (Gehäuse, vor Druck) | `params.py`: USB-C x 112 / `usbc_body` veraltet (J260 x 170); Hüllkörper `zone_p` überlappt `neo` | Lage aus circuit.json übernehmen (x 170, `usbc_body` 165,5–174,5); `zone_p` unter dem Modul auf ≤ 7 mm begrenzen bzw. teilen; Prüfer-Kopie mit x 170: GRÜN |
+| F-44 | Minor (Mechanik) | SMA-Direktdurchführung ohne Mutter/Zugentlastung, Maßkette aus nicht maßhaltiger Zeichnung | Modul mit 2 × M2-Abstandsbolzen (≈ 11 mm) an den beiden Modullöchern am SMA-Ende festlegen (Lage gegen J260 x 165–175 / y 102–109 prüfen – voraussichtlich Konflikt, dann J260 verschieben) oder Schott-Adapter; SMA-Achse/Gewinde am echten Modul messen, bevor die Rückplatte gedruckt wird |
+| F-45 | Info | `parts_selection.md` Szenario „R80 als 0 Ω“ noch 36/9/15 (richtig 35/11/15); `usbpd.tsx` „R283 … verschiebt < 0,2 ms“ – eigene Simulation +0,1…0,23 ms | bei nächster Doku-Runde |
+
+### Status der Vorbefunde
+
+| ID | Status nach Re-Test 5 |
+|---|---|
+| F-11 | **Erledigt (Pegel).** BSS138-Pegelwandler korrekt verschaltet, 5-V-Seite mit 4k7, J205 als 5-V-Erweiterung. Referenzquelle → F-40 |
+| F-35 | **Dokumentiert, offen als Inbetriebnahme-Auflage** (Kommentar korrigiert, Test M2a in 03 §3 angelegt) |
+| F-36 | **Erledigt.** Datenblatt im Repo; SOA-Werte bestätigt, V_GS(th)/R_DS(on) belegt; Z_th-Zahlen → F-42 (ohne Auswirkung) |
+| F-37 | **Erledigt** (IPC-Land-Pattern Q280/U5/U16, Pinlage unverändert) |
+| F-38 | **Erledigt:** (a) C15 10 nF, (b) 2,5 A dokumentiert, (c) R283 43k nachgerechnet ✔, (d) M2a/Diagnosehinweis, (e) Zitat korrigiert |
+
+### Urteil M2/G2 nach Re-Test 5: **PASS mit Auflagen** (Fertigungsfreigabe weiter blockiert)
+
+- Netzliste PASS (0 unerklärt), Regression v42 PASS, Typecheck/Netlist-Check PASS, Gehäuseprüfung GRÜN.
+- J6-Belegung unabhängig hergeleitet: +5V hinten links (J6.2), GND hinten rechts (J6.12) – **keine Spiegelung, keine
+  +5V/GND-Vertauschung**; Footprint deckt sich mit EasyEDA C541855. Pegelwandler korrekt. F-36/F-37/F-38 erledigt.
+- Neu: F-39 (Modullage am MV89A) ist ein Layout-/Mechanik-Blocker; die Schaltung selbst ist davon nicht betroffen.
+
+**Fertigungsblocker (aktualisiert):**
+1. MV89A-Drehsinn/Pinlage (O2/N11) – `lib/mv89a_params.ts`, `lib/footprints/mv89a.tsx`
+2. **F-39: Lage NEO-Modul ↔ MV89A** (Spalt ≥ 4,5 mm, Thermik ≤ 45 °C am Modul nachweisen) – ersetzt Blocker F-36
+3. Footprints USB-C 6P (kein Datenblatt) und SMD-Elko-Polarität Pad 1 = Plus (C19, C21, C34) – `cpwr_footprints.tsx`
+4. Ohne Marke, aber blockierend: MV89A-Gehäuse/GND und Abstandsnoppen (U14 darunter); EFC-Sweet-Spot und Uin-Eingangswiderstand
+   (O3, F-07/F-08) vor Festlegung R103/R104
+
+**Erledigt durch Re-Test 5:** F-11, F-36, F-37, F-38.
+
+**Auflagen Phase D/G3:** F-05, F-06, F-14, F-24, F-22/F-23/F-25, F-35 (Test M2a), F-40, F-41, F-43, F-44.
+
+**Offen, nicht blockierend:** F-07, F-08, F-18, F-20, F-26, F-27, F-30, F-31, F-32 (EPAD-Maß), F-33, F-42, F-45.
+
+Reproduktion wie oben; Gehäuseprüfung in einer Kopie von `enclosure/` (damit `preview/*.png` im Repo unverändert bleibt).
+Pixelauswertungen (ELT-Zeichnung, AO4407C Abb. 9–11) und die OCXO_EN-Simulation liegen nur im Scratchpad; Ergebnisse oben.
